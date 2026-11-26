@@ -235,6 +235,13 @@
     <string name="create_group_search">Search Friends</string>
     <string name="create_group_action">Create</string>
 
+    <string name="add_group_members">Add members</string>
+    <string name="add_group_members_description">You can add %1$d more people to this group.</string>
+    <string name="add_group_members_full">This group is full.</string>
+    <string name="add_group_members_none">All your friends are already in this group.</string>
+    <string name="add_group_members_action">Add</string>
+    <string name="add_group_members_failed">Couldn't add everyone. Try again.</string>
+
     <string name="server_plus_alt">Add server</string>
     <string name="discover_alt">Discover</string>
 

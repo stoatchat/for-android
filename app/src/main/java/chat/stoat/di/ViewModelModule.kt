@@ -5,6 +5,7 @@ import chat.stoat.activities.MainActivityViewModel
 import chat.stoat.activities.ShareTargetScreenViewModel
 import chat.stoat.screens.about.AboutViewModel
 import chat.stoat.screens.changelogs.ReadChangelogScreenViewModel
+import chat.stoat.screens.chat.AddGroupMembersViewModel
 import chat.stoat.screens.chat.ChannelPinsScreenViewModel
 import chat.stoat.screens.chat.ChannelSearchScreenViewModel
 import chat.stoat.screens.chat.ChatRouterViewModel
@@ -79,4 +80,5 @@ val viewModelModule = module {
     viewModelOf(::LanguagePickerSettingsScreenViewModel)
     viewModelOf(::RegisterDetailsScreenViewModel)
     viewModelOf(::SessionSettingsScreenViewModel)
+    viewModelOf(::AddGroupMembersViewModel)
 }

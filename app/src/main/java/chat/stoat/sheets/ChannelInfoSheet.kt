@@ -215,7 +215,14 @@ fun ChannelInfoSheet(channelId: String, onHideSheet: suspend () -> Unit) {
                             contentDescription = null
                         )
                     },
-                    onClick = {}
+                    onClick = {
+                        scope.launch {
+                            onHideSheet()
+                        }
+                        scope.launch {
+                            ActionChannel.send(Action.TopNavigate(Route.Channel.AddMembers(channelId)))
+                        }
+                    }
                 )
             }
 
