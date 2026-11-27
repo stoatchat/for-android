@@ -71,7 +71,7 @@ sealed class EmojiPickerItem {
     data class ServerEmote(val emote: chat.stoat.core.model.schemas.Emoji) : EmojiPickerItem()
 }
 
-class EmojiImpl {
+class EmojiImpl(private val restrictToServer: String? = null) {
     private var metadata: List<EmojiGroup>
 
     private fun initMetadata(context: Context): List<EmojiGroup> {
@@ -90,6 +90,7 @@ class EmojiImpl {
             .filterNotNull()
             .filter { it.type == "Server" }
             .map { it.id }
+            .filter { restrictToServer == null || it == restrictToServer }
             .distinct()
             .mapNotNull { StoatAPI.serverCache[it] }
             .toList()

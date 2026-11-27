@@ -74,6 +74,7 @@ import chat.stoat.composables.generic.PermissionOverridePicker
 import chat.stoat.composables.generic.mediaModelUrl
 import chat.stoat.composables.generic.uploadPickedFile
 import chat.stoat.composables.server.RoleColourIndicator
+import chat.stoat.composables.generic.InfoNotice
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.DarkColorScheme
@@ -137,7 +138,6 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -561,7 +561,7 @@ fun ServerSettingsRoleEditor(
             if (editorCapabilities.canManageRoles) {
                 RoleAppearanceEditor(viewModel)
             } else {
-                ReadOnlyNotice(Res.string.server_settings_role_appearance_permission)
+                InfoNotice(Res.string.server_settings_role_appearance_permission, StoatIcons.Locked)
             }
         } else {
             Text(
@@ -588,7 +588,7 @@ fun ServerSettingsRoleEditor(
         }
 
         if (!editorCapabilities.canManagePermissions) {
-            ReadOnlyNotice(Res.string.server_settings_role_permissions_permission)
+            InfoNotice(Res.string.server_settings_role_permissions_permission, StoatIcons.Locked)
         }
 
         ServerPermissionGroups.forEach { group ->
@@ -894,21 +894,6 @@ private fun RoleAppearanceEditor(viewModel: ServerSettingsRoleEditorViewModel) {
     }
 }
 
-@Composable
-private fun ReadOnlyNotice(message: StringResource) {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Text(
-            text = stringResource(message),
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(16.dp),
-        )
-    }
-}
 
 @Composable
 private fun PermissionRow(

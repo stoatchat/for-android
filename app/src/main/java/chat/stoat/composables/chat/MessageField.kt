@@ -124,6 +124,7 @@ import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.ChannelType
 import chat.stoat.core.model.schemas.Member
 import chat.stoat.internals.Autocomplete
+import chat.stoat.internals.emoteServerRestriction
 import chat.stoat.media.AndroidVoiceRecorder
 import chat.stoat.media.Recording
 import chat.stoat.media.VoiceRecorder
@@ -494,7 +495,10 @@ fun MessageField(
                 when {
                     lastWord.startsWith(':') && !lastWord.endsWith(':') -> {
                         autocompleteSuggestions.addAll(
-                            Autocomplete.emoji(lastWord.substring(1))
+                            Autocomplete.emoji(
+                                lastWord.substring(1),
+                                emoteServerRestriction(channelId)
+                            )
                         )
                     }
 

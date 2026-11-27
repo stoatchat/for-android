@@ -305,6 +305,8 @@ fun ChannelScreen(
     val slowmodeSeconds = StoatAPI.channelCache[channelId]?.slowmode?.takeIf { it > 0 }
     val slowmodeEnabled = slowmodeSeconds != null
     val slowmodeImmune = channelPermissions has PermissionBit.BypassSlowmode
+    val emoteServerRestriction = viewModel.channel?.server
+        ?.takeUnless { channelPermissions has PermissionBit.UseExternalEmojis }
     val canSendGifs =
         (channelPermissions has PermissionBit.SendEmbeds) && viewModel.editingMessage == null
     val sendGif: ((GifboxGif) -> Unit)? = if (canSendGifs) {
@@ -1855,6 +1857,7 @@ fun ChannelScreen(
                                                         ) {
                                                             ComposerPicker(
                                                                 onEmojiSelected = viewModel::putAtCursorPosition,
+                                                                restrictToServer = emoteServerRestriction,
                                                                 onGifSelected = sendGif,
                                                                 onGifLongPress = showGifboxSheet,
                                                                 showGifs = viewModel.pickerShowsGifs,
@@ -1931,6 +1934,7 @@ fun ChannelScreen(
                                             ) {
                                                 ComposerPicker(
                                                     onEmojiSelected = viewModel::putAtCursorPosition,
+                                                    restrictToServer = emoteServerRestriction,
                                                     onGifSelected = sendGif,
                                                     onGifLongPress = showGifboxSheet,
                                                     showGifs = viewModel.pickerShowsGifs,

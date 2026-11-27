@@ -10,7 +10,7 @@ import chat.stoat.core.model.schemas.ChannelType
 object Autocomplete {
     private val emojiImpl = EmojiImpl()
 
-    fun emoji(query: String): List<AutocompleteSuggestion.Emoji> {
+    fun emoji(query: String, restrictToServer: String? = null): List<AutocompleteSuggestion.Emoji> {
         val unicodeResults = emojiImpl.shortcodeContains(query).map {
             AutocompleteSuggestion.Emoji(
                 it.shortcodes.find { shortcode -> shortcode.contains(query, ignoreCase = true) }
@@ -23,7 +23,8 @@ object Autocomplete {
 
         val customResults =
             StoatAPI.emojiCache.values.filter {
-                it.name?.contains(query, ignoreCase = true) ?: false
+                it.allowedUnder(restrictToServer) &&
+                        it.name?.contains(query, ignoreCase = true) ?: false
             }.mapNotNull {
                 if (it.name != null) {
                     AutocompleteSuggestion.Emoji(

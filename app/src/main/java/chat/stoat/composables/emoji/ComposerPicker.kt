@@ -38,12 +38,14 @@ fun ComposerPicker(
     onShowGifsChange: (Boolean) -> Unit,
     onSearchFocus: (Boolean) -> Unit,
     bottomInset: Dp,
+    restrictToServer: String? = null,
 ) {
     if (onGifSelected == null) {
         EmojiPicker(
             onEmojiSelected = onEmojiSelected,
             bottomInset = bottomInset,
             onSearchFocus = onSearchFocus,
+            restrictToServer = restrictToServer,
         )
         return
     }
@@ -72,6 +74,7 @@ fun ComposerPicker(
                 onEmojiSelected = onEmojiSelected,
                 bottomInset = bottomInset,
                 onSearchFocus = onSearchFocus,
+                restrictToServer = restrictToServer,
             )
         }
     }

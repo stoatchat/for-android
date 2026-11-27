@@ -719,6 +719,7 @@
     <string name="emoji_picker_skin_tone_fitzpatrick_5">Medium-dark skin tone</string>
     <string name="emoji_picker_skin_tone_fitzpatrick_6">Dark skin tone</string>
     <string name="emoji_picker_search_results_header">Search results</string>
+    <string name="emoji_picker_external_emoji_notice">You don't have permission to use emoji from other servers in this channel.</string>
     <string name="emoji_picker_clear_search">Clear search</string>
 
     <string name="voice_join_offering">Join the voice channel</string>
@@ -1377,6 +1378,10 @@
     <string name="permission_mention_everyone_description">Mention everyone and online members.</string>
     <string name="permission_mention_roles">Mention roles</string>
     <string name="permission_mention_roles_description">Mention specific server roles.</string>
+    <string name="permission_view_audit_logs">View audit log</string>
+    <string name="permission_view_audit_logs_description">See the log of moderation and settings changes on this server.</string>
+    <string name="permission_use_external_emojis">Use external emoji</string>
+    <string name="permission_use_external_emojis_description">Use custom emoji from other servers.</string>
 
     <string name="server_folder_unnamed">Folder</string>
     <string name="server_folder_default_name">New Folder</string>

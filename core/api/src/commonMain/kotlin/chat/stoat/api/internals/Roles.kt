@@ -48,6 +48,29 @@ object Roles {
         return server.roles?.values?.filter(predicate)?.sortedBy { it.rank } ?: emptyList()
     }
 
+    private fun Long.apply(override: PermissionDescription?): Long =
+        if (override == null) this else (this or override.a) and override.d.inv()
+
+    private fun assignedRolesByPriority(server: Server, member: Member): List<Pair<String, Role>> =
+        server.roles.orEmpty()
+            .filterKeys { it in member.roles.orEmpty() }
+            .toList()
+            .sortedByDescending { (_, role) -> role.rank ?: Double.MAX_VALUE }
+
+    private fun Long.withMemberRestrictions(member: Member): Long {
+        var calculated = this
+        if (member.canPublish == false) {
+            calculated = calculated and (PermissionBit.Speak + PermissionBit.Video).inv()
+        }
+        if (member.canReceive == false) {
+            calculated = calculated and PermissionBit.Listen.value.inv()
+        }
+        if (member.timeoutTimestamp()?.let { it > Clock.System.now() } == true) {
+            calculated = calculated and BitDefaults.AllowedInTimeout
+        }
+        return calculated
+    }
+
     fun permissionFor(server: Server, member: Member): Long {
         val user = StoatAPI.userCache[member.id?.user] ?: return 0L
 
@@ -55,29 +78,26 @@ object Roles {
         if (server.owner == member.id?.user) return PermissionBit.GrantAllSafe.value
 
         var calculated = server.defaultPermissions ?: BitDefaults.Server
-
-        member.roles?.forEach { roleId ->
-            val role = server.roles?.get(roleId) ?: return@forEach
-            val permissions = role.permissions ?: PermissionDescription(0, 0)
-
-            calculated = calculated or permissions.a and permissions.d.inv()
+        assignedRolesByPriority(server, member).forEach { (_, role) ->
+            calculated = calculated.apply(role.permissions)
         }
 
-        if (member.timeoutTimestamp()?.let { it > Clock.System.now() } == true) {
-            calculated = calculated and BitDefaults.AllowedInTimeout
-        }
-
-        return calculated
+        return calculated.withMemberRestrictions(member)
     }
 
-    // TODO may not be exactly accurate
-    // See https://github.com/revoltchat/revolt.js/blob/2ba023c879b2a53f9a3cc7042e6721c28dd970ba/src/permissions/calculator.ts#L80-L158
+    // mirrors calculate_channel_permissions in stoatchat/crates/core/permissions/src/impl.rs
     fun permissionFor(channel: Channel, user: User? = null, member: Member? = null): Long {
+        if (user?.privileged == true) return PermissionBit.GrantAllSafe.value
+
         return when (channel.channelType) {
             ChannelType.SavedMessages -> BitDefaults.SavedMessages
 
             ChannelType.DirectMessage -> BitDefaults.DirectMessages
-            ChannelType.Group -> if (channel.owner == user?.id) PermissionBit.GrantAllSafe.value else BitDefaults.DirectMessages
+            ChannelType.Group -> if (channel.owner == user?.id) {
+                PermissionBit.GrantAllSafe.value
+            } else {
+                BitDefaults.ViewOnly or (channel.permissions ?: BitDefaults.DirectMessages)
+            }
 
             ChannelType.TextChannel, ChannelType.VoiceChannel -> {
                 val server = StoatAPI.serverCache[channel.server]
@@ -91,25 +111,16 @@ object Roles {
                     user?.id ?: return 0L
                 ) ?: return 0L
 
-                var calculated = permissionFor(server, chMember)
-
-                if (channel.defaultPermissions != null) {
-                    calculated =
-                        calculated or channel.defaultPermissions!!.a and channel.defaultPermissions!!.d.inv()
+                val roles = assignedRolesByPriority(server, chMember)
+                var calculated = (server.defaultPermissions ?: BitDefaults.Server)
+                    .apply(channel.defaultPermissions)
+                roles.forEach { (_, role) -> calculated = calculated.apply(role.permissions) }
+                roles.forEach { (roleId, _) ->
+                    calculated = calculated.apply(channel.rolePermissions?.get(roleId))
                 }
 
-                if (chMember.roles?.isNotEmpty() == true) {
-                    chMember.roles!!.forEach { roleId ->
-                        val override = channel.rolePermissions?.get(roleId) ?: return@forEach
-                        calculated = calculated or override.a and override.d.inv()
-                    }
-                }
-
-                if (chMember.timeoutTimestamp()?.let { it > Clock.System.now() } == true) {
-                    calculated = calculated and BitDefaults.AllowedInTimeout
-                }
-
-                return calculated
+                calculated = calculated.withMemberRestrictions(chMember)
+                calculated.takeIf { it.hasPermission(PermissionBit.ViewChannel) } ?: 0L
             }
 
             null -> 0L

@@ -68,6 +68,10 @@ import chat.stoat.core.designsystem.theme.StoatTweenFloat
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.internals.Category
 import chat.stoat.internals.EmojiImpl
+import chat.stoat.api.StoatAPI
+import chat.stoat.shared.resources.emoji_picker_external_emoji_notice
+import chat.stoat.internals.allowedUnder
+import chat.stoat.composables.generic.InfoNotice
 import chat.stoat.internals.EmojiPickerItem
 import chat.stoat.internals.FitzpatrickSkinTone
 import chat.stoat.internals.UnicodeEmojiSection
@@ -89,12 +93,19 @@ import org.jetbrains.compose.resources.stringResource
 fun EmojiPicker(
     onSearchFocus: (Boolean) -> Unit = {},
     bottomInset: Dp = 0.dp,
+    restrictToServer: String? = null,
+    noticeHorizontalPadding: Dp = 0.dp,
     onEmojiSelected: (String) -> Unit,
 ) {
     val view = LocalView.current
     val focusManager = LocalFocusManager.current
 
-    val emojiImpl = remember { EmojiImpl() }
+    val emojiImpl = remember(restrictToServer) { EmojiImpl(restrictToServer) }
+    val showExternalEmojiNotice = remember(restrictToServer) {
+        restrictToServer != null && StoatAPI.emojiCache.values.any { !it.allowedUnder(restrictToServer) }
+    }
+    // grid items placed before pickerList
+    val leadingItems = if (showExternalEmojiNotice) 1 else 0
     val pickerList = remember(emojiImpl) { emojiImpl.flatPickerList() }
     val servers = remember(emojiImpl) { emojiImpl.serversWithEmotes() }
     val categorySpans = remember(pickerList) { emojiImpl.categorySpans(pickerList) }
@@ -109,7 +120,7 @@ fun EmojiPicker(
     // The current category is the one that the user is currently looking at.
     val currentCategory = remember(gridState, categorySpans) {
         derivedStateOf {
-            val firstVisible = gridState.firstVisibleItemIndex
+            val firstVisible = gridState.firstVisibleItemIndex - leadingItems
             val firstCategory =
                 categorySpans.entries.firstOrNull {
                     it.value.first <= firstVisible && it.value.second >= firstVisible
@@ -385,7 +396,7 @@ fun EmojiPicker(
                                         pickerList.indexOfFirst {
                                             it is EmojiPickerItem.Section && it.category is Category.ServerEmoteCategory && it.category.server == server
                                         }
-                                    gridState.scrollToItem(index)
+                                    gridState.scrollToItem(index + leadingItems)
                                 }
                             }
                             .then(
@@ -433,7 +444,7 @@ fun EmojiPicker(
                                         pickerList.indexOfFirst {
                                             it is EmojiPickerItem.Section && it.category is Category.UnicodeEmojiCategory && it.category.definition == category
                                         }
-                                    gridState.scrollToItem(index)
+                                    gridState.scrollToItem(index + leadingItems)
                                 }
                             }
                             .then(
@@ -489,6 +500,19 @@ fun EmojiPicker(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxSize()
         ) {
+            if (showExternalEmojiNotice) {
+                item(
+                    key = "externalEmojiNotice",
+                    span = { GridItemSpan(spanCount) }
+                ) {
+                    InfoNotice(
+                        Res.string.emoji_picker_external_emoji_notice,
+                        StoatIcons.ExternalEmojiRestricted,
+                        modifier = Modifier.padding(horizontal = noticeHorizontalPadding, vertical = 4.dp)
+                    )
+                }
+            }
+
             if (searchResults.isNotEmpty()) {
                 item(
                     key = "searchResultsHeader",

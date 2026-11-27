@@ -1,5 +1,6 @@
 package chat.stoat.screens.settings.channel
 
+import chat.stoat.composables.generic.InfoNotice
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -88,7 +89,6 @@ import chat.stoat.shared.resources.server_settings_role_keep_editing
 import chat.stoat.shared.resources.server_settings_roles_above_you
 import chat.stoat.shared.resources.server_settings_roles_everyone
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -519,12 +519,13 @@ fun ChannelSettingsPermissionEditor(
         )
 
         if (!canManage) {
-            ChannelPermissionReadOnlyNotice(
+            InfoNotice(
                 message = if (!elevated) {
                     Res.string.server_settings_roles_above_you
                 } else {
                     Res.string.channel_settings_permissions_permission
-                }
+                },
+                icon = StoatIcons.Locked,
             )
         }
 
@@ -573,23 +574,6 @@ fun ChannelSettingsPermissionEditor(
     }
 }
 
-@Composable
-private fun ChannelPermissionReadOnlyNotice(message: StringResource) {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .fillMaxWidth(),
-    ) {
-        Text(
-            text = stringResource(message),
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(16.dp),
-        )
-    }
-}
 
 @Composable
 private fun ChannelPermissionRow(

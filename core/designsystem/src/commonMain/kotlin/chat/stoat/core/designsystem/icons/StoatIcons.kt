@@ -123,6 +123,7 @@ import chat.stoat.core.designsystem.resources.ic_report_24dp
 import chat.stoat.core.designsystem.resources.ic_screen_share_24dp
 import chat.stoat.core.designsystem.resources.ic_search_24dp
 import chat.stoat.core.designsystem.resources.ic_send_24dp
+import chat.stoat.core.designsystem.resources.ic_sentiment_stressed_24dp
 import chat.stoat.core.designsystem.resources.ic_settings_24dp
 import chat.stoat.core.designsystem.resources.ic_shield_lock_24dp
 import chat.stoat.core.designsystem.resources.ic_sign_language_24dp
@@ -229,6 +230,7 @@ object StoatIcons {
     val EmojiSymbols = StoatIcon(Res.drawable.ic_emoji_symbols_24dp)
     val EmojiTravel = StoatIcon(Res.drawable.ic_bus_railway_24dp)
     val Emojis = StoatIcon(Res.drawable.ic_mood_24dp)
+    val ExternalEmojiRestricted = StoatIcon(Res.drawable.ic_sentiment_stressed_24dp)
     val EnterFullscreen = StoatIcon(Res.drawable.ic_fullscreen_24dp)
     val Error = StoatIcon(Res.drawable.ic_error_24dp)
     val ExitFullscreen = StoatIcon(Res.drawable.ic_fullscreen_exit_24dp)

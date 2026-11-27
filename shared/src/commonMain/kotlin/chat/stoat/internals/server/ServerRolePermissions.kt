@@ -69,8 +69,12 @@ import chat.stoat.shared.resources.permission_timeout_members
 import chat.stoat.shared.resources.permission_timeout_members_description
 import chat.stoat.shared.resources.permission_upload_files
 import chat.stoat.shared.resources.permission_upload_files_description
+import chat.stoat.shared.resources.permission_use_external_emojis
+import chat.stoat.shared.resources.permission_use_external_emojis_description
 import chat.stoat.shared.resources.permission_video
 import chat.stoat.shared.resources.permission_video_description
+import chat.stoat.shared.resources.permission_view_audit_logs
+import chat.stoat.shared.resources.permission_view_audit_logs_description
 import chat.stoat.shared.resources.permission_view_channels
 import chat.stoat.shared.resources.permission_view_channels_description
 import chat.stoat.shared.resources.server_role_permissions_admin
@@ -182,6 +186,11 @@ val ServerPermissionGroups = listOf(
                 Res.string.permission_manage_customisation,
                 Res.string.permission_manage_customisation_description
             ),
+            ServerPermissionOption(
+                PermissionBit.ViewAuditLogs,
+                Res.string.permission_view_audit_logs,
+                Res.string.permission_view_audit_logs_description
+            ),
         ),
     ),
     ServerPermissionGroup(
@@ -288,6 +297,11 @@ val ServerPermissionGroups = listOf(
                 Res.string.permission_react_description
             ),
             ServerPermissionOption(
+                PermissionBit.UseExternalEmojis,
+                Res.string.permission_use_external_emojis,
+                Res.string.permission_use_external_emojis_description
+            ),
+            ServerPermissionOption(
                 PermissionBit.BypassSlowmode,
                 Res.string.permission_bypass_slowmode,
                 Res.string.permission_bypass_slowmode_description
@@ -364,6 +378,7 @@ private val ChannelPermissionBits = setOf(
     PermissionBit.UploadFiles,
     PermissionBit.Masquerade,
     PermissionBit.React,
+    PermissionBit.UseExternalEmojis,
     PermissionBit.BypassSlowmode,
     PermissionBit.Connect,
     PermissionBit.Speak,

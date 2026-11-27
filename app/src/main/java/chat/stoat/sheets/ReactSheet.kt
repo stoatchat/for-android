@@ -1,8 +1,10 @@
 package chat.stoat.sheets
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import chat.stoat.api.StoatAPI
 import chat.stoat.composables.emoji.EmojiPicker
+import chat.stoat.internals.emoteServerRestriction
 
 @Composable
 fun ReactSheet(messageId: String, onSelect: (String?) -> Unit) {
@@ -13,7 +15,10 @@ fun ReactSheet(messageId: String, onSelect: (String?) -> Unit) {
         return
     }
 
-    EmojiPicker {
+    EmojiPicker(
+        restrictToServer = emoteServerRestriction(message.channel),
+        noticeHorizontalPadding = 8.dp,
+    ) {
         onSelect(it.removeSurrounding(":"))
     }
 

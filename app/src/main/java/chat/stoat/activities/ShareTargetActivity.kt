@@ -62,6 +62,7 @@ import chat.stoat.composables.screens.chat.drawer.ChannelItem
 import chat.stoat.composables.screens.chat.drawer.ChannelItemIconType
 import chat.stoat.composables.screens.chat.drawer.DMOrGroupItem
 import chat.stoat.core.model.schemas.ChannelType
+import chat.stoat.internals.emoteServerRestriction
 import chat.stoat.internals.extensions.getStringBlocking
 import chat.stoat.navigation.BackHandler
 import chat.stoat.persistence.KVStorage
@@ -455,7 +456,9 @@ fun ShareTargetScreen(
                                     .background(MaterialTheme.colorScheme.surfaceContainer)
                                     .padding(4.dp)
                             ) {
-                                EmojiPicker {
+                                EmojiPicker(
+                                    restrictToServer = emoteServerRestriction(selectedChannel)
+                                ) {
                                     viewModel.messageContent += " $it"
                                 }
                             }

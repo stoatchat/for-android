@@ -7,6 +7,7 @@ enum class PermissionBit(val value: Long) {
     ManagePermissions(1L shl 2),
     ManageRole(1L shl 3),
     ManageCustomisation(1L shl 4),
+    UseExternalEmojis(1L shl 41),
 
     // % 1 bit reserved
 
@@ -49,9 +50,10 @@ enum class PermissionBit(val value: Long) {
     MentionEveryone(1L shl 37),
     MentionRoles(1L shl 38),
     BypassSlowmode(1L shl 39),
+    ViewAuditLogs(1L shl 40),
 
     // * Misc. permissions
-    // % Bits 40 to 52: free area
+    // % Bits 42 to 52: free area
     // % Bits 53 to 64: do not use
 
     // * Grant all permissions
@@ -94,7 +96,8 @@ object BitDefaults {
                 PermissionBit.UploadFiles +
                 PermissionBit.Connect +
                 PermissionBit.Speak +
-                PermissionBit.Listen
+                PermissionBit.Listen +
+                PermissionBit.Video
 
     val SavedMessages =
         PermissionBit.GrantAllSafe.value
@@ -102,13 +105,15 @@ object BitDefaults {
     val DirectMessages =
         Default +
                 PermissionBit.ManageChannel +
-                PermissionBit.React
+                PermissionBit.React +
+                PermissionBit.Masquerade
 
     val Server =
         Default +
                 PermissionBit.React +
                 PermissionBit.ChangeNickname +
-                PermissionBit.ChangeAvatar
+                PermissionBit.ChangeAvatar +
+                PermissionBit.UseExternalEmojis
 
     val Webhook =
         PermissionBit.SendMessage +
