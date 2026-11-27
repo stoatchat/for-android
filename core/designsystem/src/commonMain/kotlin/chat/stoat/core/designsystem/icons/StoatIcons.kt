@@ -9,6 +9,8 @@ import chat.stoat.core.designsystem.resources.ic_account_circle_24dp
 import chat.stoat.core.designsystem.resources.ic_action_key_24dp
 import chat.stoat.core.designsystem.resources.ic_add_24dp
 import chat.stoat.core.designsystem.resources.ic_add_reaction_24dp
+import chat.stoat.core.designsystem.resources.ic_admin_panel_settings_24dp
+import chat.stoat.core.designsystem.resources.ic_animated_images_24dp
 import chat.stoat.core.designsystem.resources.ic_arrow_back_24dp
 import chat.stoat.core.designsystem.resources.ic_arrow_forward_24dp
 import chat.stoat.core.designsystem.resources.ic_attach_file_24dp
@@ -134,6 +136,7 @@ import chat.stoat.core.designsystem.resources.ic_star_shine_24dp__fill
 import chat.stoat.core.designsystem.resources.ic_tag_24dp
 import chat.stoat.core.designsystem.resources.ic_timer_24dp
 import chat.stoat.core.designsystem.resources.ic_undo_24dp
+import chat.stoat.core.designsystem.resources.ic_upload_24dp
 import chat.stoat.core.designsystem.resources.ic_verified_24dp__fill
 import chat.stoat.core.designsystem.resources.ic_videocam_24dp
 import chat.stoat.core.designsystem.resources.ic_videocam_off_24dp
@@ -165,6 +168,7 @@ object StoatIcons {
     val AddMembers = StoatIcon(Res.drawable.ic_add_24dp)
     val AddReaction = StoatIcon(Res.drawable.ic_add_reaction_24dp)
     val AddToFolder = StoatIcon(Res.drawable.ic_folder_24dp)
+    val AdminPanel = StoatIcon(Res.drawable.ic_admin_panel_settings_24dp)
     val AgeGate = StoatIcon(Res.drawable.ic_front_hand_24dp)
     val Appearance = StoatIcon(Res.drawable.ic_palette_24dp)
     val AttachFile = StoatIcon(Res.drawable.ic_attach_file_24dp)
@@ -237,6 +241,7 @@ object StoatIcons {
     val Folder = StoatIcon(Res.drawable.ic_folder_open_24dp)
     val FolderColour = StoatIcon(Res.drawable.ic_palette_24dp)
     val Friends = StoatIcon(Res.drawable.ic_group_24dp)
+    val Gif = StoatIcon(Res.drawable.ic_animated_images_24dp)
     val GroupChannel = StoatIcon(Res.drawable.ic_account_box_24dp)
     val HangUp = StoatIcon(Res.drawable.ic_call_end_24dp__fill)
     val HidePassword = StoatIcon(Res.drawable.ic_visibility_off_24dp)
@@ -336,6 +341,7 @@ object StoatIcons {
     val TextChannel = StoatIcon(Res.drawable.ic_grid_3x3_24dp)
     val Timeout = StoatIcon(Res.drawable.ic_timer_24dp)
     val Unpinned = StoatIcon(Res.drawable.ic_keep_off_24dp)
+    val Upload = StoatIcon(Res.drawable.ic_upload_24dp)
     val UserAdded = StoatIcon(Res.drawable.ic_group_add_24dp)
     val UserBanned = StoatIcon(Res.drawable.ic_gavel_24dp)
     val UserCard = StoatIcon(Res.drawable.ic_badge_24dp)

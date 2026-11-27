@@ -75,6 +75,7 @@ import chat.stoat.c2dm.NotificationDeepLink
 import chat.stoat.callbacks.Action
 import chat.stoat.callbacks.ActionChannel
 import chat.stoat.composables.chat.DisconnectedNotice
+import chat.stoat.composables.gifbox.GifboxSheet
 import chat.stoat.composables.screens.chat.drawer.ChannelSideDrawer
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
@@ -393,6 +394,8 @@ fun ChatRouterScreen(
     var showLinkInfoSheet by remember { mutableStateOf(false) }
     var linkInfoSheetUrl by remember { mutableStateOf("") }
 
+    var gifboxSheetTarget by remember { mutableStateOf<Action.GifboxInfo?>(null) }
+
     var showEmoteInfoSheet by remember { mutableStateOf(false) }
     var emoteInfoSheetTarget by remember { mutableStateOf("") }
 
@@ -545,6 +548,10 @@ fun ChatRouterScreen(
                     is Action.LinkInfo -> {
                         linkInfoSheetUrl = action.url
                         showLinkInfoSheet = true
+                    }
+
+                    is Action.GifboxInfo -> {
+                        gifboxSheetTarget = action
                     }
 
                     is Action.EmoteInfo -> {
@@ -857,6 +864,25 @@ fun ChatRouterScreen(
                 id = emoteInfoSheetTarget,
                 onDismiss = {
                     showEmoteInfoSheet = false
+                }
+            )
+        }
+    }
+
+    gifboxSheetTarget?.let { target ->
+        val gifboxSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+
+        ModalBottomSheet(
+            sheetState = gifboxSheetState,
+            onDismissRequest = {
+                gifboxSheetTarget = null
+            }
+        ) {
+            GifboxSheet(
+                id = target.gifId,
+                gif = target.gif,
+                onDismiss = {
+                    gifboxSheetTarget = null
                 }
             )
         }

@@ -66,6 +66,8 @@ kotlin {
             implementation(libs.android.core.ktx)
             implementation(libs.android.browser)
             implementation(libs.zxing.core)
+            implementation(libs.media3.exoplayer)
+            implementation(libs.media3.ui.compose)
         }
     }
 }

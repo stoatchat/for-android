@@ -1392,4 +1392,19 @@
     <string name="server_context_sheet_actions_remove_from_folder">Remove from folder</string>
 
     <string name="list_detail_placeholder">Select an item from the list</string>
+
+    <string name="composer_picker_tab_emoji">Emoji</string>
+    <string name="composer_picker_tab_gifs">GIFs</string>
+    <string name="gif_picker_search_placeholder">Search for GIFs…</string>
+    <string name="gif_picker_back_to_categories">Back to categories</string>
+    <string name="gif_picker_trending">Trending GIFs</string>
+    <string name="gif_picker_no_results_title">No GIFs found</string>
+    <string name="gif_picker_no_results_body">Can't find the perfect GIF? Head to Gifbox and upload your own for everyone to use.</string>
+    <string name="gif_picker_end_of_results">Got a better GIF? Share it with everyone on Gifbox.</string>
+    <string name="gif_picker_upload">Upload to Gifbox</string>
+    <string name="gif_picker_error">Couldn't load GIFs</string>
+    <string name="gifbox_open">Open in Gifbox</string>
+    <string name="gifbox_copy_link">Copy link to GIF</string>
+    <string name="gifbox_report">Report GIF</string>
+    <string name="gifbox_admin_panel">Gifbox Admin Panel</string>
 </resources>

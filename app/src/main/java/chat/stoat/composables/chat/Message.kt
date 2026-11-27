@@ -75,6 +75,8 @@ import chat.stoat.callbacks.ActionChannel
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.generic.UserAvatarWidthPlaceholder
+import chat.stoat.composables.gifbox.GifboxEmbed
+import chat.stoat.composables.gifbox.GifboxEmbeds
 import chat.stoat.composables.markdown.prose.ChatMarkdown
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
@@ -501,7 +503,10 @@ fun Message(
                         }
 
                         key(message.content) {
-                            message.content?.takeIf { voiceMessageMetadata == null }?.let {
+                            message.content?.takeIf {
+                                voiceMessageMetadata == null &&
+                                    !GifboxEmbeds.contentIsOnlyGifLink(it, message.embeds)
+                            }?.let {
                                 val content = it.stripPUAChars()
                                 if (content.isBlank()) return@let // if only an attachment is sent
 
@@ -575,6 +580,24 @@ fun Message(
 
                         message.embeds?.let {
                             it.forEach { embed ->
+                                if (GifboxEmbeds.isGifbox(embed)) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    GifboxEmbed(
+                                        embed = embed,
+                                        onClick = {
+                                            val gif = GifboxEmbeds.gifOf(embed)
+                                            if (gif != null) {
+                                                scope.launch { ActionChannel.send(Action.GifboxInfo(gif.id, gif)) }
+                                            } else {
+                                                embed.originalURL?.let { openMessageLinkOrBrowser(it) }
+                                            }
+                                        },
+                                        onLongClick = onMessageContextMenu,
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    return@forEach
+                                }
+
                                 when (embed.type) {
                                     "Website", "Text" -> {
                                         val embedIsEmpty =

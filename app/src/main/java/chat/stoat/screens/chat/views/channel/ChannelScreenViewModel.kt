@@ -37,6 +37,8 @@ import chat.stoat.api.routes.channel.sendMessage
 import chat.stoat.api.routes.microservices.autumn.FileArgs
 import chat.stoat.api.routes.microservices.autumn.MAX_ATTACHMENTS_PER_MESSAGE
 import chat.stoat.api.routes.microservices.autumn.uploadToAutumn
+import chat.stoat.api.routes.microservices.gifbox.GifboxApi
+import chat.stoat.api.routes.microservices.gifbox.GifboxGif
 import chat.stoat.api.routes.server.fetchMember
 import chat.stoat.api.routes.user.addUserIfUnknown
 import chat.stoat.api.settings.GeoStateProvider
@@ -73,20 +75,21 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.Clock
-import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 import logcat.LogPriority
 import logcat.asLog
 import logcat.logcat
 import java.time.ZoneId
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 class ChannelScreenViewModel(
     private val kvStorage: KVStorage,
 ) : ViewModel() {
     companion object {
         private val TYPING_INDICATOR_TIMEOUT = 10.seconds
+        private const val PICKER_SHOWS_GIFS_KEY = "composerPickerShowsGifs"
     }
 
     var items = mutableStateListOf<ChannelScreenItem>()
@@ -144,9 +147,15 @@ class ChannelScreenViewModel(
     var ageGateUnlocked by mutableStateOf<Boolean?>(null)
     var showGeoGate by mutableStateOf(false)
 
+    var pickerShowsGifs by mutableStateOf(false)
+        private set
+
     init {
         viewModelScope.launch {
             keyboardHeight = kvStorage.getInt("keyboardHeight") ?: 900 // reasonable default for now
+        }
+        viewModelScope.launch {
+            pickerShowsGifs = kvStorage.getBoolean(PICKER_SHOWS_GIFS_KEY) ?: false
         }
         viewModelScope.launch {
             listenToWsEvents()
@@ -459,6 +468,13 @@ class ChannelScreenViewModel(
         kvStorage.set("mentionOnReply", !shouldMention)
     }
 
+    fun updatePickerShowsGifs(showGifs: Boolean) {
+        pickerShowsGifs = showGifs
+        viewModelScope.launch {
+            kvStorage.set(PICKER_SHOWS_GIFS_KEY, showGifs)
+        }
+    }
+
     fun updateSaveKeyboardHeight(height: Int) {
         viewModelScope.launch {
             kvStorage.set("keyboardHeight", height)
@@ -492,9 +508,32 @@ class ChannelScreenViewModel(
         return true
     }
 
+    /**
+     * Sends a Gifbox GIF as a link, leaving the typed draft untouched.
+     */
+    fun sendGif(gif: GifboxGif): Boolean {
+        if (isSending || editingMessage != null) return false
+        sendMessageInternal(
+            contentOverride = gif.url,
+            attachmentsOverride = emptyList(),
+            keepDraftContent = true,
+        )
+        viewModelScope.launch {
+            try {
+                GifboxApi.share(gif.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN) { "Failed to register Gifbox share: " + e.asLog() }
+            }
+        }
+        return true
+    }
+
     private fun sendMessageInternal(
         contentOverride: String?,
         attachmentsOverride: List<FileArgs>?,
+        keepDraftContent: Boolean = false,
     ) {
         if (isSending) return
 
@@ -590,8 +629,10 @@ class ChannelScreenViewModel(
                 listOf(ChannelScreenItem.ProspectiveMessage(prospectiveMessage, ast)) + current
             }
 
-            kvStorage.remove("draftContent/${channel?.id}")
-            putDraftContent("", true)
+            if (!keepDraftContent) {
+                kvStorage.remove("draftContent/${channel?.id}")
+                putDraftContent("", true)
+            }
             draftReplyTo.clear()
             attachmentUploadProgress = 0f
 

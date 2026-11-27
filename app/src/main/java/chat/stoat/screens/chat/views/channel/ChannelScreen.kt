@@ -113,6 +113,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
@@ -134,6 +135,7 @@ import chat.stoat.api.internals.PermissionBit
 import chat.stoat.api.internals.has
 import chat.stoat.api.routes.channel.react
 import chat.stoat.api.routes.microservices.autumn.FileArgs
+import chat.stoat.api.routes.microservices.gifbox.GifboxGif
 import chat.stoat.api.settings.Experiments
 import chat.stoat.api.settings.LoadedSettings
 import chat.stoat.callbacks.Action
@@ -143,7 +145,7 @@ import chat.stoat.composables.chat.DateDivider
 import chat.stoat.composables.chat.Message
 import chat.stoat.composables.chat.MessageField
 import chat.stoat.composables.chat.SystemMessage
-import chat.stoat.composables.emoji.EmojiPicker
+import chat.stoat.composables.emoji.ComposerPicker
 import chat.stoat.composables.generic.GroupIcon
 import chat.stoat.composables.generic.PresenceBadge
 import chat.stoat.composables.generic.UserAvatar
@@ -252,6 +254,7 @@ private fun pxAsDp(px: Int): Dp {
 }
 
 private const val NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD = 500
+private const val GIF_PANE_HEIGHT_FRACTION = 0.6f
 
 private data class PageLoadState(
     val isNearEdge: Boolean,
@@ -302,6 +305,20 @@ fun ChannelScreen(
     val slowmodeSeconds = StoatAPI.channelCache[channelId]?.slowmode?.takeIf { it > 0 }
     val slowmodeEnabled = slowmodeSeconds != null
     val slowmodeImmune = channelPermissions has PermissionBit.BypassSlowmode
+    val canSendGifs =
+        (channelPermissions has PermissionBit.SendEmbeds) && viewModel.editingMessage == null
+    val sendGif: ((GifboxGif) -> Unit)? = if (canSendGifs) {
+        { gif ->
+            if (viewModel.sendGif(gif)) {
+                viewModel.activePane = ChannelScreenActivePane.None
+            }
+        }
+    } else {
+        null
+    }
+    val showGifboxSheet: (GifboxGif) -> Unit = { gif ->
+        scope.launch { ActionChannel.send(Action.GifboxInfo(gif.id, gif)) }
+    }
     val activeSlowmode = StoatAPI.userSlowmodeCache[channelId]
     var slowmodeNowMilliseconds by remember(channelId, activeSlowmode?.expiresAtMilliseconds) {
         mutableLongStateOf(SystemClock.elapsedRealtime())
@@ -353,13 +370,23 @@ fun ChannelScreen(
         targetValue = if (viewModel.activePane == ChannelScreenActivePane.None && !imeInTransition) navigationBarsInset else viewModel.keyboardHeight,
         label = "keyboardHeight"
     )
+
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val gifPaneExtraHeight by animateIntAsState(
+        targetValue = if (viewModel.activePane == ChannelScreenActivePane.EmojiPicker && sendGif != null && viewModel.pickerShowsGifs) {
+            max((windowHeight * GIF_PANE_HEIGHT_FRACTION).toInt() - viewModel.keyboardHeight, 0)
+        } else {
+            0
+        },
+        label = "gifPaneExtraHeight"
+    )
     val keyboardOnlyInset = max(imeCurrentInset - navigationBarsInset, 0)
     val keyboardToPaneHandoff =
         viewModel.activePane != ChannelScreenActivePane.None &&
                 imeCurrentInset > navigationBarsInset
     val paneToKeyboardHandoff =
         viewModel.activePane == ChannelScreenActivePane.None && imeInTransition
-    val composerBottomSpacerHeight = when {
+    val composerBottomSpacerHeight = gifPaneExtraHeight + when {
         // keep the outgoing keyboard's full footprint until the pane has taken its place
         keyboardToPaneHandoff -> max(viewModel.keyboardHeight, imeCurrentInset)
 
@@ -1826,8 +1853,12 @@ fun ChannelScreen(
                                                                 .padding(4.dp)
                                                                 .navigationBarsPadding()
                                                         ) {
-                                                            EmojiPicker(
+                                                            ComposerPicker(
                                                                 onEmojiSelected = viewModel::putAtCursorPosition,
+                                                                onGifSelected = sendGif,
+                                                                onGifLongPress = showGifboxSheet,
+                                                                showGifs = viewModel.pickerShowsGifs,
+                                                                onShowGifsChange = viewModel::updatePickerShowsGifs,
                                                                 bottomInset = pxAsDp(
                                                                     max(
                                                                         imeCurrentInset - navigationBarsInset,
@@ -1898,8 +1929,12 @@ fun ChannelScreen(
                                                     .padding(4.dp)
                                                     .navigationBarsPadding()
                                             ) {
-                                                EmojiPicker(
+                                                ComposerPicker(
                                                     onEmojiSelected = viewModel::putAtCursorPosition,
+                                                    onGifSelected = sendGif,
+                                                    onGifLongPress = showGifboxSheet,
+                                                    showGifs = viewModel.pickerShowsGifs,
+                                                    onShowGifsChange = viewModel::updatePickerShowsGifs,
                                                     bottomInset = pxAsDp(
                                                         max(
                                                             imeCurrentInset - navigationBarsInset,
