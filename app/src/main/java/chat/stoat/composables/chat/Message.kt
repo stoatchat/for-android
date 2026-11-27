@@ -72,6 +72,8 @@ import chat.stoat.api.settings.LoadedSettings
 import chat.stoat.api.settings.MessageReplyStyle
 import chat.stoat.callbacks.Action
 import chat.stoat.callbacks.ActionChannel
+import chat.stoat.navigation.Route
+import chat.stoat.screens.attachments.isMarkdownAttachment
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.generic.UserAvatarWidthPlaceholder
@@ -570,7 +572,22 @@ fun Message(
                                         }
 
                                         else -> {
-                                            uriHandler.openUri(attachmentUrl(attachment))
+                                            val attachmentId = attachment.id
+                                            if (attachmentId != null && isMarkdownAttachment(attachment.filename, attachment.contentType)) {
+                                                scope.launch {
+                                                    ActionChannel.send(
+                                                        Action.TopNavigate(
+                                                            Route.MarkdownAttachment(
+                                                                attachmentId = attachmentId,
+                                                                filename = attachment.filename ?: attachmentId,
+                                                                sizeBytes = attachment.size,
+                                                            )
+                                                        )
+                                                    )
+                                                }
+                                            } else {
+                                                uriHandler.openUri(attachmentUrl(attachment))
+                                            }
                                         }
                                     }
                                 }

@@ -38,6 +38,7 @@ import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.AutumnResource
+import chat.stoat.screens.attachments.isMarkdownAttachment
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.attachment_spoiler
 import chat.stoat.shared.resources.media_viewer_play
@@ -56,7 +57,11 @@ fun FileAttachment(attachment: AutumnResource) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = StoatIcons.FileAttachment.painter(),
+                painter = if (isMarkdownAttachment(attachment.filename, attachment.contentType)) {
+                    StoatIcons.MarkdownAttachment.painter()
+                } else {
+                    StoatIcons.FileAttachment.painter()
+                },
                 contentDescription = null
             )
 

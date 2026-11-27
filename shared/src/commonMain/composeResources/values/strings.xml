@@ -1412,4 +1412,18 @@
     <string name="gifbox_copy_link">Copy link to GIF</string>
     <string name="gifbox_report">Report GIF</string>
     <string name="gifbox_admin_panel">Gifbox Admin Panel</string>
+
+    <string name="markdown_preview_subtitle">Markdown · %1$s</string>
+    <string name="markdown_preview_mode_rendered">Preview</string>
+    <string name="markdown_preview_mode_source">Source</string>
+    <string name="markdown_preview_download">Download</string>
+    <string name="markdown_preview_too_large">Too large to preview</string>
+    <string name="markdown_preview_too_large_description">Only files up to %1$s can be previewed.</string>
+    <string name="markdown_preview_load_error">Couldn't load this file</string>
+    <string name="markdown_preview_retry">Retry</string>
+    <string name="markdown_preview_unrenderable">This file is nested too deeply to display safely, so it's shown as plain text.</string>
+    <string name="markdown_link_confirm_title">Open link?</string>
+    <string name="markdown_link_confirm_description">This link comes from a file someone shared. It leads to:</string>
+    <string name="markdown_link_confirm_open">Open</string>
+    <string name="markdown_link_blocked">This kind of link can't be opened from a file</string>
 </resources>

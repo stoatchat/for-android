@@ -104,6 +104,7 @@ import chat.stoat.platform.StoatAppTheme
 import chat.stoat.screens.DefaultDestinationScreen
 import chat.stoat.screens.about.AboutScreen
 import chat.stoat.screens.about.AttributionScreen
+import chat.stoat.screens.attachments.MarkdownAttachmentScreen
 import chat.stoat.screens.changelogs.ReadChangelogScreen
 import chat.stoat.screens.chat.AddGroupMembersScreen
 import chat.stoat.screens.chat.ChannelMessageJump
@@ -810,6 +811,9 @@ fun AppEntrypoint(
                         entry<Route.Labs> { LabsRootScreen(navigator) }
 
                         entry<Route.Changelog> { ReadChangelogScreen(navigator, it.id) }
+                        entry<Route.MarkdownAttachment> {
+                            MarkdownAttachmentScreen(navigator, it.attachmentId, it.filename, it.sizeBytes)
+                        }
                     }
                 )
             }

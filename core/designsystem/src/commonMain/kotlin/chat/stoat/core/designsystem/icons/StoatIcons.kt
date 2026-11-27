@@ -13,6 +13,7 @@ import chat.stoat.core.designsystem.resources.ic_admin_panel_settings_24dp
 import chat.stoat.core.designsystem.resources.ic_animated_images_24dp
 import chat.stoat.core.designsystem.resources.ic_arrow_back_24dp
 import chat.stoat.core.designsystem.resources.ic_arrow_forward_24dp
+import chat.stoat.core.designsystem.resources.ic_article_24dp
 import chat.stoat.core.designsystem.resources.ic_attach_file_24dp
 import chat.stoat.core.designsystem.resources.ic_attach_file_off_24dp
 import chat.stoat.core.designsystem.resources.ic_badge_24dp
@@ -33,6 +34,7 @@ import chat.stoat.core.designsystem.resources.ic_circle_24dp__fill
 import chat.stoat.core.designsystem.resources.ic_circle_circle_24dp
 import chat.stoat.core.designsystem.resources.ic_close_24dp
 import chat.stoat.core.designsystem.resources.ic_cloud_24dp
+import chat.stoat.core.designsystem.resources.ic_code_24dp
 import chat.stoat.core.designsystem.resources.ic_content_copy_24dp
 import chat.stoat.core.designsystem.resources.ic_contract_edit_24dp
 import chat.stoat.core.designsystem.resources.ic_create_new_folder_24dp
@@ -93,6 +95,7 @@ import chat.stoat.core.designsystem.resources.ic_list_24dp
 import chat.stoat.core.designsystem.resources.ic_lock_24dp
 import chat.stoat.core.designsystem.resources.ic_logout_24dp
 import chat.stoat.core.designsystem.resources.ic_mark_chat_read_24dp
+import chat.stoat.core.designsystem.resources.ic_markdown_24dp
 import chat.stoat.core.designsystem.resources.ic_menu_24dp
 import chat.stoat.core.designsystem.resources.ic_mic_24dp
 import chat.stoat.core.designsystem.resources.ic_mic_off_24dp
@@ -262,6 +265,10 @@ object StoatIcons {
     val LogOut = StoatIcon(Res.drawable.ic_logout_24dp)
     val MarkRead = StoatIcon(Res.drawable.ic_mark_chat_read_24dp)
     val MarkUnread = StoatIcon(Res.drawable.ic_visibility_off_24dp)
+    val MarkdownAttachment = StoatIcon(Res.drawable.ic_markdown_24dp)
+    val MarkdownRendered = StoatIcon(Res.drawable.ic_article_24dp)
+    val MarkdownSource = StoatIcon(Res.drawable.ic_code_24dp)
+    val MarkdownUnrenderable = StoatIcon(Res.drawable.ic_shield_lock_24dp)
     val MassMention = StoatIcon(Res.drawable.ic_campaign_24dp)
     val Members = StoatIcon(Res.drawable.ic_group_24dp)
     val MetaKey = StoatIcon(Res.drawable.ic_action_key_24dp)

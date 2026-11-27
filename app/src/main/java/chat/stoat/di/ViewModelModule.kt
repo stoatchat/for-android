@@ -4,6 +4,7 @@ import chat.stoat.activities.InviteViewModel
 import chat.stoat.activities.MainActivityViewModel
 import chat.stoat.activities.ShareTargetScreenViewModel
 import chat.stoat.screens.about.AboutViewModel
+import chat.stoat.screens.attachments.MarkdownAttachmentViewModel
 import chat.stoat.screens.changelogs.ReadChangelogScreenViewModel
 import chat.stoat.screens.chat.AddGroupMembersViewModel
 import chat.stoat.screens.chat.ChannelPinsScreenViewModel
@@ -69,6 +70,7 @@ val viewModelModule = module {
     viewModel { AccountSettingsScreenViewModel(androidApplication()) }
     viewModelOf(::MfaSettingsScreenViewModel)
     viewModel { (id: String) -> ReadChangelogScreenViewModel(id) }
+    viewModel { (attachmentId: String) -> MarkdownAttachmentViewModel(attachmentId) }
     viewModelOf(::AboutViewModel)
     viewModelOf(::CatchUpScreenViewModel)
     viewModelOf(::ChannelPinsScreenViewModel)
