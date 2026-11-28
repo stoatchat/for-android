@@ -4,7 +4,6 @@ import android.content.ContentValues
 import android.content.Intent
 import android.os.Bundle
 import android.provider.MediaStore
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -41,8 +40,8 @@ import chat.stoat.api.StoatHttp
 import chat.stoat.api.StoatJson
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
-import chat.stoat.core.model.schemas.AutumnResource
 import chat.stoat.core.model.data.STOAT_FILES
+import chat.stoat.core.model.schemas.AutumnResource
 import chat.stoat.platform.StoatAppTheme
 import chat.stoat.providers.getAttachmentContentUri
 import chat.stoat.shared.resources.Res
@@ -54,6 +53,7 @@ import chat.stoat.shared.resources.media_viewer_share_image
 import chat.stoat.shared.resources.media_viewer_share_url
 import chat.stoat.shared.resources.media_viewer_title_image
 import chat.stoat.shared.resources.share
+import co.touchlab.kermit.Logger
 import io.ktor.client.request.get
 import io.ktor.client.statement.readBytes
 import kotlinx.coroutines.launch
@@ -72,7 +72,7 @@ class ImageViewActivity : ComponentActivity() {
             ?.let { StoatJson.decodeFromString(AutumnResource.serializer(), it) }
 
         if (autumnResource?.id == null) {
-            Log.e("ImageViewActivity", "No AutumnResource provided")
+            Logger.withTag("ImageViewActivity").e("No AutumnResource provided")
             finish()
             return
         }

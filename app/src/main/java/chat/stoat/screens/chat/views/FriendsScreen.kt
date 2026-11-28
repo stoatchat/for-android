@@ -24,9 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -63,7 +60,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -828,13 +824,13 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                         checked = fabMenuExpanded,
                         onCheckedChange = { fabMenuExpanded = !fabMenuExpanded }
                     ) {
-                        val imageVector by remember {
+                        val icon by remember {
                             derivedStateOf {
-                                if (checkedProgress > 0.5f) Icons.Filled.Close else Icons.Filled.Add
+                                if (checkedProgress > 0.5f) StoatIcons.Dismiss else StoatIcons.Add
                             }
                         }
                         Icon(
-                            painter = rememberVectorPainter(imageVector),
+                            painter = icon.painter(),
                             contentDescription = null,
                             modifier = Modifier.animateIcon({ checkedProgress })
                         )

@@ -23,15 +23,14 @@ class AppChatMarkdownActions(private val context: Context) : ChatMarkdownActions
     }
 
     override suspend fun openInAppLink(uri: String): Boolean {
-        val parsed = runCatching { uri.toUri() }.getOrNull() ?: return false
-        parsed.toStoatWebLinkOrNull()?.let {
+        uri.toStoatWebLinkOrNull()?.let {
             ActionChannel.send(it.toNavigationAction())
             return true
         }
-        if (parsed.isInviteUri()) {
+        if (uri.isInviteUri()) {
             context.startActivity(
                 Intent(context, InviteActivity::class.java)
-                    .setData(parsed)
+                    .setData(uri.toUri())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
             return true

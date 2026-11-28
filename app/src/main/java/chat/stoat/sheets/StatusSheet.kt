@@ -55,10 +55,8 @@ import chat.stoat.shared.resources.status_text_error_too_long
 import chat.stoat.shared.resources.status_text_explainer
 import chat.stoat.shared.resources.status_text_none
 import chat.stoat.shared.resources.status_text_placeholder
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
-import logcat.LogPriority
-import logcat.asLog
-import logcat.logcat
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -139,13 +137,13 @@ fun StatusTextEditDialog(
                                     patchSelf(remove = listOf("StatusText"))
                                     onDismiss()
                                 } catch (e: HitRateLimitException) {
-                                    logcat {
+                                    Logger.withTag("StatusSheet").d {
                                         "Rate limited while removing status text"
                                     }
                                     onRateLimited(e.retryAfterMilliseconds)
                                 } catch (e: Exception) {
-                                    logcat(LogPriority.ERROR) {
-                                        "Failed to remove status text\n${e.asLog()}"
+                                    Logger.withTag("StatusSheet").e {
+                                        "Failed to remove status text\n${e.stackTraceToString()}"
                                     }
                                     errorText =
                                         getString(Res.string.status_text_error_other)
@@ -161,13 +159,13 @@ fun StatusTextEditDialog(
                                     )
                                     onDismiss()
                                 } catch (e: HitRateLimitException) {
-                                    logcat {
-                                        "Rate limited while updating status text\n${e.asLog()}"
+                                    Logger.withTag("StatusSheet").d {
+                                        "Rate limited while updating status text\n${e.stackTraceToString()}"
                                     }
                                     onRateLimited(e.retryAfterMilliseconds)
                                 } catch (e: Exception) {
-                                    logcat {
-                                        "Failed to update status text\n${e.asLog()}"
+                                    Logger.withTag("StatusSheet").d {
+                                        "Failed to update status text\n${e.stackTraceToString()}"
                                     }
                                     errorText =
                                         getString(Res.string.status_text_error_other)
@@ -258,10 +256,10 @@ fun StatusSheet(onBeforeNavigation: () -> Unit, onGoSettings: () -> Unit) {
                         patchSelf(status = selfUser.status?.copy(presence = it.asApiName()))
                         onBeforeNavigation()
                     } catch (e: HitRateLimitException) {
-                        logcat { "Rate limited while updating presence\n${e.asLog()}" }
+                        Logger.withTag("StatusSheet").d { "Rate limited while updating presence\n${e.stackTraceToString()}" }
                         rateLimit = StatusRateLimit(e.retryAfterMilliseconds)
                     } catch (e: Exception) {
-                        logcat { "Failed to update presence\n${e.asLog()}" }
+                        Logger.withTag("StatusSheet").d { "Failed to update presence\n${e.stackTraceToString()}" }
                     }
                 }
             }

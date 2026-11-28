@@ -1,6 +1,5 @@
 package chat.stoat.screens.chat
 
-import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
@@ -53,6 +52,7 @@ import chat.stoat.shared.resources.back
 import chat.stoat.shared.resources.pinned_messages
 import chat.stoat.shared.resources.pinned_messages_empty
 import chat.stoat.shared.resources.tap_to_retry
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -88,7 +88,7 @@ class ChannelPinsScreenViewModel : ViewModel() {
 
                 pinnedMessages.addAll(response.messages ?: emptyList())
             } catch (e: Exception) {
-                Log.e("ChannelPinsScreen", "Failed to load pinned messages", e)
+                Logger.withTag("ChannelPinsScreen").e("Failed to load pinned messages", e)
                 error = e.message
             } finally {
                 isLoading = false

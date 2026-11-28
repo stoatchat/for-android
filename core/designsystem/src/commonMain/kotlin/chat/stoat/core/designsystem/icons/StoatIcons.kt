@@ -119,6 +119,7 @@ import chat.stoat.core.designsystem.resources.ic_play_arrow_24dp
 import chat.stoat.core.designsystem.resources.ic_play_arrow_24dp__fill
 import chat.stoat.core.designsystem.resources.ic_plumbing_24dp
 import chat.stoat.core.designsystem.resources.ic_qr_code_scanner_24dp
+import chat.stoat.core.designsystem.resources.ic_refresh_24dp
 import chat.stoat.core.designsystem.resources.ic_remove_24dp
 import chat.stoat.core.designsystem.resources.ic_replay_5_24dp
 import chat.stoat.core.designsystem.resources.ic_reply_24dp
@@ -148,6 +149,7 @@ import chat.stoat.core.designsystem.resources.ic_visibility_24dp
 import chat.stoat.core.designsystem.resources.ic_visibility_off_24dp
 import chat.stoat.core.designsystem.resources.ic_voice_chat_24dp
 import chat.stoat.core.designsystem.resources.ic_volume_up_24dp
+import chat.stoat.core.designsystem.resources.ic_warning_24dp
 import chat.stoat.core.designsystem.resources.ic_waving_hand_24dp
 import chat.stoat.core.designsystem.resources.ic_web_traffic_24dp
 import chat.stoat.core.designsystem.resources.ic_webhook_24dp
@@ -216,6 +218,7 @@ object StoatIcons {
     val Delete = StoatIcon(Res.drawable.ic_delete_24dp)
     val DirectMessage = StoatIcon(Res.drawable.ic_account_circle_24dp)
     val Disclosure = StoatIcon(Res.drawable.ic_chevron_forward_24dp)
+    val Disconnected = StoatIcon(Res.drawable.ic_warning_24dp)
     val Discover = StoatIcon(Res.drawable.ic_explore_24dp)
     val Dismiss = StoatIcon(Res.drawable.ic_close_24dp)
     val EarlyAccess = StoatIcon(Res.drawable.ic_plumbing_24dp)
@@ -304,6 +307,8 @@ object StoatIcons {
     val PresenceOnline = StoatIcon(Res.drawable.ic_circle_24dp__fill)
     val Profile = StoatIcon(Res.drawable.ic_id_card_24dp)
     val Pronouns = StoatIcon(Res.drawable.ic_person_celebrate_24dp)
+    val Reconnected = StoatIcon(Res.drawable.ic_check_24dp)
+    val Reconnecting = StoatIcon(Res.drawable.ic_refresh_24dp)
     val RecordVoiceMessage = StoatIcon(Res.drawable.ic_mic_24dp)
     val RecoveryCode = StoatIcon(Res.drawable.ic_key_24dp)
     val RemoveAttachment = StoatIcon(Res.drawable.ic_attach_file_off_24dp)

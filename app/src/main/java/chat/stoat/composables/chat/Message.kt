@@ -54,7 +54,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import chat.stoat.activities.media.ImageViewActivity
 import chat.stoat.activities.media.VideoViewActivity
 import chat.stoat.api.StoatAPI
@@ -261,7 +260,7 @@ fun Message(
 
     val scope = rememberCoroutineScope()
     val openMessageLinkOrBrowser: (String) -> Unit = { url ->
-        val stoatLink = url.toUri().toStoatWebLinkOrNull()
+        val stoatLink = url.toStoatWebLinkOrNull()
         if (stoatLink != null) {
             scope.launch {
                 ActionChannel.send(stoatLink.toNavigationAction())

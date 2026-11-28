@@ -187,7 +187,6 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.compose.material3.windowsizeclass)
-    implementation(libs.compose.material.icons.core)
     implementation(libs.compose.runtime.livedata)
     implementation(libs.reorderable)
     implementation(libs.lifecycle.runtime.ktx)
@@ -269,7 +268,6 @@ dependencies {
     debugImplementation(libs.chucker)
     releaseImplementation(libs.chucker.noop)
 
-    implementation(libs.square.logcat)
     implementation(libs.kermit)
 
     implementation(libs.koin)

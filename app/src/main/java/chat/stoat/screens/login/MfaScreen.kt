@@ -1,6 +1,5 @@
 package chat.stoat.screens.login
 
-import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +53,7 @@ import chat.stoat.shared.resources.mfa_totp_code
 import chat.stoat.shared.resources.mfa_totp_header
 import chat.stoat.shared.resources.mfa_totp_lead
 import chat.stoat.shared.resources.next
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -93,10 +93,7 @@ class MfaScreenViewModel(
             if (error != null) {
                 _error = error.type
             } else {
-                Log.d(
-                    "MFA",
-                    "Successfully authorized with TOTP."
-                )
+                Logger.withTag("MFA").d("Successfully authorized with TOTP.")
 
                 try {
                     val hints = response.firstUserHints!!
@@ -125,10 +122,7 @@ class MfaScreenViewModel(
             if (error != null) {
                 _error = error.type
             } else {
-                Log.d(
-                    "MFA",
-                    "Successfully authorized with a recovery code."
-                )
+                Logger.withTag("MFA").d("Successfully authorized with a recovery code.")
 
                 try {
                     val hints = response.firstUserHints!!

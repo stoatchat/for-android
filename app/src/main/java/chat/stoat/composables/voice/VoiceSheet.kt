@@ -89,6 +89,7 @@ import chat.stoat.shared.resources.voice_status_connecting
 import chat.stoat.shared.resources.voice_status_disconnected
 import chat.stoat.shared.resources.voice_status_reconnecting
 import chat.stoat.voice.VoiceCallManager
+import co.touchlab.kermit.Logger
 import com.twilio.audioswitch.AudioDevice
 import com.twilio.audioswitch.AudioDeviceChangeListener
 import io.livekit.android.compose.local.RoomLocal
@@ -101,13 +102,10 @@ import io.livekit.android.room.track.LocalVideoTrack
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.screencapture.ScreenCaptureParams
 import io.livekit.android.util.flow
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import logcat.LogPriority
-import logcat.asLog
-import logcat.logcat
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -351,15 +349,15 @@ fun VoiceSheet(onDisconnect: () -> Unit) {
                                 true,
                                 ScreenCaptureParams(data)
                             )
-                            logcat { "Screen share enable result: $published" }
+                            Logger.withTag("VoiceSheet").d { "Screen share enable result: $published" }
                         } catch (e: Exception) {
-                            logcat(LogPriority.ERROR) {
-                                "Could not start screen share\n" + e.asLog()
+                            Logger.withTag("VoiceSheet").e {
+                                "Could not start screen share\n" + e.stackTraceToString()
                             }
                         }
                     }
                 } else {
-                    logcat(LogPriority.WARN) {
+                    Logger.withTag("VoiceSheet").w {
                         "Screen capture consent denied or empty " +
                                 "(resultCode ${result.resultCode}, data $data)"
                     }

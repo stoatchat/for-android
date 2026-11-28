@@ -1,7 +1,6 @@
 package chat.stoat.screens.chat.views
 
 import android.content.Intent
-import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -90,6 +89,7 @@ import chat.stoat.shared.resources.overview_screen_share_profile
 import chat.stoat.shared.resources.overview_screen_share_profile_description
 import chat.stoat.shared.resources.overview_screen_title
 import chat.stoat.sheets.UserCardSheet
+import co.touchlab.kermit.Logger
 import io.sentry.Sentry
 import org.jetbrains.compose.resources.stringResource
 
@@ -117,7 +117,7 @@ fun OverviewScreen(
                     isLoading = false
                 }
             } catch (e: Exception) {
-                Log.e("OverviewScreen", "Failed to fetch self", e)
+                Logger.withTag("OverviewScreen").e("Failed to fetch self", e)
                 Sentry.captureException(e)
                 isLoading = false
             }

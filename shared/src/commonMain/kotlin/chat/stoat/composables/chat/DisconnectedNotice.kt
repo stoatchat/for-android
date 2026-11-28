@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,11 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import chat.stoat.api.realtime.DisconnectionState
+import chat.stoat.core.designsystem.icons.StoatIcon
+import chat.stoat.core.designsystem.icons.StoatIcons
+import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.disconnected
 import chat.stoat.shared.resources.reconnected
@@ -36,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 private fun DisconnectedNoticeBase(
     background: Color,
     foreground: Color,
-    icon: ImageVector,
+    icon: StoatIcon,
     text: String,
     canTapToRetry: Boolean = false,
     onRetry: () -> Unit = {}
@@ -53,7 +51,7 @@ private fun DisconnectedNoticeBase(
         ) {
             Icon(
                 modifier = Modifier.padding(end = 8.dp),
-                imageVector = icon,
+                painter = icon.painter(),
                 tint = foreground,
                 contentDescription = null
             )
@@ -80,7 +78,7 @@ fun DisconnectedNotice(state: DisconnectionState, onReconnect: () -> Unit) {
         DisconnectionState.Disconnected -> DisconnectedNoticeBase(
             background = MaterialTheme.colorScheme.error,
             foreground = MaterialTheme.colorScheme.onError,
-            icon = Icons.Default.Warning,
+            icon = StoatIcons.Disconnected,
             text = stringResource(Res.string.disconnected),
             canTapToRetry = true,
             onRetry = onReconnect
@@ -89,7 +87,7 @@ fun DisconnectedNotice(state: DisconnectionState, onReconnect: () -> Unit) {
         DisconnectionState.Reconnecting -> DisconnectedNoticeBase(
             background = MaterialTheme.colorScheme.secondary,
             foreground = MaterialTheme.colorScheme.onSecondary,
-            icon = Icons.Default.Refresh,
+            icon = StoatIcons.Reconnecting,
             text = stringResource(Res.string.reconnecting),
             canTapToRetry = true,
             onRetry = onReconnect,
@@ -98,7 +96,7 @@ fun DisconnectedNotice(state: DisconnectionState, onReconnect: () -> Unit) {
         DisconnectionState.Connected -> DisconnectedNoticeBase(
             background = MaterialTheme.colorScheme.primary,
             foreground = MaterialTheme.colorScheme.onPrimary,
-            icon = Icons.Default.Done,
+            icon = StoatIcons.Reconnected,
             text = stringResource(Res.string.reconnected)
         )
     }

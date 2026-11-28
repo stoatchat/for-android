@@ -35,13 +35,12 @@ import chat.stoat.persistence.SqlStorage
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.channel_context_sheet_actions_mark_read
 import chat.stoat.shared.resources.message_context_sheet_actions_reply
+import co.touchlab.kermit.Logger
 import com.bumptech.glide.Glide
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import kotlinx.coroutines.runBlocking
-import logcat.LogPriority
-import logcat.logcat
 import kotlin.math.abs
+import kotlinx.coroutines.runBlocking
 
 private val LETTER_ICON_COLORS = intArrayOf(
     0xFF1565C0.toInt(),
@@ -93,37 +92,37 @@ class HandlerService : FirebaseMessagingService() {
 
         val type = data["type"]
         if (type != "push.message") {
-            logcat(LogPriority.ERROR) { "Unknown message type: $type, abort" }
+            Logger.withTag("HandlerService").e { "Unknown message type: $type, abort" }
             return
         }
 
         val authorId = data["author"] ?: run {
-            logcat(LogPriority.ERROR) { "No author in message, abort" }
+            Logger.withTag("HandlerService").e { "No author in message, abort" }
             return
         }
 
         val body = data["body"] ?: run {
-            logcat(LogPriority.ERROR) { "No body in message, abort" }
+            Logger.withTag("HandlerService").e { "No body in message, abort" }
             return
         }
 
         val image = data["image"] ?: run {
-            logcat(LogPriority.WARN) { "No image in message, abort" }
+            Logger.withTag("HandlerService").w { "No image in message, abort" }
             return
         }
 
         val authorName = data["author_name"] ?: run {
-            logcat(LogPriority.ERROR) { "No author name in message, abort" }
+            Logger.withTag("HandlerService").e { "No author name in message, abort" }
             return
         }
 
         val channelId = data["channel"] ?: run {
-            logcat(LogPriority.ERROR) { "No channel in message, abort" }
+            Logger.withTag("HandlerService").e { "No channel in message, abort" }
             return
         }
 
         val messageId = data["message"] ?: run {
-            logcat(LogPriority.ERROR) { "No message ID in message, abort" }
+            Logger.withTag("HandlerService").e { "No message ID in message, abort" }
             return
         }
 

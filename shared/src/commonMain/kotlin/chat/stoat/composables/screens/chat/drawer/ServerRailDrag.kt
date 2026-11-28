@@ -42,7 +42,7 @@ private const val FOLD_BAND = 0.5f
 private val CancelMargin = 80.dp
 private val AutoScrollEdge = 64.dp
 private val AutoScrollMaxSpeed = 24.dp
-internal val RailItemGap = 6.dp
+val RailItemGap = 6.dp
 
 sealed interface RailRow {
     val key: String
@@ -99,8 +99,8 @@ class RailDragState(
 
     private var moved = false
 
-    internal var railWidthPx = 0f
-    internal var railHeightPx = 0f
+    var railWidthPx = 0f
+    var railHeightPx = 0f
 
     private data class RowBox(val index: Int, val top: Float, val bottom: Float)
 

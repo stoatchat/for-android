@@ -1,7 +1,6 @@
 package chat.stoat.sheets
 
 import android.content.Intent
-import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -87,9 +86,8 @@ import chat.stoat.shared.resources.add_server_sheet_step_1j_join
 import chat.stoat.shared.resources.add_server_sheet_step_1j_label
 import chat.stoat.shared.resources.add_server_sheet_step_1j_title
 import chat.stoat.shared.resources.back
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
-import logcat.asLog
-import logcat.logcat
 import org.jetbrains.compose.resources.stringResource
 
 enum class AddServerSheetStep(val animationValue: Int) {
@@ -335,11 +333,7 @@ fun AddServerSheet(onDismiss: () -> Unit) {
                                     try {
                                         inviteState.text.toString().toUri()
                                     } catch (e: Exception) {
-                                        Log.e(
-                                            "AddServerSheet",
-                                            "Invalid URL: ${inviteState.text}",
-                                            e
-                                        )
+                                        Logger.withTag("AddServerSheet").e("Invalid URL: ${inviteState.text}", e)
                                         return@Button
                                     }
                                 } else {
@@ -496,7 +490,7 @@ fun AddServerSheet(onDismiss: () -> Unit) {
                                         onDismiss()
                                     } catch (e: Exception) {
                                         serverCreationError = true
-                                        logcat { "Error creating server: ${e.asLog()}" }
+                                        Logger.withTag("AddServerSheet").d { "Error creating server: ${e.stackTraceToString()}" }
                                     }
                                 }
                             },

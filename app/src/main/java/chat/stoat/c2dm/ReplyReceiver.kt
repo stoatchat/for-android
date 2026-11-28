@@ -8,15 +8,13 @@ import androidx.core.app.RemoteInput
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.routes.channel.sendMessage
 import chat.stoat.persistence.KVStorage
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.runBlocking
-import logcat.LogPriority
-import logcat.asLog
-import logcat.logcat
 
 class ReplyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val channelId = intent.getStringExtra("channelId") ?: run {
-            logcat(LogPriority.ERROR) { "No channel ID, aborting" }
+            Logger.withTag("ReplyReceiver").e { "No channel ID, aborting" }
             return
         }
 
@@ -25,18 +23,18 @@ class ReplyReceiver : BroadcastReceiver() {
             ?.toString()
             ?.takeIf { it.isNotBlank() }
             ?: run {
-                logcat(LogPriority.ERROR) { "No content, aborting" }
+                Logger.withTag("ReplyReceiver").e { "No content, aborting" }
                 return
             }
 
         runBlocking {
             val token = KVStorage(context).get("sessionToken") ?: run {
-                logcat(LogPriority.ERROR) { "No session token, aborting" }
+                Logger.withTag("ReplyReceiver").e { "No session token, aborting" }
                 return@runBlocking
             }
             StoatAPI.setSessionHeader(token)
             runCatching { sendMessage(channelId, content) }
-                .onFailure { logcat(LogPriority.ERROR) { "Send failed: ${it.asLog()}" } }
+                .onFailure { Logger.withTag("ReplyReceiver").e { "Send failed: ${it.stackTraceToString()}" } }
         }
 
         NotificationManagerCompat.from(context).cancel(channelId, NotificationID.NEW_MESSAGE)

@@ -3,7 +3,6 @@ package chat.stoat.screens.chat
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -115,55 +114,17 @@ import chat.stoat.sheets.UserInfoSheet
 import chat.stoat.sheets.UserInfoSheet2
 import chat.stoat.sheets.WebHookUserSheet
 import chat.stoat.sheets.spark.SwipeToReplySparkSheet
+import co.touchlab.kermit.Logger
 import com.google.android.gms.tasks.OnCompleteListener
 import com.google.firebase.messaging.FirebaseMessaging
 import io.sentry.Sentry
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
-import kotlin.time.Instant
-import logcat.LogPriority
-import logcat.logcat
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-sealed class ChatRouterDestination {
-    data object Overview : ChatRouterDestination()
-    data object Friends : ChatRouterDestination()
-    data class Channel(val channelId: String) : ChatRouterDestination()
-    data class NoCurrentChannel(val serverId: String?) : ChatRouterDestination()
-
-    fun asSerialisedString(): String {
-        return when (this) {
-            is Overview -> "overview"
-            is Friends -> "friends"
-            is Channel -> "channel/$channelId"
-            is NoCurrentChannel -> "no_current_channel/$serverId"
-        }
-    }
-
-    companion object {
-        val default = Overview
-        val defaultForDMList = Overview
-
-        fun fromString(destination: String): ChatRouterDestination {
-            return when {
-                destination == "home" -> Overview // previous name for overview
-                destination == "overview" -> Overview
-                destination == "friends" -> Friends
-                destination.startsWith("no_current_channel/") -> NoCurrentChannel(
-                    destination.removePrefix(
-                        "no_current_channel/"
-                    )
-                )
-
-                destination.startsWith("channel/") -> Channel(destination.removePrefix("channel/"))
-                else -> default
-            }
-        }
-    }
-}
 
 @SuppressLint("StaticFieldLeak")
 class ChatRouterViewModel(
@@ -267,7 +228,7 @@ class ChatRouterViewModel(
         FirebaseMessaging.getInstance().token.addOnCompleteListener(
             OnCompleteListener { task ->
                 if (!task.isSuccessful) {
-                    Log.w("FCM", "Fetching FCM registration token failed", task.exception)
+                    Logger.withTag("FCM").w("Fetching FCM registration token failed", task.exception)
                     task.exception?.let { Sentry.captureException(it) }
                     return@OnCompleteListener
                 }
@@ -324,7 +285,7 @@ class ChatRouterViewModel(
         viewModelScope.launch {
             val latestChangelog = runCatching { getLatestChangelog() }
                 .onFailure {
-                    logcat(LogPriority.ERROR) { "Failed to fetch latest changelog: ${it.message}" }
+                    Logger.withTag("ChatRouterScreen").e { "Failed to fetch latest changelog: ${it.message}" }
                 }
                 .getOrNull()
 
@@ -333,7 +294,7 @@ class ChatRouterViewModel(
                     runCatching { Instant.parse(latestChangelog.publishedAt) > Clock.System.now() }.getOrNull()
                         ?: false
                 if (isInFuture) {
-                    logcat(LogPriority.WARN) { "Latest changelog is from the future (${latestChangelog.publishedAt} > ${Clock.System.now()}), not showing it!" }
+                    Logger.withTag("ChatRouterScreen").w { "Latest changelog is from the future (${latestChangelog.publishedAt} > ${Clock.System.now()}), not showing it!" }
                     return@launch
                 }
 

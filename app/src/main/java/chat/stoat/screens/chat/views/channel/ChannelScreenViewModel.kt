@@ -1,6 +1,5 @@
 package chat.stoat.screens.chat.views.channel
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -61,9 +60,15 @@ import chat.stoat.shared.resources.message_field_denied_generic
 import chat.stoat.shared.resources.message_field_denied_no_permission
 import chat.stoat.shared.resources.message_field_denied_platform_moderation
 import chat.stoat.shared.resources.typing_blank
+import co.touchlab.kermit.Logger
 import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.parseMarkdownFlow
 import io.ktor.http.ContentType
+import java.time.ZoneId
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -75,14 +80,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import logcat.LogPriority
-import logcat.asLog
-import logcat.logcat
-import java.time.ZoneId
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 
 class ChannelScreenViewModel(
     private val kvStorage: KVStorage,
@@ -229,7 +226,7 @@ class ChannelScreenViewModel(
                     try {
                         fetchMember(serverId, selfId)
                     } catch (e: Exception) {
-                        Log.e("ChannelScreenViewModel", "Failed to fetch member", e)
+                        Logger.withTag("ChannelScreenViewModel").e("Failed to fetch member", e)
                     }
                 }
 
@@ -277,7 +274,7 @@ class ChannelScreenViewModel(
                         selfUser.id!!
                     )
                 } catch (e: Exception) {
-                    Log.e("ChannelScreenViewModel", "Failed to fetch member", e)
+                    Logger.withTag("ChannelScreenViewModel").e("Failed to fetch member", e)
                     null
                 }
             }
@@ -321,7 +318,7 @@ class ChannelScreenViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logcat(LogPriority.ERROR) { "Failed to begin typing:\n${e.asLog()}" }
+                Logger.withTag("ChannelScreenViewModel").e { "Failed to begin typing:\n${e.stackTraceToString()}" }
             }
         }
 
@@ -349,7 +346,7 @@ class ChannelScreenViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logcat(LogPriority.ERROR) { "Failed to end typing:\n${e.asLog()}" }
+                Logger.withTag("ChannelScreenViewModel").e { "Failed to end typing:\n${e.stackTraceToString()}" }
             }
         }
     }
@@ -491,7 +488,7 @@ class ChannelScreenViewModel(
             )
             putDraftContent("", true)
         } catch (e: Exception) {
-            Log.e("ChannelScreenViewModel", "Failed to edit message", e)
+            Logger.withTag("ChannelScreenViewModel").e("Failed to edit message", e)
         }
     }
 
@@ -524,7 +521,7 @@ class ChannelScreenViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logcat(LogPriority.WARN) { "Failed to register Gifbox share: " + e.asLog() }
+                Logger.withTag("ChannelScreenViewModel").w { "Failed to register Gifbox share: " + e.stackTraceToString() }
             }
         }
         return true
@@ -573,7 +570,7 @@ class ChannelScreenViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    logcat(LogPriority.ERROR) { "Failed to return to latest before sending: " + e.asLog() }
+                    Logger.withTag("ChannelScreenViewModel").e { "Failed to return to latest before sending: " + e.stackTraceToString() }
                 }
             }
 
@@ -596,7 +593,7 @@ class ChannelScreenViewModel(
                     )
                     attachmentIds.add(id)
                 } catch (e: Exception) {
-                    Log.e("ChannelScreenViewModel", "Failed to upload attachment", e)
+                    Logger.withTag("ChannelScreenViewModel").e("Failed to upload attachment", e)
                     attachmentUploadProgress = 0f
                     isSending = false
                     // TODO show error message
@@ -650,7 +647,7 @@ class ChannelScreenViewModel(
                     idempotencyKey = ULID.makeNext()
                 )
             } catch (e: Exception) {
-                Log.e("ChannelScreenViewModel", "Failed to send message", e)
+                Logger.withTag("ChannelScreenViewModel").e("Failed to send message", e)
                 updateItems(prospectiveMessage.channel) { current ->
                     listOf(
                         ChannelScreenItem.FailedMessage(
@@ -757,7 +754,7 @@ class ChannelScreenViewModel(
                 throw e
             } catch (e: Exception) {
                 isInitialLoading = false
-                logcat(LogPriority.ERROR) { "Failed to fetch latest messages: " + e.asLog() }
+                Logger.withTag("ChannelScreenViewModel").e { "Failed to fetch latest messages: " + e.stackTraceToString() }
             }
         }
     }
@@ -783,7 +780,7 @@ class ChannelScreenViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logcat(LogPriority.ERROR) { "Failed to fetch older messages: " + e.asLog() }
+                Logger.withTag("ChannelScreenViewModel").e { "Failed to fetch older messages: " + e.stackTraceToString() }
             } finally {
                 isLoadingOlder = false
             }
@@ -816,7 +813,7 @@ class ChannelScreenViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logcat(LogPriority.ERROR) { "Failed to fetch newer messages: " + e.asLog() }
+                Logger.withTag("ChannelScreenViewModel").e { "Failed to fetch newer messages: " + e.stackTraceToString() }
             } finally {
                 isLoadingNewer = false
             }
@@ -883,7 +880,7 @@ class ChannelScreenViewModel(
                 if (channelId == expectedChannelId && requestId == requestSequence) {
                     jumpFailure = MessageJumpFailure(messageId, requestId)
                 }
-                logcat(LogPriority.ERROR) { "Failed to jump to message: " + e.asLog() }
+                Logger.withTag("ChannelScreenViewModel").e { "Failed to jump to message: " + e.stackTraceToString() }
             } finally {
                 if (requestId == requestSequence) {
                     isJumpLoading = false
@@ -918,8 +915,8 @@ class ChannelScreenViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    logcat(LogPriority.ERROR) {
-                        "Failed to hydrate message author:\n${e.asLog()}"
+                    Logger.withTag("ChannelScreenViewModel").e {
+                        "Failed to hydrate message author:\n${e.stackTraceToString()}"
                     }
                 }
             }
@@ -933,7 +930,7 @@ class ChannelScreenViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    logcat(LogPriority.ERROR) { "Failed to ack message:\n${e.asLog()}" }
+                    Logger.withTag("ChannelScreenViewModel").e { "Failed to ack message:\n${e.stackTraceToString()}" }
                 }
             }
         }
@@ -945,8 +942,8 @@ class ChannelScreenViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    logcat(LogPriority.ERROR) {
-                        "Failed to parse incoming message:\n${e.asLog()}"
+                    Logger.withTag("ChannelScreenViewModel").e {
+                        "Failed to parse incoming message:\n${e.stackTraceToString()}"
                     }
                     return@launch
                 }
@@ -1129,8 +1126,8 @@ class ChannelScreenViewModel(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                logcat(LogPriority.ERROR) {
-                                    "Failed to hydrate typing user:\n${e.asLog()}"
+                                Logger.withTag("ChannelScreenViewModel").e {
+                                    "Failed to hydrate typing user:\n${e.stackTraceToString()}"
                                 }
                             }
                         }
@@ -1155,7 +1152,7 @@ class ChannelScreenViewModel(
                     }
 
                     is RealtimeSocketFrames.Reconnected -> {
-                        Log.d("ChannelScreen", "Reconnected to WS.")
+                        Logger.withTag("ChannelScreen").d("Reconnected to WS.")
                         if (canLoadNewer) {
                             hasUnseenNewMessages = true
                         } else {
@@ -1167,7 +1164,7 @@ class ChannelScreenViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logcat(LogPriority.ERROR) { "Failed to receive WS frame:\n${e.asLog()}" }
+                Logger.withTag("ChannelScreenViewModel").e { "Failed to receive WS frame:\n${e.stackTraceToString()}" }
             }
         }.collect()
     }
@@ -1175,7 +1172,7 @@ class ChannelScreenViewModel(
     suspend fun listenToUiCallbacks() {
         withContext(Dispatchers.Main) {
             UiCallbacks.uiCallbackFlow.onEach {
-                Log.d("ChannelScreen", "Received UI callback: $it")
+                Logger.withTag("ChannelScreen").d("Received UI callback: $it")
 
                 when (it) {
                     is UiCallback.ReplyToMessage -> {
@@ -1219,7 +1216,7 @@ class ChannelScreenViewModel(
                     }
                 }
             }.catch {
-                Log.e("ChannelScreen", "Failed to receive UI callback", it)
+                Logger.withTag("ChannelScreen").e("Failed to receive UI callback", it)
             }.launchIn(this)
         }
     }
@@ -1251,7 +1248,7 @@ class ChannelScreenViewModel(
             // [Deviation from spec: if M is not a [Regular/System]Message we just put it in the list...]
             if (m !is ChannelScreenItem.RegularMessage && m !is ChannelScreenItem.SystemMessage) {
                 groupedItems.add(m)
-                Log.d("ChannelScreenViewModel", "Non-regular message: $m. Skipping grouping.")
+                Logger.withTag("ChannelScreenViewModel").d("Non-regular message: $m. Skipping grouping.")
                 return@forEachIndexed
             }
 

@@ -29,6 +29,8 @@ import chat.stoat.shared.resources.voice_action_unmute
 import chat.stoat.shared.resources.voice_notification_fallback_channel_name
 import chat.stoat.shared.resources.voice_notification_ongoing_call
 import chat.stoat.voice.VoiceCallManager
+import co.touchlab.kermit.Logger
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,10 +39,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import logcat.LogPriority
-import logcat.asLog
-import logcat.logcat
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Foreground service that runs while the user is connected to a voice channel.
@@ -91,8 +89,8 @@ class OngoingCallService : Service() {
                         .putExtra(EXTRA_MIC_MUTED, muted)
                 )
             } catch (e: IllegalStateException) {
-                logcat(LogPriority.WARN) {
-                    "Could not deliver mic state to call service\n" + e.asLog()
+                Logger.withTag("OngoingCallService").w {
+                    "Could not deliver mic state to call service\n" + e.stackTraceToString()
                 }
             }
         }
@@ -103,7 +101,7 @@ class OngoingCallService : Service() {
                     Intent(context, OngoingCallService::class.java).setAction(ACTION_STOP)
                 )
             } catch (e: IllegalStateException) {
-                logcat(LogPriority.WARN) { "Could not deliver stop to call service\n" + e.asLog() }
+                Logger.withTag("OngoingCallService").w { "Could not deliver stop to call service\n" + e.stackTraceToString() }
             }
         }
     }
@@ -162,8 +160,8 @@ class OngoingCallService : Service() {
                             NotificationManagerCompat.from(this)
                                 .notify(NOTIFICATION_ID, buildNotification(channelName))
                         } catch (e: SecurityException) {
-                            logcat(LogPriority.WARN) {
-                                "Could not update call notification\n" + e.asLog()
+                            Logger.withTag("OngoingCallService").w {
+                                "Could not update call notification\n" + e.stackTraceToString()
                             }
                         }
                     }
@@ -253,7 +251,7 @@ class OngoingCallService : Service() {
         try {
             callsManager.registerAppWithTelecom(CallsManager.CAPABILITY_BASELINE)
         } catch (e: Exception) {
-            logcat(LogPriority.ERROR) { "Could not register app with Telecom\n" + e.asLog() }
+            Logger.withTag("OngoingCallService").e { "Could not register app with Telecom\n" + e.stackTraceToString() }
             return
         }
 
@@ -278,7 +276,7 @@ class OngoingCallService : Service() {
                     launch { setActive() }
                 }
             } catch (e: Exception) {
-                logcat(LogPriority.ERROR) { "Could not add call to Telecom\n" + e.asLog() }
+                Logger.withTag("OngoingCallService").e { "Could not add call to Telecom\n" + e.stackTraceToString() }
             }
         }
     }
@@ -300,7 +298,7 @@ class OngoingCallService : Service() {
                     control.disconnect(DisconnectCause(DisconnectCause.LOCAL))
                 }
             } catch (e: Exception) {
-                logcat(LogPriority.ERROR) { "Could not disconnect Telecom call\n" + e.asLog() }
+                Logger.withTag("OngoingCallService").e { "Could not disconnect Telecom call\n" + e.stackTraceToString() }
             }
             stopSelf(startId)
         }

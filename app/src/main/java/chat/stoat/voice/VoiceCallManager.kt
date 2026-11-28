@@ -19,6 +19,7 @@ import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.voice_error_generic
 import chat.stoat.shared.resources.voice_error_no_nodes
 import chat.stoat.shared.resources.voice_error_not_supported
+import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
@@ -32,6 +33,7 @@ import io.livekit.android.room.track.RemoteAudioTrack
 import io.livekit.android.room.track.ScreenSharePresets
 import io.livekit.android.room.track.Track
 import io.livekit.android.util.flow
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,11 +44,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import logcat.LogPriority
-import logcat.asLog
-import logcat.logcat
 import org.jetbrains.compose.resources.StringResource
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Owns the lifecycle of the current voice call.
@@ -124,7 +122,7 @@ object VoiceCallManager {
                 newRoom.connect(connection.url, connection.token)
                 newRoom.localParticipant.setMicrophoneEnabled(true)
             } catch (e: Exception) {
-                logcat(LogPriority.ERROR) { "Could not connect to LiveKit room\n" + e.asLog() }
+                Logger.withTag("VoiceCallManager").e { "Could not connect to LiveKit room\n" + e.stackTraceToString() }
                 errorResource = Res.string.voice_error_generic
             }
         }
@@ -309,7 +307,7 @@ object VoiceCallManager {
         try {
             root = getRootRoute()
         } catch (e: Exception) {
-            logcat(LogPriority.ERROR) { "Could not get root route\n" + e.asLog() }
+            Logger.withTag("VoiceCallManager").e { "Could not get root route\n" + e.stackTraceToString() }
             errorResource = Res.string.voice_error_generic
             return null
         }
@@ -317,22 +315,22 @@ object VoiceCallManager {
         val lk = root.features.livekit
 
         if (lk == null) {
-            logcat(LogPriority.ERROR) {
-                IllegalStateException("LiveKit is not supported by this API version!").asLog()
+            Logger.withTag("VoiceCallManager").e {
+                IllegalStateException("LiveKit is not supported by this API version!").stackTraceToString()
             }
             errorResource = Res.string.voice_error_not_supported
             return null
         }
 
         if (lk.nodes.isEmpty()) {
-            logcat(LogPriority.ERROR) { IllegalStateException("No LiveKit nodes available!").asLog() }
+            Logger.withTag("VoiceCallManager").e { IllegalStateException("No LiveKit nodes available!").stackTraceToString() }
             errorResource = Res.string.voice_error_no_nodes
             return null
         }
 
         val node = fastestNode(lk.nodes)
         if (node == null) {
-            logcat(LogPriority.ERROR) { "No LiveKit node responded to probing!" }
+            Logger.withTag("VoiceCallManager").e { "No LiveKit node responded to probing!" }
             errorResource = Res.string.voice_error_no_nodes
             return null
         }
@@ -340,7 +338,7 @@ object VoiceCallManager {
         return try {
             joinCall(channelId, node.name)
         } catch (e: Exception) {
-            logcat(LogPriority.ERROR) { "Could not get LiveKit token\n" + e.asLog() }
+            Logger.withTag("VoiceCallManager").e { "Could not get LiveKit token\n" + e.stackTraceToString() }
             errorResource = Res.string.voice_error_generic
             null
         }

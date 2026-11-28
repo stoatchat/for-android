@@ -1,6 +1,5 @@
 package chat.stoat.composables.chat
 
-import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -28,8 +27,8 @@ import androidx.compose.ui.unit.sp
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.internals.SpecialUsers
 import chat.stoat.api.routes.channel.fetchSingleMessage
-import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.composables.generic.UserAvatar
+import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.User
 import chat.stoat.shared.resources.Res
@@ -38,8 +37,9 @@ import chat.stoat.shared.resources.reply_message_not_cached
 import chat.stoat.shared.resources.unknown
 import chat.stoat.ui.colour.solidColor
 import chat.stoat.ui.theme.TeamMemberFlairs
-import org.jetbrains.compose.resources.stringResource
+import co.touchlab.kermit.Logger
 import java.util.concurrent.CancellationException
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun InReplyTo(
@@ -70,7 +70,7 @@ fun InReplyTo(
             } catch (e: CancellationException) {
                 // It's fine
             } catch (e: Exception) {
-                Log.e("InReplyTo", "Failed to fetch message $messageId", e)
+                Logger.withTag("InReplyTo").e("Failed to fetch message $messageId", e)
             }
         }
     }

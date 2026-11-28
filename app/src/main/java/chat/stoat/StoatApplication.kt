@@ -15,8 +15,6 @@ import coil3.request.crossfade
 import com.google.android.material.color.DynamicColors
 import io.livekit.android.LiveKit
 import io.livekit.android.util.LoggingLevel
-import logcat.AndroidLogcatLogger
-import logcat.LogPriority
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
@@ -28,7 +26,6 @@ class StoatApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        AndroidLogcatLogger.installOnDebuggableApp(this, minPriority = LogPriority.VERBOSE)
         Logger.setTag("Stoat")
         if (!BuildConfig.DEBUG) {
             Logger.setLogWriters(emptyList())

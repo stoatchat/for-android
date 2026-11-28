@@ -32,12 +32,12 @@ data class Recording(
     }.toString()
 }
 
-internal data class VoiceMessageMetadata(
+data class VoiceMessageMetadata(
     val durationMillis: Long,
     val waveform: List<Int>,
 )
 
-internal fun parseVoiceMessageMetadata(content: String?): VoiceMessageMetadata? {
+fun parseVoiceMessageMetadata(content: String?): VoiceMessageMetadata? {
     if (content == null) return null
 
     val metadata = runCatching {
@@ -89,7 +89,7 @@ interface VoiceRecorder {
 /**
  * Reduce recorder amplitude readings to a normalised waveform.
  */
-internal fun buildWaveform(
+fun buildWaveform(
     amplitudes: List<Int>,
     sampleCount: Int = VoiceRecorder.WAVEFORM_SAMPLE_COUNT,
 ): List<Int> {

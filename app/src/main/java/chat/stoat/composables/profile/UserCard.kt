@@ -2,7 +2,6 @@ package chat.stoat.composables.profile
 
 import android.graphics.Bitmap
 import android.icu.text.DateFormat
-import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,9 +51,9 @@ import androidx.palette.graphics.Palette
 import chat.stoat.api.internals.ResourceLocations
 import chat.stoat.api.internals.ULID
 import chat.stoat.api.internals.UserQR
+import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.core.designsystem.theme.FragmentMono
 import chat.stoat.core.model.schemas.User
-import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.revolt_usercard
 import chat.stoat.shared.resources.unknown
@@ -65,19 +64,18 @@ import chat.stoat.shared.resources.user_card_data_point_qrcode
 import chat.stoat.shared.resources.user_card_data_point_username
 import chat.stoat.shared.resources.usercard_heading
 import chat.stoat.shared.resources.usercard_qr_placeholder
+import co.touchlab.kermit.Logger
 import com.bumptech.glide.Glide
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import java.time.Instant
+import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import logcat.asLog
-import logcat.logcat
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import java.time.Instant
-import java.util.Date
 
 @OptIn(ExperimentalTextApi::class)
 @Composable
@@ -97,7 +95,7 @@ fun UserCard(
             }
             palette = Palette.from(bitmap).generate()
         } catch (e: Exception) {
-            logcat { "Failed to extract palette from avatar.\n" + e.asLog() }
+            Logger.withTag("UserCard").d { "Failed to extract palette from avatar.\n" + e.stackTraceToString() }
         }
     }
 
@@ -132,7 +130,7 @@ fun UserCard(
                     }
                 }
 
-                Log.d("UserCard", "Generated QR code for user ${user.id}")
+                Logger.withTag("UserCard").d("Generated QR code for user ${user.id}")
 
                 qrCode = bitmap
             } catch (e: Exception) {

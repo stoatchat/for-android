@@ -57,8 +57,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -114,9 +112,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import chat.stoat.api.settings.Experiments
-import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.screens.chat.ChannelIcon
+import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.StoatTweenDp
@@ -151,6 +149,7 @@ import chat.stoat.shared.resources.voice_message_start_recording
 import chat.stoat.shared.resources.voice_message_temp_review_description
 import chat.stoat.shared.resources.voice_message_temp_review_title
 import chat.stoat.ui.colour.BrushCompat
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -158,7 +157,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.milliseconds
 
 fun Pair<Int, Int>.asTextRange(): TextRange {
     return TextRange(this.first, this.second)
@@ -833,7 +831,7 @@ fun MessageField(
                     // Note: There is an assumption that editing a message implies canAttach = false and editMode = true
                     AnimatedVisibility(canAttach) {
                         Icon(
-                            Icons.Default.Add,
+                            StoatIcons.Add.painter(),
                             tint = voiceAuxiliaryContentColor,
                             contentDescription = stringResource(Res.string.add_attachment_alt),
                             modifier = Modifier

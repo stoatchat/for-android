@@ -7,8 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.RawRes
 import chat.stoat.R
-import logcat.LogPriority
-import logcat.logcat
+import co.touchlab.kermit.Logger
 
 internal enum class VoiceSound(@param:RawRes val resourceId: Int) {
     MUTE(R.raw.sfx_mute),
@@ -39,7 +38,7 @@ internal class VoiceSoundPlayer(context: Context) {
     init {
         soundPool.setOnLoadCompleteListener { _, sampleId, status ->
             if (status != 0) {
-                logcat(LogPriority.ERROR) {
+                Logger.withTag("VoiceSoundPlayer").e {
                     "Failed to load voice sound sample $sampleId (status $status)"
                 }
                 return@setOnLoadCompleteListener
@@ -74,9 +73,9 @@ internal class VoiceSoundPlayer(context: Context) {
 
     private fun playLoaded(sound: VoiceSound) {
         val streamId = soundPool.play(soundIds.getValue(sound), 1f, 1f, 1, 0, 1f)
-        logcat { "Playing voice sound $sound (stream $streamId)" }
+        Logger.withTag("VoiceSoundPlayer").d { "Playing voice sound $sound (stream $streamId)" }
         if (streamId == 0) {
-            logcat(LogPriority.ERROR) { "SoundPool could not play $sound" }
+            Logger.withTag("VoiceSoundPlayer").e { "SoundPool could not play $sound" }
         }
     }
 }

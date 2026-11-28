@@ -1,6 +1,5 @@
 package chat.stoat.screens.chat
 
-import android.util.Log
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +60,7 @@ import chat.stoat.shared.resources.channel_search_sort_latest
 import chat.stoat.shared.resources.channel_search_sort_oldest
 import chat.stoat.shared.resources.channel_search_sort_relevance
 import chat.stoat.shared.resources.tap_to_retry
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -149,7 +149,7 @@ class ChannelSearchScreenViewModel : ViewModel() {
                 results.clear()
                 results.addAll(response.messages ?: emptyList())
             } catch (e: Exception) {
-                Log.e("ChannelSearchScreen", "Failed to search messages", e)
+                Logger.withTag("ChannelSearchScreen").e("Failed to search messages", e)
                 error = e.message
             } finally {
                 hasSearched = true

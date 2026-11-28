@@ -1,6 +1,5 @@
 package chat.stoat.screens.login
 
-import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,6 +65,7 @@ import chat.stoat.shared.resources.password_forgot
 import chat.stoat.shared.resources.resend_verification
 import chat.stoat.shared.resources.service_health_alert_body_default
 import chat.stoat.shared.resources.show_password
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -110,16 +110,13 @@ class LoginViewModel(
             if (error != null) {
                 _error = error.type
             } else {
-                Log.d("Login", "Checking for MFA")
+                Logger.withTag("Login").d("Checking for MFA")
                 if (response.proceedMfa) {
-                    Log.d("Login", "MFA required. Navigating to MFA screen")
+                    Logger.withTag("Login").d("MFA required. Navigating to MFA screen")
                     _mfaResponse = response
                     _navigateTo = "mfa"
                 } else {
-                    Log.d(
-                        "Login",
-                        "No MFA required. Login is complete! We should have a session token"
-                    )
+                    Logger.withTag("Login").d("No MFA required. Login is complete! We should have a session token")
 
                     try {
                         val hints = response.firstUserHints!!

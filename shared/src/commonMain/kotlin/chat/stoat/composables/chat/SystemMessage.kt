@@ -285,10 +285,8 @@ internal fun callDurationMillis(messageId: String?, finishedAt: String?): Long? 
     if (messageId == null || finishedAt == null) return null
 
     return runCatching {
-        val duration = Math.subtractExact(
-            Instant.parse(finishedAt).toEpochMilliseconds(),
-            ULID.asTimestamp(messageId)
-        )
+        val duration =
+            Instant.parse(finishedAt).toEpochMilliseconds() - ULID.asTimestamp(messageId)
         duration.takeIf { it >= 0 }
     }.getOrNull()
 }

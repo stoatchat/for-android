@@ -70,10 +70,8 @@ import chat.stoat.shared.resources.user_info_sheet_send_message
 import chat.stoat.shared.resources.user_info_sheet_unblock
 import chat.stoat.shared.resources.user_info_sheet_user_is_bot
 import chat.stoat.shared.resources.user_info_sheet_user_is_bot_easter_egg
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
-import logcat.LogPriority
-import logcat.asLog
-import logcat.logcat
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -132,7 +130,7 @@ fun UserButtons(
                         if (e.message == "NoEffect") return@launch
 
                         // Log all other errors
-                        logcat(LogPriority.ERROR) { e.asLog() }
+                        Logger.withTag("UserButtons").e { e.stackTraceToString() }
                     }
                 }
             },
@@ -156,7 +154,7 @@ fun UserButtons(
                                     friendUser("${user.username}#${user.discriminator}")
                                 } catch (e: Exception) {
                                     if (e.message == "NoEffect") return@launch
-                                    logcat(LogPriority.ERROR) { e.asLog() }
+                                    Logger.withTag("UserButtons").e { e.stackTraceToString() }
                                 }
                             }
                         },
@@ -240,7 +238,7 @@ fun UserButtons(
                                 unfriendUser(user.id!!)
                             } catch (e: Exception) {
                                 if (e.message == "NoEffect") return@launch
-                                logcat(LogPriority.ERROR) { e.asLog() }
+                                Logger.withTag("UserButtons").e { e.stackTraceToString() }
                             }
                         }
                     },
@@ -258,7 +256,7 @@ fun UserButtons(
                                 acceptFriendRequest(user.id!!)
                             } catch (e: Exception) {
                                 if (e.message == "NoEffect") return@launch
-                                logcat(LogPriority.ERROR) { e.asLog() }
+                                Logger.withTag("UserButtons").e { e.stackTraceToString() }
                             }
                         }
                     },
@@ -273,7 +271,7 @@ fun UserButtons(
                                 unfriendUser(user.id!!)
                             } catch (e: Exception) {
                                 if (e.message == "NoEffect") return@launch
-                                logcat(LogPriority.ERROR) { e.asLog() }
+                                Logger.withTag("UserButtons").e { e.stackTraceToString() }
                             }
                         }
                     },
@@ -295,7 +293,7 @@ fun UserButtons(
                                 unblockUser(user.id!!)
                             } catch (e: Exception) {
                                 if (e.message == "NoEffect") return@launch
-                                logcat(LogPriority.ERROR) { e.asLog() }
+                                Logger.withTag("UserButtons").e { e.stackTraceToString() }
                             }
                         }
                     },
@@ -333,7 +331,7 @@ fun UserButtons(
                                             unfriendUser(user.id!!)
                                         } catch (e: Exception) {
                                             if (e.message == "NoEffect") return@launch
-                                            logcat(LogPriority.ERROR) { e.asLog() }
+                                            Logger.withTag("UserButtons").e { e.stackTraceToString() }
                                         }
                                     }
                                 }
@@ -361,7 +359,7 @@ fun UserButtons(
                                         blockUser(user.id!!)
                                     } catch (e: Exception) {
                                         if (e.message == "NoEffect") return@launch
-                                        logcat(LogPriority.ERROR) { e.asLog() }
+                                        Logger.withTag("UserButtons").e { e.stackTraceToString() }
                                     }
                                 }
                             }

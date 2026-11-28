@@ -1,6 +1,5 @@
 package chat.stoat.screens.chat.dialogs.safety
 
-import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,11 +30,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.routes.safety.putServerReport
+import chat.stoat.composables.screens.settings.ServerOverview
 import chat.stoat.core.designsystem.components.FormTextField
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.schemas.ContentReportReason
-import chat.stoat.composables.screens.settings.ServerOverview
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.ok
 import chat.stoat.shared.resources.report_cancel
@@ -67,6 +66,7 @@ import chat.stoat.shared.resources.report_submit_success
 import chat.stoat.shared.resources.report_submit_thanks
 import chat.stoat.shared.resources.report_submitting
 import chat.stoat.shared.resources.unknown
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -239,7 +239,7 @@ fun ReportServerDialog(onDismiss: () -> Unit, serverId: String) {
                         LaunchedEffect(true) {
                             launch {
                                 try {
-                                    Log.d("ReportServerDialog", "Reporting server $serverId")
+                                    Logger.withTag("ReportServerDialog").d("Reporting server $serverId")
                                     putServerReport(
                                         serverId,
                                         ContentReportReason.valueOf(selectedReason.value),
@@ -248,7 +248,7 @@ fun ReportServerDialog(onDismiss: () -> Unit, serverId: String) {
                                     state.value = ServerReportFlowState.Done
                                 } catch (e: Error) {
                                     state.value = ServerReportFlowState.Error
-                                    Log.e("ReportServerDialog", "Failed to report server", e)
+                                    Logger.withTag("ReportServerDialog").e("Failed to report server", e)
                                     return@launch
                                 }
                             }

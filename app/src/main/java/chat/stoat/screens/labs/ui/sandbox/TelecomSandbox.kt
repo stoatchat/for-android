@@ -18,11 +18,9 @@ import androidx.core.telecom.CallsManager
 import chat.stoat.activities.voice.IncomingActivity
 import chat.stoat.navigation.Navigator
 import chat.stoat.settings.dsl.SettingsPage
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import logcat.LogPriority
-import logcat.asLog
-import logcat.logcat
 
 @Composable
 fun TelecomSandbox(navigator: Navigator) {
@@ -79,24 +77,24 @@ fun TelecomSandbox(navigator: Navigator) {
                                 callsManager?.addCall(
                                     attr,
                                     { someInt ->
-                                        logcat { "Call answered with $someInt" }
+                                        Logger.withTag("TelecomSandbox").d { "Call answered with $someInt" }
                                         // answer the call here, e.g. start an activity or service...
                                     }, // Watch needs to know if it can answer the call.
                                     { cause ->
-                                        logcat { "Call ended with cause $cause" }
+                                        Logger.withTag("TelecomSandbox").d { "Call ended with cause $cause" }
                                     },
                                     {
-                                        logcat { "Call state changed to active" }
+                                        Logger.withTag("TelecomSandbox").d { "Call state changed to active" }
                                     },
                                     {
-                                        logcat { "Call state changed to inactive (hold)" }
+                                        Logger.withTag("TelecomSandbox").d { "Call state changed to inactive (hold)" }
                                     }
                                 ) {
                                     // The call was successfully added once this scope runs.
                                     callControlScope.value = this
                                 }
                             } catch (addCallException: Exception) {
-                                logcat(LogPriority.ERROR) { addCallException.asLog() }
+                                Logger.withTag("TelecomSandbox").e { addCallException.stackTraceToString() }
                             }
                         }
                     } else {

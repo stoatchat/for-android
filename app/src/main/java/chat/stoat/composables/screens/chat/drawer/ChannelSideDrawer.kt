@@ -142,12 +142,10 @@ import chat.stoat.sheets.ServerFolderSheet
 import chat.stoat.sheets.colourPickerString
 import chat.stoat.sheets.colourPickerValue
 import chat.stoat.ui.colour.parseSolidColour
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
-import logcat.LogPriority
-import logcat.asLog
-import logcat.logcat
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -1188,9 +1186,9 @@ private fun VoiceChannelParticipantPreview(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            logcat(LogPriority.ERROR) {
+                            Logger.withTag("ChannelSideDrawer").e {
                                 "Failed to fetch voice participant $userId\n" +
-                                        e.asLog()
+                                        e.stackTraceToString()
                             }
                         }
                     }

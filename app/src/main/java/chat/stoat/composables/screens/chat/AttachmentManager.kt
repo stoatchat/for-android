@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -58,9 +56,9 @@ import chat.stoat.shared.resources.attachment_preview_close
 import chat.stoat.shared.resources.attachment_preview_remove
 import chat.stoat.shared.resources.attachment_preview_spoiler
 import chat.stoat.shared.resources.attachment_preview_spoiler_description
+import java.io.File
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import java.io.File
 
 @Composable
 fun FilePreviewSheet(
@@ -133,7 +131,7 @@ fun FilePreviewSheet(
             Button(onClick = {
                 onDismiss()
             }, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Default.Close, contentDescription = null)
+                Icon(StoatIcons.Dismiss.painter(), contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(Res.string.attachment_preview_close))
             }

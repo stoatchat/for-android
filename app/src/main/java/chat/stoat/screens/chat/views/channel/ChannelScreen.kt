@@ -9,7 +9,6 @@ import android.os.Environment
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.DisplayMetrics
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -199,6 +198,7 @@ import chat.stoat.shared.resources.voice_start_call
 import chat.stoat.sheets.ChannelInfoSheet
 import chat.stoat.sheets.MessageContextSheet
 import chat.stoat.sheets.ReactSheet
+import co.touchlab.kermit.Logger
 import com.mikepenz.markdown.model.State
 import com.valentinilk.shimmer.ShimmerBounds
 import com.valentinilk.shimmer.rememberShimmer
@@ -217,6 +217,9 @@ import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.glass.material3.material3
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import java.io.File
+import kotlin.math.max
+import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -224,9 +227,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import java.io.File
-import kotlin.math.max
-import kotlin.time.Instant
 
 sealed class ChannelScreenItem {
     data class RegularMessage(val message: Message, val mdAst: State?) : ChannelScreenItem()
@@ -1230,10 +1230,7 @@ fun ChannelScreen(
 
                                                 is ChannelScreenItem.LoadTrigger -> {
                                                     LaunchedEffect(Unit) {
-                                                        Log.d(
-                                                            "ChannelScreen",
-                                                            "LoadTrigger: After ${item.after} Before ${item.before}"
-                                                        )
+                                                        Logger.withTag("ChannelScreen").d("LoadTrigger: After ${item.after} Before ${item.before}")
                                                     }
                                                 }
 

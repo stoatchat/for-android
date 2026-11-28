@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
-import android.util.Log
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
@@ -159,6 +158,7 @@ import chat.stoat.shared.resources.keyboard_shortcut_messaging_new_line
 import chat.stoat.shared.resources.keyboard_shortcut_messaging_send_message
 import chat.stoat.shared.resources.rate_limit_toast
 import chat.stoat.voice.VoiceCallManager
+import co.touchlab.kermit.Logger
 import io.ktor.client.request.get
 import io.sentry.android.core.SentryAndroid
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -212,46 +212,43 @@ class MainActivityViewModel(
     }
 
     private fun doPreStartupTasks() {
-        Log.d("MainActivity", "Performing pre-startup tasks")
+        Logger.withTag("MainActivity").d("Performing pre-startup tasks")
         viewModelScope.launch {
-            Log.d("MainActivity", "Hydrating Experiments from KV")
+            Logger.withTag("MainActivity").d("Hydrating Experiments from KV")
             Experiments.hydrateWithKv()
-            Log.d("MainActivity", "Performing health check")
+            Logger.withTag("MainActivity").d("Performing health check")
             doHealthCheck()
-            Log.d("MainActivity", "Performing update geo state")
+            Logger.withTag("MainActivity").d("Performing update geo state")
             updateGeoState()
         }
     }
 
     private suspend fun updateGeoState() {
         try {
-            Log.d("MainActivity", "Querying geo state")
+            Logger.withTag("MainActivity").d("Querying geo state")
             GeoStateProvider.updateGeoState(queryGeo())
         } catch (e: Exception) {
-            Log.e("MainActivity", "Failed to query geo state", e)
+            Logger.withTag("MainActivity").e("Failed to query geo state", e)
         }
     }
 
     fun checkLoggedInState() {
         viewModelScope.launch {
-            Log.d("MainActivity", "Checking logged in state")
+            Logger.withTag("MainActivity").d("Checking logged in state")
 
             isConnected.emit(hasInternetConnection())
 
-            Log.d("MainActivity", "Checking if we can reach Stoat")
+            Logger.withTag("MainActivity").d("Checking if we can reach Stoat")
 
             if (!isConnected.value) return@launch startWithoutDestination()
 
-            Log.d("MainActivity", "We can reach Stoat, checking if we're logged in")
+            Logger.withTag("MainActivity").d("We can reach Stoat, checking if we're logged in")
 
             val token = kvStorage.get("sessionToken")
                 ?: return@launch startWithDestination(Route.Login.Greeting)
             val id = kvStorage.get("sessionId") ?: ""
 
-            Log.d(
-                "MainActivity",
-                "We have a session token, checking if it's valid and if we can still reach Stoat"
-            )
+            Logger.withTag("MainActivity").d("We have a session token, checking if it's valid and if we can still reach Stoat")
 
             val canReachStoat = canReachStoat()
             val valid = try {
@@ -261,19 +258,19 @@ class MainActivityViewModel(
             }
 
             if (canReachStoat && !valid) {
-                Log.d("MainActivity", "Session token is invalid, could not log in")
+                Logger.withTag("MainActivity").d("Session token is invalid, could not log in")
                 couldNotLogIn.emit(true)
             } else {
                 try {
-                    Log.d("MainActivity", "Session token is valid, checking onboarding state")
+                    Logger.withTag("MainActivity").d("Session token is valid, checking onboarding state")
                     val onboard = needsOnboarding(token)
                     if (onboard) {
-                        Log.d("MainActivity", "Onboarding state is incomplete, starting onboarding")
+                        Logger.withTag("MainActivity").d("Onboarding state is incomplete, starting onboarding")
                         startWithDestination(Route.Register.Onboarding)
                         return@launch
                     }
                 } catch (e: HitRateLimitException) {
-                    Log.e("MainActivity", "Rate limited while checking onboarding state", e)
+                    Logger.withTag("MainActivity").e("Rate limited while checking onboarding state", e)
                     Toast.makeText(
                         context,
                         getString(Res.string.rate_limit_toast),
@@ -281,12 +278,12 @@ class MainActivityViewModel(
                     ).show()
                     return@launch startWithoutDestination()
                 } catch (e: Exception) {
-                    Log.e("MainActivity", "Failed to check onboarding state, could not log in", e)
+                    Logger.withTag("MainActivity").e("Failed to check onboarding state, could not log in", e)
                     couldNotLogIn.emit(true)
                 }
 
                 try {
-                    Log.d("MainActivity", "Onboarding state is complete, logging in")
+                    Logger.withTag("MainActivity").d("Onboarding state is complete, logging in")
                     StoatAPI.loginAs(token)
                     StoatAPI.setSessionId(id)
                     if (Experiments.usePolar.isEnabled) {
@@ -295,7 +292,7 @@ class MainActivityViewModel(
                         startWithDestination(Route.Chat)
                     }
                 } catch (e: Exception) {
-                    Log.e("MainActivity", "Failed to login, could not log in", e)
+                    Logger.withTag("MainActivity").e("Failed to login, could not log in", e)
                     couldNotLogIn.emit(true)
                 }
             }
@@ -330,7 +327,7 @@ class MainActivityViewModel(
                     isAlertActive.emit(true)
                 }
             } catch (e: Exception) {
-                Log.e("MainActivity", "Failed to perform health check", e)
+                Logger.withTag("MainActivity").e("Failed to perform health check", e)
             }
         }
     }
@@ -349,7 +346,7 @@ class MainActivityViewModel(
     }
 
     init {
-        Log.d("MainActivity", "Starting up")
+        Logger.withTag("MainActivity").d("Starting up")
         doPreStartupTasks()
         checkLoggedInState()
     }
@@ -380,7 +377,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleNavigationIntent(intent: Intent) {
-        val webLink = intent.data?.toStoatWebLinkOrNull()
+        val webLink = intent.data?.toString()?.toStoatWebLinkOrNull()
         if (webLink != null) {
             NotificationDeepLink.pendingNavigation.value = webLink
             return

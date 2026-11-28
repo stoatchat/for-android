@@ -7,7 +7,6 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Bundle
 import android.provider.MediaStore
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -114,13 +113,14 @@ import chat.stoat.shared.resources.media_viewer_share_video
 import chat.stoat.shared.resources.media_viewer_title_video
 import chat.stoat.shared.resources.retry
 import chat.stoat.shared.resources.share
+import co.touchlab.kermit.Logger
 import io.ktor.client.request.get
 import io.ktor.client.statement.readRawBytes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Duration.Companion.seconds
 
 class VideoViewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -131,7 +131,7 @@ class VideoViewActivity : ComponentActivity() {
             ?.let { StoatJson.decodeFromString(AutumnResource.serializer(), it) }
 
         if (autumnResource?.id == null) {
-            Log.e("VideoViewActivity", "No AutumnResource provided")
+            Logger.withTag("VideoViewActivity").e("No AutumnResource provided")
             finish()
             return
         }

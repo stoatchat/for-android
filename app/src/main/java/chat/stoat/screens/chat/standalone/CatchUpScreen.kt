@@ -42,8 +42,7 @@ import chat.stoat.navigation.Navigator
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.back
 import chat.stoat.shared.resources.catch_up
-import logcat.LogPriority
-import logcat.logcat
+import co.touchlab.kermit.Logger
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -88,7 +87,7 @@ class CatchUpScreenViewModel : ViewModel() {
                 deckUpdated()
             }
         } else {
-            logcat(LogPriority.WARN) { "No more unreads to deal!" }
+            Logger.withTag("CatchUpScreen").w { "No more unreads to deal!" }
         }
     }
 

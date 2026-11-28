@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -76,12 +75,13 @@ import chat.stoat.shared.resources.share_target_invalid_intent
 import chat.stoat.shared.resources.share_target_login_first
 import chat.stoat.shared.resources.share_target_search_channels
 import chat.stoat.shared.resources.share_target_select_channel
+import co.touchlab.kermit.Logger
 import io.ktor.http.ContentType
+import java.io.File
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import java.io.File
 
 class ShareTargetActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -139,7 +139,7 @@ class ShareTargetActivity : ComponentActivity() {
 
                     bundle ?: listOf()
                 } catch (e: Exception) {
-                    Log.e("ShareTargetActivity", "Failed to get multiple URIs", e)
+                    Logger.withTag("ShareTargetActivity").e("Failed to get multiple URIs", e)
                     listOf()
                 }
             }

@@ -1,7 +1,6 @@
 package chat.stoat.sheets
 
 import android.app.Application
-import android.util.Log
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -43,9 +42,9 @@ import chat.stoat.api.routes.server.fetchMembers
 import chat.stoat.api.settings.Experiments
 import chat.stoat.composables.chat.MemberListItem
 import chat.stoat.composables.generic.Presence
-import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.composables.generic.presenceFromStatus
 import chat.stoat.core.designsystem.components.CountableListHeader
+import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.components.SheetHeaderPadding
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.AutumnResource
@@ -56,6 +55,7 @@ import chat.stoat.shared.resources.channel_info_sheet_options_members
 import chat.stoat.shared.resources.status_offline
 import chat.stoat.shared.resources.status_online
 import chat.stoat.shared.resources.unknown
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -96,10 +96,7 @@ class MemberListSheetViewModel(
 
             memberList.forEach { member ->
                 val user = StoatAPI.userCache[member.id!!.user] ?: run {
-                    Log.w(
-                        "MemberListSheet",
-                        "User ${member.id!!.user} found in member list of server $serverId but not in user cache"
-                    )
+                    Logger.withTag("MemberListSheet").w("User ${member.id!!.user} found in member list of server $serverId but not in user cache")
                     return@forEach
                 }
 

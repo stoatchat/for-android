@@ -1,6 +1,5 @@
 package chat.stoat.screens.chat.dialogs.safety
 
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,11 +39,11 @@ import androidx.compose.ui.unit.sp
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.routes.safety.putMessageReport
 import chat.stoat.api.routes.user.blockUser
+import chat.stoat.composables.chat.Message
 import chat.stoat.core.designsystem.components.FormTextField
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.schemas.ContentReportReason
-import chat.stoat.composables.chat.Message
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.ok
 import chat.stoat.shared.resources.report_block_no
@@ -79,6 +78,7 @@ import chat.stoat.shared.resources.report_submit_success
 import chat.stoat.shared.resources.report_submit_thanks
 import chat.stoat.shared.resources.report_submitting
 import chat.stoat.shared.resources.unknown
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -276,7 +276,7 @@ fun ReportMessageDialog(onDismiss: () -> Unit, messageId: String) {
                         LaunchedEffect(true) {
                             launch {
                                 try {
-                                    Log.d("ReportMessageDialog", "Reporting message $messageId")
+                                    Logger.withTag("ReportMessageDialog").d("Reporting message $messageId")
                                     putMessageReport(
                                         messageId,
                                         ContentReportReason.valueOf(selectedReason.value),
@@ -285,7 +285,7 @@ fun ReportMessageDialog(onDismiss: () -> Unit, messageId: String) {
                                     state.value = MessageReportFlowState.Done
                                 } catch (e: Error) {
                                     state.value = MessageReportFlowState.Error
-                                    Log.e("ReportMessageDialog", "Failed to report message", e)
+                                    Logger.withTag("ReportMessageDialog").e("Failed to report message", e)
                                     return@launch
                                 }
                             }

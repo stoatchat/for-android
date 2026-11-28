@@ -1,7 +1,6 @@
 package chat.stoat.screens.settings
 
 import android.os.Build
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -56,6 +55,7 @@ import chat.stoat.platform.LocalToaster
 import chat.stoat.platform.show
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.back
+import co.touchlab.kermit.Logger
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.gms.tasks.OnCompleteListener
@@ -120,11 +120,7 @@ fun DebugSettingsScreen(
                 FirebaseMessaging.getInstance().token.addOnCompleteListener(
                     OnCompleteListener { task ->
                         if (!task.isSuccessful) {
-                            Log.e(
-                                "DebugSettingsScreen",
-                                "Fetching FCM registration token failed",
-                                task.exception
-                            )
+                            Logger.withTag("DebugSettingsScreen").e("Fetching FCM registration token failed", task.exception)
                             return@OnCompleteListener
                         }
 
@@ -261,11 +257,7 @@ fun DebugSettingsScreen(
                         FirebaseMessaging.getInstance().token.addOnCompleteListener(
                             OnCompleteListener { task ->
                                 if (!task.isSuccessful) {
-                                    Log.e(
-                                        "DebugSettingsScreen",
-                                        "Fetching FCM registration token failed",
-                                        task.exception
-                                    )
+                                    Logger.withTag("DebugSettingsScreen").e("Fetching FCM registration token failed", task.exception)
                                     fcmToken = "Fetching FCM registration token failed!"
                                     showC2dmDataDialogue = true
                                     return@OnCompleteListener
