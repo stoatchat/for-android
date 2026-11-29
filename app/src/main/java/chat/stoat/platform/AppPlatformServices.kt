@@ -10,6 +10,8 @@ import androidx.core.net.toUri
 import chat.stoat.activities.InviteActivity
 import co.touchlab.kermit.Logger
 import com.chuckerteam.chucker.api.Chucker
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.firebase.messaging.FirebaseMessaging
 import io.sentry.Sentry
 import kotlin.coroutines.resume
@@ -40,6 +42,10 @@ class AppInviteLinks : InviteLinks {
 class FirebasePushNotifications(private val context: Context) : PushNotifications {
     override fun areNotificationsEnabled(): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    override fun isPushServiceAvailable(): Boolean =
+        GoogleApiAvailabilityLight.getInstance()
+            .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
 
     override suspend fun fetchToken(): String? = suspendCancellableCoroutine { continuation ->
         FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->

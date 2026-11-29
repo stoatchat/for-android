@@ -2,7 +2,9 @@ package chat.stoat.platform
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,4 +48,17 @@ actual fun isTouchExplorationEnabled(): Boolean {
         onDispose { accessibilityManager.removeTouchExplorationStateChangeListener(listener) }
     }
     return enabled
+}
+
+@Composable
+actual fun rememberNotificationSettingsOpener(): () -> Unit {
+    val context = LocalContext.current
+    return remember(context) {
+        {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            }
+            context.startActivity(intent)
+        }
+    }
 }

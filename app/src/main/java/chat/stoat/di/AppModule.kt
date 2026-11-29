@@ -3,9 +3,11 @@ package chat.stoat.di
 import chat.stoat.composables.chat.AppAttachmentViewer
 import chat.stoat.composables.chat.AttachmentViewer
 import chat.stoat.composables.markdown.prose.ChatMarkdownActions
+import chat.stoat.internals.AndroidAppLanguages
 import chat.stoat.internals.AppChatMarkdownActions
 import chat.stoat.persistence.KVStorage
 import chat.stoat.platform.AppInviteLinks
+import chat.stoat.platform.AppLanguages
 import chat.stoat.platform.ChuckerDebugTools
 import chat.stoat.platform.DebugTools
 import chat.stoat.platform.ErrorReporter
@@ -31,4 +33,5 @@ val appModule = module {
     single<InviteLinks> { AppInviteLinks() }
     single<PushNotifications> { FirebasePushNotifications(androidContext()) }
     single<DebugTools> { ChuckerDebugTools() }
+    single<AppLanguages> { AndroidAppLanguages(androidContext()) }
 }

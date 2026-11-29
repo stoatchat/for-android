@@ -6,6 +6,9 @@ import androidx.compose.runtime.Composable
 interface PushNotifications {
     fun areNotificationsEnabled(): Boolean
 
+    /** Whether the push service this platform relies on is available, e.g. Google Play Services. */
+    fun isPushServiceAvailable(): Boolean
+
     /** This device's push token, or null if it couldn't be fetched. */
     suspend fun fetchToken(): String?
 }
@@ -17,3 +20,7 @@ expect fun rememberNotificationPermissionRequest(onResult: (granted: Boolean) ->
 /** Whether a screen reader is exploring the screen by touch, such as TalkBack. */
 @Composable
 expect fun isTouchExplorationEnabled(): Boolean
+
+/** Opens the system's notification settings for this app. */
+@Composable
+expect fun rememberNotificationSettingsOpener(): () -> Unit

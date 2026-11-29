@@ -53,7 +53,7 @@ val viewModelModule = module {
     viewModel { MfaScreenViewModel(get()) }
     viewModel { SettingsScreenViewModel(get()) }
     viewModel { DebugSettingsScreenViewModel(get()) }
-    viewModel { NotificationsSettingsScreenViewModel(get(), androidContext()) }
+    viewModelOf(::NotificationsSettingsScreenViewModel)
     viewModel { LoginViewModel(get()) }
     viewModelOf(::ProfileSettingsScreenViewModel)
     viewModelOf(::AppearanceSettingsScreenViewModel)

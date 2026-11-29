@@ -1,7 +1,5 @@
 package chat.stoat.screens.settings
 
-import android.content.Context
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,36 +19,38 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
-import chat.stoat.internals.extensions.getSupportedLocales
 import chat.stoat.navigation.LocalDetailBesideList
 import chat.stoat.navigation.Navigator
+import chat.stoat.platform.AppLanguage
+import chat.stoat.platform.AppLanguages
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.back
 import chat.stoat.shared.resources.settings_language
 import chat.stoat.shared.resources.settings_language_auto
 import org.jetbrains.compose.resources.stringResource
-import java.util.Locale
 import org.koin.compose.viewmodel.koinViewModel
 
-class LanguagePickerSettingsScreenViewModel : ViewModel() {
-    val locales = mutableStateListOf<Locale>()
+class LanguagePickerSettingsScreenViewModel(
+    private val appLanguages: AppLanguages,
+) : ViewModel() {
+    val languages = mutableStateListOf<AppLanguage>()
 
-    var currentLocale by mutableStateOf<Locale?>(null)
+    var currentTag by mutableStateOf<String?>(null)
+        private set
 
-    fun initLanguages(context: Context) {
-        locales.clear()
-        locales.addAll(context.getSupportedLocales())
-        currentLocale = determineCurrentlySelectedLocale()
+    fun initLanguages() {
+        languages.clear()
+        languages.addAll(appLanguages.supported())
+        currentTag = appLanguages.currentTag()
     }
 
-    private fun determineCurrentlySelectedLocale(): Locale? {
-        return AppCompatDelegate.getApplicationLocales()[0]
+    fun select(tag: String?) {
+        appLanguages.select(tag)
+        currentTag = tag
     }
 }
 
@@ -61,10 +61,8 @@ fun LanguagePickerSettingsScreen(
     viewModel: LanguagePickerSettingsScreenViewModel = koinViewModel()
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val context = LocalContext.current
-
     LaunchedEffect(Unit) {
-        viewModel.initLanguages(context)
+        viewModel.initLanguages()
     }
 
     Scaffold(
@@ -104,14 +102,11 @@ fun LanguagePickerSettingsScreen(
                 ListItem(
                     leadingContent = {
                         RadioButton(
-                            selected = viewModel.currentLocale == null,
+                            selected = viewModel.currentTag == null,
                             onClick = null
                         )
                     },
-                    modifier = Modifier.clickable {
-                        AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
-                        viewModel.currentLocale = null
-                    }
+                    modifier = Modifier.clickable { viewModel.select(null) }
                 ) {
                     Text(
                         stringResource(Res.string.settings_language_auto),
@@ -121,15 +116,15 @@ fun LanguagePickerSettingsScreen(
                 }
             }
             items(
-                viewModel.locales.size,
-                key = { index -> viewModel.locales[index].toLanguageTag() }
+                viewModel.languages.size,
+                key = { index -> viewModel.languages[index].tag }
             ) { index ->
-                val locale = viewModel.locales[index]
+                val language = viewModel.languages[index]
                 ListItem(
                     supportingContent = {
-                        if (!locale.displayCountry.isNullOrEmpty()) {
+                        language.region?.let {
                             Text(
-                                locale.displayCountry,
+                                it,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -137,29 +132,22 @@ fun LanguagePickerSettingsScreen(
                     },
                     trailingContent = {
                         Text(
-                            locale.getDisplayLanguage(locale),
+                            language.nativeName,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     leadingContent = {
                         RadioButton(
-                            selected = locale.toLanguageTag() == viewModel.currentLocale?.toLanguageTag(),
+                            selected = language.tag == viewModel.currentTag,
                             onClick = null
                         )
                     },
                     modifier = Modifier
-                        .clickable {
-                            AppCompatDelegate.setApplicationLocales(
-                                LocaleListCompat.forLanguageTags(
-                                    locale.toLanguageTag()
-                                )
-                            )
-                            viewModel.currentLocale = locale
-                        }
+                        .clickable { viewModel.select(language.tag) }
                 ) {
                     Text(
-                        locale.displayLanguage,
+                        language.name,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

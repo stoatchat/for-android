@@ -1,8 +1,5 @@
 package chat.stoat.screens.settings
 
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,11 +32,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import chat.stoat.api.StoatAPIHost
 import chat.stoat.api.routes.push.subscribePush
 import chat.stoat.api.settings.SyncedSettings
 import chat.stoat.core.designsystem.icons.StoatIcons
@@ -50,18 +47,13 @@ import chat.stoat.navigation.LocalDetailBesideList
 import chat.stoat.navigation.Navigator
 import chat.stoat.persistence.Database
 import chat.stoat.persistence.KVStorage
-import chat.stoat.persistence.SqlStorage
-import chat.stoat.platform.LocalToaster
-import chat.stoat.platform.show
+import chat.stoat.platform.PushNotifications
+import chat.stoat.platform.rememberNotificationPermissionRequest
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.back
-import co.touchlab.kermit.Logger
-import com.google.android.gms.common.ConnectionResult
-import com.google.android.gms.common.GoogleApiAvailabilityLight
-import com.google.android.gms.tasks.OnCompleteListener
-import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 class DebugSettingsScreenViewModel(
@@ -97,8 +89,8 @@ class DebugSettingsScreenViewModel(
         }
     }
 
-    val serverQueries = Database(SqlStorage.driver).serverQueries.selectAll().executeAsList()
-    val channelQueries = Database(SqlStorage.driver).channelQueries.selectAll().executeAsList()
+    val serverQueries = Database(StoatAPIHost.storage.sqlDriver).serverQueries.selectAll().executeAsList()
+    val channelQueries = Database(StoatAPIHost.storage.sqlDriver).channelQueries.selectAll().executeAsList()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,29 +99,19 @@ fun DebugSettingsScreen(
     navigator: Navigator,
     viewModel: DebugSettingsScreenViewModel = koinViewModel()
 ) {
-    val context = LocalContext.current
-    val toaster = LocalToaster.current
+    val pushNotifications = koinInject<PushNotifications>()
     val scope = rememberCoroutineScope()
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var showNotificationsRationaleDialogue by remember { mutableStateOf(false) }
-    val askNotificationsPermission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            if (isGranted) {
-                FirebaseMessaging.getInstance().token.addOnCompleteListener(
-                    OnCompleteListener { task ->
-                        if (!task.isSuccessful) {
-                            Logger.withTag("DebugSettingsScreen").e("Fetching FCM registration token failed", task.exception)
-                            return@OnCompleteListener
-                        }
-
-                        scope.launch {
-                            subscribePush(auth = task.result)
-                        }
-                    })
+    val askNotificationsPermission = rememberNotificationPermissionRequest { isGranted ->
+        if (isGranted) {
+            scope.launch {
+                pushNotifications.fetchToken()?.let { subscribePush(auth = it) }
             }
         }
+    }
     var showC2dmDataDialogue by remember { mutableStateOf(false) }
     var fcmToken by remember { mutableStateOf("") }
     var playServicesAvailable by remember { mutableStateOf(false) }
@@ -137,13 +119,7 @@ fun DebugSettingsScreen(
     if (showNotificationsRationaleDialogue) {
         NotificationRationaleDialog(
             onSelected = { accepted ->
-                if (accepted) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        askNotificationsPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        toaster.show("Will not ask for permission on pre-Tiramisu devices!")
-                    }
-                }
+                if (accepted) askNotificationsPermission()
             },
             onDismiss = {
                 showNotificationsRationaleDialogue = false
@@ -252,20 +228,12 @@ fun DebugSettingsScreen(
                     }
 
                     ElevatedButton(onClick = {
-                        playServicesAvailable = GoogleApiAvailabilityLight.getInstance()
-                            .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
-                        FirebaseMessaging.getInstance().token.addOnCompleteListener(
-                            OnCompleteListener { task ->
-                                if (!task.isSuccessful) {
-                                    Logger.withTag("DebugSettingsScreen").e("Fetching FCM registration token failed", task.exception)
-                                    fcmToken = "Fetching FCM registration token failed!"
-                                    showC2dmDataDialogue = true
-                                    return@OnCompleteListener
-                                }
-
-                                fcmToken = task.result
-                                showC2dmDataDialogue = true
-                            })
+                        playServicesAvailable = pushNotifications.isPushServiceAvailable()
+                        scope.launch {
+                            fcmToken = pushNotifications.fetchToken()
+                                ?: "Fetching FCM registration token failed!"
+                            showC2dmDataDialogue = true
+                        }
                     }) {
                         Text("Show Notification Properties")
                     }
