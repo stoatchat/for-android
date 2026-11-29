@@ -86,7 +86,7 @@ import chat.stoat.shared.resources.overview_screen_settings_description
 import chat.stoat.shared.resources.overview_screen_share_profile
 import chat.stoat.shared.resources.overview_screen_share_profile_description
 import chat.stoat.shared.resources.overview_screen_title
-import chat.stoat.sheets.PlatformSheets
+import chat.stoat.sheets.ShareProfileSheet
 import co.touchlab.kermit.Logger
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -123,18 +123,19 @@ fun OverviewScreen(
         }
     }
 
-    var showUserCardSheet by rememberSaveable { mutableStateOf(false) }
+    var showShareProfileSheet by rememberSaveable { mutableStateOf(false) }
 
-    if (showUserCardSheet) {
+    val sharedUser = user
+    if (showShareProfileSheet && sharedUser != null) {
         val state = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
         ModalBottomSheet(
             sheetState = state,
-            onDismissRequest = { showUserCardSheet = false },
+            onDismissRequest = { showShareProfileSheet = false },
         ) {
-            koinInject<PlatformSheets>().UserCardSheet(user)
+            ShareProfileSheet(sharedUser)
         }
     }
 
@@ -325,10 +326,11 @@ fun OverviewScreen(
                                 body = { Text(stringResource(Res.string.overview_screen_settings_description)) }
                             )
                         }
+
                         item(key = "shareProfile") {
                             OverviewScreenLink(
                                 onClick = {
-                                    showUserCardSheet = true
+                                    showShareProfileSheet = true
                                 },
                                 backgroundColour = MaterialTheme.colorScheme.tertiaryContainer,
                                 foregroundColour = MaterialTheme.colorScheme.onTertiaryContainer,

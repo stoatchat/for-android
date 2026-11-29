@@ -56,7 +56,6 @@ import chat.stoat.api.routes.server.patchMember
 import chat.stoat.api.routes.user.fetchUser
 import chat.stoat.api.routes.user.fetchUserProfile
 import chat.stoat.api.settings.Experiments
-import chat.stoat.api.settings.FeatureFlags
 import chat.stoat.composables.chat.RoleListEntry
 import chat.stoat.composables.chat.UserBadgeList
 import chat.stoat.composables.chat.UserBadgeRow
@@ -95,7 +94,6 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 
 private fun canAssignRolesToMember(serverId: String, targetUserId: String): Boolean {
     val server = StoatAPI.serverCache[serverId] ?: return false
@@ -226,20 +224,6 @@ fun UserInfoSheet2(
         }
     }
 
-    var showUserCard by remember { mutableStateOf(false) }
-    if (showUserCard) {
-        val sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-        ModalBottomSheet(
-            sheetState = sheetState,
-            onDismissRequest = { showUserCard = false }
-        ) {
-            koinInject<PlatformSheets>().UserCardSheet(user)
-        }
-    }
-
     var showServerIdentityOptions by remember { mutableStateOf(false) }
     if (showServerIdentityOptions) {
         val sheetState = rememberBottomSheetState(
@@ -286,17 +270,6 @@ fun UserInfoSheet2(
                         ) {
                             Icon(
                                 painter = StoatIcons.ServerIdentity.painter(),
-                                contentDescription = null
-                            )
-                        }
-                    }
-
-                    if (FeatureFlags.userCardsGranted) {
-                        SmallFloatingActionButton(
-                            onClick = { showUserCard = true },
-                        ) {
-                            Icon(
-                                painter = StoatIcons.UserCard.painter(),
                                 contentDescription = null
                             )
                         }

@@ -100,7 +100,6 @@ sealed interface Route : NavKey {
         @Serializable data object Oss : About
     }
 
-    @Serializable data object Labs : Route
 
     @Serializable data class Changelog(val id: String) : Route
 

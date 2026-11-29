@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -46,9 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
@@ -67,7 +63,7 @@ import chat.stoat.api.routes.account.fetchMfaSettings
 import chat.stoat.api.routes.account.fetchRecoveryCodes
 import chat.stoat.api.routes.account.generateTotpSecret
 import chat.stoat.api.routes.account.regenerateRecoveryCodes
-import chat.stoat.composables.generic.encodeQrCode
+import chat.stoat.composables.generic.QrCode
 import chat.stoat.composables.mfa.MfaPromptSheet
 import chat.stoat.composables.mfa.MfaPromptState
 import chat.stoat.composables.mfa.RecoveryCodesDialog
@@ -117,9 +113,7 @@ import chat.stoat.shared.resources.settings_mfa_totp_setup_scan
 import chat.stoat.shared.resources.settings_mfa_totp_setup_title
 import chat.stoat.shared.resources.settings_mfa_totp_setup_verify
 import io.ktor.http.encodeURLParameter
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -625,30 +619,7 @@ private fun TotpEnrollmentSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TotpQrCode(contents: String) {
-    var qrCode by remember(contents) { mutableStateOf<ImageBitmap?>(null) }
-
-    LaunchedEffect(contents) {
-        qrCode = withContext(Dispatchers.Default) { encodeQrCode(contents, 512) }
-    }
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(220.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .background(Color.White)
-            .padding(12.dp)
-    ) {
-        qrCode?.let { bitmap ->
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                filterQuality = FilterQuality.None,
-                modifier = Modifier.fillMaxSize()
-            )
-        } ?: LoadingIndicator(modifier = Modifier.size(48.dp))
-    }
+    QrCode(contents, contentDescription = null, modifier = Modifier.size(220.dp))
 }

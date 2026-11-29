@@ -223,10 +223,8 @@ dependencies {
     implementation(libs.android.documentfile)
     implementation(libs.android.browser)
     implementation(libs.android.webkit)
-    implementation(libs.android.palette)
     implementation(libs.android.core.telecom)
     implementation(libs.android.core.splashscreen)
-    implementation(libs.android.constraintlayout.compose)
     implementation(libs.android.appcompat)
     implementation(libs.android.material)
     implementation(libs.android.datastore)
@@ -249,7 +247,6 @@ dependencies {
     implementation(libs.haze.glass)
     implementation(libs.haze.glass.material3)
 
-    implementation(libs.zxing.core)
     implementation(libs.quickie.bundled)
 
     implementation(libs.sqldelight.android.driver)

@@ -17,8 +17,6 @@ import chat.stoat.platform.PushNotifications
 import chat.stoat.platform.SentryErrorReporter
 import chat.stoat.screens.about.AppAttributionSource
 import chat.stoat.screens.about.AttributionSource
-import chat.stoat.sheets.AppPlatformSheets
-import chat.stoat.sheets.PlatformSheets
 import chat.stoat.voice.AppVoiceCalls
 import chat.stoat.voice.VoiceCalls
 import org.koin.android.ext.koin.androidContext
@@ -28,7 +26,6 @@ import org.koin.dsl.module
 val appModule = module {
     single { KVStorage(androidContext()) }
     single<ChatMarkdownActions> { AppChatMarkdownActions(androidContext()) }
-    single<PlatformSheets> { AppPlatformSheets() }
     single<AttachmentViewer> { AppAttachmentViewer() }
     single<VoiceCalls> { AppVoiceCalls() }
     single<ErrorReporter> { SentryErrorReporter() }

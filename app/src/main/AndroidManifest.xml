@@ -199,11 +199,6 @@
             android:configChanges="orientation|screenSize"
             android:theme="@style/Theme.Stoat" />
 
-        <activity
-            android:name=".activities.voice.IncomingActivity"
-            android:configChanges="orientation|screenSize"
-            android:theme="@style/Theme.Stoat" />
-
         <!-- Backport photo picker via Google Play Services -->
         <service
             android:name="com.google.android.gms.metadata.ModuleDependencies"

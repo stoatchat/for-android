@@ -16,7 +16,6 @@ import chat.stoat.core.designsystem.resources.ic_arrow_forward_24dp
 import chat.stoat.core.designsystem.resources.ic_article_24dp
 import chat.stoat.core.designsystem.resources.ic_attach_file_24dp
 import chat.stoat.core.designsystem.resources.ic_attach_file_off_24dp
-import chat.stoat.core.designsystem.resources.ic_badge_24dp
 import chat.stoat.core.designsystem.resources.ic_bedtime_24dp
 import chat.stoat.core.designsystem.resources.ic_block_24dp
 import chat.stoat.core.designsystem.resources.ic_brightness_alert_24dp
@@ -74,7 +73,6 @@ import chat.stoat.core.designsystem.resources.ic_group_remove_24dp
 import chat.stoat.core.designsystem.resources.ic_hardware_24dp
 import chat.stoat.core.designsystem.resources.ic_headset_24dp
 import chat.stoat.core.designsystem.resources.ic_headset_off_24dp
-import chat.stoat.core.designsystem.resources.ic_home_24dp
 import chat.stoat.core.designsystem.resources.ic_id_card_24dp
 import chat.stoat.core.designsystem.resources.ic_identifier_copy_24dp
 import chat.stoat.core.designsystem.resources.ic_inbox_24dp
@@ -115,7 +113,6 @@ import chat.stoat.core.designsystem.resources.ic_person_celebrate_24dp
 import chat.stoat.core.designsystem.resources.ic_person_off_24dp
 import chat.stoat.core.designsystem.resources.ic_photo_library_24dp
 import chat.stoat.core.designsystem.resources.ic_pinboard_24dp
-import chat.stoat.core.designsystem.resources.ic_play_arrow_24dp
 import chat.stoat.core.designsystem.resources.ic_play_arrow_24dp__fill
 import chat.stoat.core.designsystem.resources.ic_plumbing_24dp
 import chat.stoat.core.designsystem.resources.ic_qr_code_scanner_24dp
@@ -258,10 +255,6 @@ object StoatIcons {
     val JoinLounge = StoatIcon(Res.drawable.ic_waving_hand_24dp)
     val JoinVoice = StoatIcon(Res.drawable.ic_voice_chat_24dp)
     val Kick = StoatIcon(Res.drawable.ic_sports_and_outdoors_24dp)
-    val Labs = StoatIcon(Res.drawable.ic_sign_language_24dp)
-    val LabsHome = StoatIcon(Res.drawable.ic_home_24dp)
-    val LabsMockups = StoatIcon(Res.drawable.ic_menu_24dp)
-    val LabsSandboxes = StoatIcon(Res.drawable.ic_play_arrow_24dp)
     val Language = StoatIcon(Res.drawable.ic_language_24dp)
     val Leave = StoatIcon(Res.drawable.ic_door_open_24dp)
     val Locked = StoatIcon(Res.drawable.ic_lock_24dp)
@@ -358,7 +351,6 @@ object StoatIcons {
     val Upload = StoatIcon(Res.drawable.ic_upload_24dp)
     val UserAdded = StoatIcon(Res.drawable.ic_group_add_24dp)
     val UserBanned = StoatIcon(Res.drawable.ic_gavel_24dp)
-    val UserCard = StoatIcon(Res.drawable.ic_badge_24dp)
     val UserJoined = StoatIcon(Res.drawable.ic_waving_hand_24dp)
     val UserKicked = StoatIcon(Res.drawable.ic_sports_and_outdoors_24dp)
     val UserLeft = StoatIcon(Res.drawable.ic_door_open_24dp)

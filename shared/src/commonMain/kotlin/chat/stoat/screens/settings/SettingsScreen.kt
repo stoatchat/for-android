@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.StoatAPIHost
-import chat.stoat.api.settings.FeatureFlags
 import chat.stoat.api.settings.LoadedSettings
 import chat.stoat.core.designsystem.components.ListHeader
 import chat.stoat.core.designsystem.icons.StoatIcons
@@ -250,12 +249,10 @@ fun SettingsScreen(
                     }
 
                     val miscLastIsExperiments = LoadedSettings.experimentsEnabled
-                    val miscLastIsLabs =
-                        !miscLastIsExperiments && FeatureFlags.labsAccessControlGranted
                     val miscLastIsDebug =
-                        !miscLastIsExperiments && !miscLastIsLabs && StoatAPIHost.config.isDebug
+                        !miscLastIsExperiments && StoatAPIHost.config.isDebug
                     val miscLastIsAbout =
-                        !miscLastIsExperiments && !miscLastIsLabs && !miscLastIsDebug
+                        !miscLastIsExperiments && !miscLastIsDebug
 
                     SettingsListItem(
                         first = true,
@@ -292,25 +289,6 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .testTag("settings_view_debug")
                                 .clickable { navigator.navigate(Route.Settings.Debug) }
-                        )
-                    }
-
-                    if (FeatureFlags.labsAccessControlGranted) {
-                        Spacer(Modifier.height(2.dp))
-                        SettingsListItem(
-                            last = miscLastIsLabs,
-                            headlineContent = { Text(text = "Labs") },
-                            leadingContent = {
-                                SettingsIcon {
-                                    Icon(
-                                        painter = StoatIcons.Labs.painter(),
-                                        contentDescription = null,
-                                    )
-                                }
-                            },
-                            modifier = Modifier
-                                .testTag("settings_view_labs")
-                                .clickable { navigator.navigate(Route.Labs) }
                         )
                     }
 

@@ -68,6 +68,7 @@ kotlin {
             implementation(libs.ratex)
             implementation(libs.reorderable)
             implementation(libs.kermit)
+            implementation(libs.qrose)
             implementation(libs.ktor.http)
             implementation(libs.ktor.client.core)
             api(libs.filekit.dialogs.compose)
@@ -76,7 +77,6 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.android.core.ktx)
             implementation(libs.android.browser)
-            implementation(libs.zxing.core)
             implementation(libs.quickie.bundled)
             implementation(libs.glide)
             implementation(libs.hcaptcha)

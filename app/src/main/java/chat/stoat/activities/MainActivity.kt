@@ -113,7 +113,6 @@ import chat.stoat.screens.chat.ChatRouterScreen
 import chat.stoat.screens.chat.standalone.CatchUpScreen
 import chat.stoat.screens.chat.views.channel.ChannelScreen
 import chat.stoat.screens.create.CreateGroupScreen
-import chat.stoat.screens.labs.LabsRootScreen
 import chat.stoat.screens.login.LoginGreetingScreen
 import chat.stoat.screens.login.LoginScreen
 import chat.stoat.screens.login.MfaScreen
@@ -805,7 +804,6 @@ fun AppEntrypoint(
                         entry<Route.Channel.Search> { ChannelSearchScreen(navigator, it.channelId) }
                         entry<Route.Channel.AddMembers> { AddGroupMembersScreen(navigator, it.channelId) }
 
-                        entry<Route.Labs> { LabsRootScreen(navigator) }
 
                         entry<Route.Changelog> { ReadChangelogScreen(navigator, it.id) }
                         entry<Route.MarkdownAttachment> {

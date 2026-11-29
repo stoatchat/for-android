@@ -179,7 +179,10 @@
     <string name="overview_screen_settings">Open Settings</string>
     <string name="overview_screen_settings_description">Change your look, manage your account, and more</string>
     <string name="overview_screen_share_profile">Share Profile</string>
-    <string name="overview_screen_share_profile_description">Take a look at your user card and get a special link to share</string>
+    <string name="overview_screen_share_profile_description">Show a QR code that friends can scan to add you</string>
+    <string name="share_profile_sheet_title">Share your profile</string>
+    <string name="share_profile_sheet_description">Friends can scan this code to add you.</string>
+    <string name="share_profile_sheet_qr_description">QR code for your profile</string>
     <string name="overview_screen_changelog">What's New?</string>
     <string name="overview_screen_changelog_description">See what we've been working on recently and what's coming up next</string>
     <string name="overview_screen_join_lounge">Join the Stoat server</string>
@@ -191,14 +194,6 @@
     <string name="overview_screen_catch_up_amount_badge_loading">…</string>
 
     <string name="catch_up">Catch Up</string>
-
-    <string name="user_card_tap_to_copy">Tap to copy</string>
-    <string name="user_card_error_sharing">An error occurred while sharing your user card.</string>
-    <string name="user_card_data_point_display_name">%1$d.Name</string>
-    <string name="user_card_data_point_username">%1$d.Username</string>
-    <string name="user_card_data_point_join_date">%1$d.On Stoat Since</string>
-    <string name="user_card_data_point_qrcode">%1$d.QR Code</string>
-    <string name="user_card_data_point_photo">%1$d.Photo</string>
 
     <string name="friends">Friends</string>
     <string name="friends_incoming_requests">Incoming Requests</string>
