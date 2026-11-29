@@ -35,7 +35,6 @@ class ExperimentsSettingsScreenViewModel(private val kv: KVStorage) : ViewModel(
             usePolarChecked.value = Experiments.usePolar.isEnabled
             enableServerIdentityOptionsChecked.value =
                 Experiments.enableServerIdentityOptions.isEnabled
-            showUserSheet2Checked.value = Experiments.showUserSheet2.isEnabled
             liquidGlassMessageFieldChecked.value = Experiments.liquidGlassMessageField.isEnabled
             voiceMessagesChecked.value = Experiments.voiceMessages.isEnabled
         }
@@ -69,16 +68,6 @@ class ExperimentsSettingsScreenViewModel(private val kv: KVStorage) : ViewModel(
             kv.set("exp/enableServerIdentityOptions", value)
             Experiments.enableServerIdentityOptions.setEnabled(value)
             enableServerIdentityOptionsChecked.value = value
-        }
-    }
-
-    val showUserSheet2Checked = mutableStateOf(false)
-
-    fun setShowUserSheet2Checked(value: Boolean) {
-        viewModelScope.launch {
-            kv.set("exp/showUserSheet2", value)
-            Experiments.showUserSheet2.setEnabled(value)
-            showUserSheet2Checked.value = value
         }
     }
 
@@ -181,21 +170,6 @@ fun ExperimentsSettingsScreen(
             modifier = Modifier.clickable { viewModel.setEnableServerIdentityOptionsChecked(!viewModel.enableServerIdentityOptionsChecked.value) }
         ) {
             Text("Server Identity Options")
-        }
-
-        ListItem(
-            supportingContent = {
-                Text("New user sheet")
-            },
-            trailingContent = {
-                Switch(
-                    checked = viewModel.showUserSheet2Checked.value,
-                    onCheckedChange = null
-                )
-            },
-            modifier = Modifier.clickable { viewModel.setShowUserSheet2Checked(!viewModel.showUserSheet2Checked.value) }
-        ) {
-            Text("UserInfoSheet2")
         }
 
         ListItem(

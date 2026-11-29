@@ -78,6 +78,7 @@ kotlin {
             implementation(libs.reorderable)
             implementation(libs.kermit)
             implementation(libs.qrose)
+            implementation(libs.materialkolor)
             implementation(libs.ktor.http)
             implementation(libs.ktor.client.core)
             api(libs.filekit.dialogs.compose)

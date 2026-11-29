@@ -25,4 +25,18 @@ class AppAttachmentViewer : AttachmentViewer {
             }
         }
     }
+
+    @Composable
+    override fun rememberProfileImageOpener(): (AutumnResource) -> Unit {
+        val context = LocalContext.current
+        return remember(context) {
+            { image ->
+                context.startActivity(
+                    Intent(context, ImageViewActivity::class.java)
+                        .putExtra("autumnResource", StoatJson.encodeToString(AutumnResource.serializer(), image))
+                        .putExtra(ImageViewActivity.EXTRA_HIDE_FILE_DETAILS, true)
+                )
+            }
+        }
+    }
 }

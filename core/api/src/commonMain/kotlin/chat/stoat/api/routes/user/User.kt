@@ -237,3 +237,23 @@ suspend fun fetchUserProfile(id: String): Profile {
 
     return StoatJson.decodeFromString(Profile.serializer(), response)
 }
+
+@Serializable
+data class MutualResponse(
+    val users: List<String> = emptyList(),
+    val servers: List<String> = emptyList(),
+    val channels: List<String> = emptyList(),
+)
+
+suspend fun fetchMutual(id: String): MutualResponse {
+    val response = StoatHttp.get("/users/$id/mutual".api()).bodyAsText()
+
+    try {
+        val error = StoatJson.decodeFromString(StoatAPIError.serializer(), response)
+        throw Exception(error.type)
+    } catch (e: SerializationException) {
+        // Not an error
+    }
+
+    return StoatJson.decodeFromString(MutualResponse.serializer(), response)
+}

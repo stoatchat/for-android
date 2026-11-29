@@ -48,9 +48,15 @@ class DesktopAttachmentViewer : AttachmentViewer {
         val uriHandler = LocalUriHandler.current
         return remember(uriHandler) {
             { attachment, _ ->
-                uriHandler.openUri("$STOAT_FILES/attachments/${attachment.id}/${attachment.filename}")
+                uriHandler.openUri("$STOAT_FILES/${attachment.tag ?: "attachments"}/${attachment.id}/${attachment.filename}")
             }
         }
+    }
+
+    @Composable
+    override fun rememberProfileImageOpener(): (AutumnResource) -> Unit {
+        val open = rememberOpener()
+        return remember(open) { { open(it, false) } }
     }
 }
 

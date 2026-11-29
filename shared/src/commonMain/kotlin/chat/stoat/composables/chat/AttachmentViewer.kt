@@ -7,4 +7,8 @@ import chat.stoat.core.model.schemas.AutumnResource
 interface AttachmentViewer {
     @Composable
     fun rememberOpener(): (attachment: AutumnResource, isVideo: Boolean) -> Unit
+
+    /** Opens a profile picture or banner, without the filename, share or save actions. */
+    @Composable
+    fun rememberProfileImageOpener(): (image: AutumnResource) -> Unit
 }

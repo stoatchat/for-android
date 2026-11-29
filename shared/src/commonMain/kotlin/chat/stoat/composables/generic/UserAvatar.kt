@@ -92,6 +92,8 @@ private fun Presence.iconResource(): StoatIcon = when (this) {
     Presence.Offline -> StoatIcons.PresenceOffline
 }
 
+internal fun presenceDescription(presence: Presence): StringResource = presence.descriptionResource()
+
 private fun Presence.descriptionResource(): StringResource = when (this) {
     Presence.Online -> Res.string.status_online
     Presence.Idle -> Res.string.status_idle

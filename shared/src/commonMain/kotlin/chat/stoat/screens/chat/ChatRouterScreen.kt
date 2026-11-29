@@ -57,7 +57,6 @@ import chat.stoat.api.realtime.frames.receivable.ServerDeleteFrame
 import chat.stoat.api.routes.microservices.gazette.getLatestChangelog
 import chat.stoat.api.routes.push.subscribePush
 import chat.stoat.api.routes.user.fetchSelf
-import chat.stoat.api.settings.Experiments
 import chat.stoat.api.settings.SyncedSettings
 import chat.stoat.c2dm.NotificationDeepLink
 import chat.stoat.callbacks.Action
@@ -103,7 +102,6 @@ import chat.stoat.sheets.ServerContextSheet
 import chat.stoat.sheets.ServerFolderPickerSheet
 import chat.stoat.sheets.StatusSheet
 import chat.stoat.sheets.UserInfoSheet
-import chat.stoat.sheets.UserInfoSheet2
 import chat.stoat.sheets.WebHookUserSheet
 import chat.stoat.sheets.spark.SwipeToReplySparkSheet
 import co.touchlab.kermit.Logger
@@ -655,32 +653,11 @@ fun ChatRouterScreen(
     }
 
     if (showUserContextSheet) {
-        val userContextSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-
-        ModalBottomSheet(
-            sheetState = userContextSheetState,
-            onDismissRequest = {
-                showUserContextSheet = false
-            }
-        ) {
-            val dismissUserSheet: suspend () -> Unit = {
-                userContextSheetState.hide()
-                showUserContextSheet = false
-            }
-            if (Experiments.showUserSheet2.isEnabled) {
-                UserInfoSheet2(
-                    userId = userContextSheetTarget,
-                    serverId = userContextSheetServer,
-                    dismissSheet = dismissUserSheet,
-                )
-            } else {
-                UserInfoSheet(
-                    userId = userContextSheetTarget,
-                    serverId = userContextSheetServer,
-                    dismissSheet = dismissUserSheet,
-                )
-            }
-        }
+        UserInfoSheet(
+            userId = userContextSheetTarget,
+            serverId = userContextSheetServer,
+            onDismissRequest = { showUserContextSheet = false },
+        )
     }
 
     if (showWebhookInfoSheet) {

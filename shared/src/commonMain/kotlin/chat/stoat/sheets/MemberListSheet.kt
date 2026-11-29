@@ -38,7 +38,6 @@ import chat.stoat.api.internals.Roles
 import chat.stoat.api.internals.hasPermission
 import chat.stoat.api.routes.channel.fetchGroupParticipants
 import chat.stoat.api.routes.server.fetchMembers
-import chat.stoat.api.settings.Experiments
 import chat.stoat.composables.chat.MemberListItem
 import chat.stoat.composables.generic.Presence
 import chat.stoat.composables.generic.presenceFromStatus
@@ -241,32 +240,11 @@ fun MemberListSheet(
     }
 
     if (showUserInfoSheet) {
-        val userContextSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-
-        ModalBottomSheet(
-            sheetState = userContextSheetState,
-            onDismissRequest = {
-                showUserInfoSheet = false
-            }
-        ) {
-            val dismissUserSheet: suspend () -> Unit = {
-                userContextSheetState.hide()
-                showUserInfoSheet = false
-            }
-            if (Experiments.showUserSheet2.isEnabled) {
-                UserInfoSheet2(
-                    userId = userInfoSheetTarget,
-                    serverId = serverId,
-                    dismissSheet = dismissUserSheet,
-                )
-            } else {
-                UserInfoSheet(
-                    userId = userInfoSheetTarget,
-                    serverId = serverId,
-                    dismissSheet = dismissUserSheet,
-                )
-            }
-        }
+        UserInfoSheet(
+            userId = userInfoSheetTarget,
+            serverId = serverId,
+            onDismissRequest = { showUserInfoSheet = false },
+        )
     }
 
     if (showMemberContextSheet) {

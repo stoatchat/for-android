@@ -110,6 +110,7 @@ import chat.stoat.core.designsystem.resources.ic_open_in_new_24dp
 import chat.stoat.core.designsystem.resources.ic_page_info_24dp
 import chat.stoat.core.designsystem.resources.ic_palette_24dp
 import chat.stoat.core.designsystem.resources.ic_pause_24dp__fill
+import chat.stoat.core.designsystem.resources.ic_person_add_24dp
 import chat.stoat.core.designsystem.resources.ic_person_celebrate_24dp
 import chat.stoat.core.designsystem.resources.ic_person_off_24dp
 import chat.stoat.core.designsystem.resources.ic_photo_library_24dp
@@ -166,8 +167,10 @@ fun StoatIcon.painter(): Painter = painterResource(resource)
 object StoatIcons {
     val About = StoatIcon(Res.drawable.ic_info_24dp)
     val Account = StoatIcon(Res.drawable.ic_lock_24dp)
+    val AccountCreated = StoatIcon(Res.drawable.ic_star_shine_24dp)
     val ActiveSupporterBadge = StoatIcon(Res.drawable.ic_emoji_people_24dp)
     val Add = StoatIcon(Res.drawable.ic_add_24dp)
+    val AddFriend = StoatIcon(Res.drawable.ic_person_add_24dp)
     val AddFriendByUsername = StoatIcon(Res.drawable.ic_tag_24dp)
     val AddMembers = StoatIcon(Res.drawable.ic_add_24dp)
     val AddReaction = StoatIcon(Res.drawable.ic_add_reaction_24dp)
@@ -269,6 +272,7 @@ object StoatIcons {
     val MarkdownUnrenderable = StoatIcon(Res.drawable.ic_shield_lock_24dp)
     val MassMention = StoatIcon(Res.drawable.ic_campaign_24dp)
     val Members = StoatIcon(Res.drawable.ic_group_24dp)
+    val MessageUser = StoatIcon(Res.drawable.ic_chat_24dp)
     val MetaKey = StoatIcon(Res.drawable.ic_action_key_24dp)
     val Microphone = StoatIcon(Res.drawable.ic_mic_24dp)
     val MicrophoneMuted = StoatIcon(Res.drawable.ic_mic_off_24dp)

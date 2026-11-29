@@ -65,6 +65,11 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 class ImageViewActivity : ComponentActivity() {
+    companion object {
+        /** Hides the filename and the share and save actions, for profile pictures and banners. */
+        const val EXTRA_HIDE_FILE_DETAILS = "hideFileDetails"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -80,15 +85,23 @@ class ImageViewActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         setContent {
-            ImageViewScreen(resource = autumnResource, onClose = { finish() })
+            ImageViewScreen(
+                resource = autumnResource,
+                hideFileDetails = intent.getBooleanExtra(EXTRA_HIDE_FILE_DETAILS, false),
+                onClose = { finish() },
+            )
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ImageViewScreen(resource: AutumnResource, onClose: () -> Unit = {}) {
-    val resourceUrl = "$STOAT_FILES/attachments/${resource.id}/${resource.filename}"
+fun ImageViewScreen(
+    resource: AutumnResource,
+    hideFileDetails: Boolean = false,
+    onClose: () -> Unit = {},
+) {
+    val resourceUrl = "$STOAT_FILES/${resource.tag ?: "attachments"}/${resource.id}/${resource.filename}"
 
     val context = LocalContext.current
 
@@ -190,7 +203,7 @@ fun ImageViewScreen(resource: AutumnResource, onClose: () -> Unit = {}) {
             topBar = {
                 TopAppBar(
                     title = {
-                        Text(
+                        if (!hideFileDetails) Text(
                             text = stringResource(
                                 Res.string.media_viewer_title_image,
                                 resource.filename ?: resource.id!!
@@ -209,7 +222,9 @@ fun ImageViewScreen(resource: AutumnResource, onClose: () -> Unit = {}) {
                             )
                         }
                     },
-                    actions = {
+                    actions = actions@{
+                        if (hideFileDetails) return@actions
+
                         IconButton(onClick = {
                             shareSubmenuIsOpen.value = true
                         }) {

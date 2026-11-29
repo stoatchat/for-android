@@ -520,9 +520,7 @@
     <string name="user_info_sheet_role_update_failed">Could not update this member's roles.</string>
     <string name="user_info_sheet_category_joined">Joined</string>
     <string name="user_info_sheet_category_joined_stoat" translatable="false">Stoat</string>
-    <string name="user_info_sheet_category_badges">Badges</string>
     <string name="user_info_sheet_category_owner">Owner</string>
-    <string name="user_info_sheet_owner_not_found">Could not fetch owner information</string>
     <string name="user_info_sheet_add_friend">Add Friend</string>
     <string name="user_info_sheet_send_message">Send Message</string>
     <string name="user_info_sheet_remove_friend">Remove Friend</string>
@@ -535,9 +533,36 @@
     <string name="user_info_sheet_report">Report</string>
     <string name="user_info_sheet_copy_id">Copy ID</string>
     <string name="user_info_sheet_failed_to_open_dm">Could not open DM with this user.</string>
-    <string name="user_info_sheet_user_is_bot">This is a bot.</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">This is a bot. It has a plan.</string>
-    <string name="user_info_sheet_category_status">Status</string>
+    <string name="user_info_sheet_close">Close</string>
+    <string name="user_info_sheet_manage_roles">Manage</string>
+    <string name="user_info_sheet_manage_roles_done">Done</string>
+    <string name="user_info_sheet_no_roles">No roles</string>
+    <string name="user_info_sheet_user_id">User ID</string>
+    <string name="user_info_sheet_more_actions">More actions</string>
+    <string name="user_info_sheet_joined_today">today</string>
+    <string name="user_info_sheet_view_avatar">View profile picture</string>
+    <string name="user_info_sheet_view_banner">View banner</string>
+    <string name="user_info_sheet_mutuals">Mutuals</string>
+    <plurals name="user_info_sheet_mutual_friends">
+        <item quantity="one">%1$d friend</item>
+        <item quantity="other">%1$d friends</item>
+    </plurals>
+    <plurals name="user_info_sheet_mutual_servers">
+        <item quantity="one">%1$d server</item>
+        <item quantity="other">%1$d servers</item>
+    </plurals>
+    <plurals name="user_info_sheet_joined_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="user_info_sheet_joined_months_ago">
+        <item quantity="one">%1$d month ago</item>
+        <item quantity="other">%1$d months ago</item>
+    </plurals>
+    <plurals name="user_info_sheet_joined_years_ago">
+        <item quantity="one">%1$d year ago</item>
+        <item quantity="other">%1$d years ago</item>
+    </plurals>
 
     <string name="member_context_sheet_open">Open member options</string>
     <string name="member_context_sheet_remove_from_channel">Remove from %1$s</string>

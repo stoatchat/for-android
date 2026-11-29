@@ -3,7 +3,6 @@ package chat.stoat.composables.screens.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,11 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,11 +30,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.internals.ULID
 import chat.stoat.api.routes.user.fetchUserProfile
-import chat.stoat.composables.expressive.Wave
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.generic.presenceFromStatus
 import chat.stoat.core.designsystem.components.RemoteImage
@@ -208,133 +203,3 @@ fun RawUserOverview(
     }
 }
 
-enum class WaveInclusionPolicy {
-    Include,
-    Exclude,
-    OnlyTeam
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun RawUserOverview2(
-    user: User,
-    profile: Profile? = null,
-    pfpUrl: String? = null,
-    backgroundUrl: String? = null,
-    showWave: WaveInclusionPolicy = WaveInclusionPolicy.Include,
-) {
-    val teamMemberFlair = user.id?.let(TeamMemberFlairs::teamFlairAsBrush)
-
-    Column {
-        val background = backgroundUrl ?: profile?.background
-        val contentColour = LocalContentColor.current
-        val pronouns = user.pronouns?.trim()?.takeIf { it.isNotEmpty() }
-
-        if (background != null) {
-            RemoteImage(
-                url = backgroundUrl
-                    ?: "$STOAT_FILES/backgrounds/${if (background is AutumnResource) background.id else null}/${if (background is AutumnResource) background.filename else background}",
-                description = null,
-                modifier = Modifier
-                    .clip(MaterialTheme.shapes.large)
-                    .height(128.dp)
-                    .fillMaxWidth(),
-                contentScale = ContentScale.FillWidth
-            )
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth()
-        ) {
-            UserAvatar(
-                username = user.displayName ?: stringResource(Res.string.unknown),
-                rawUrl = pfpUrl,
-                userId = user.id ?: ULID.makeSpecial(0),
-                avatar = user.avatar,
-                size = 64.dp,
-                presence = presenceFromStatus(user.status?.presence, user.online ?: false),
-                presenceSize = 24.dp
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            val noDisplayName =
-                user.displayName.isNullOrBlank() || user.displayName!!.trim() == user.username?.trim()
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                if (noDisplayName) {
-                    Text(
-                        text = "${user.username}",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 32.sp,
-                        color = contentColour,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "@${user.username}#${user.discriminator}",
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = contentColour,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    Text(
-                        text = user.displayName ?: "",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 32.sp,
-                        color = contentColour,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "@${user.username}#${user.discriminator}",
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = contentColour,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            pronouns?.let {
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Text(
-                    text = it,
-                    color = contentColour,
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .align(Alignment.Bottom)
-                        .widthIn(max = 140.dp)
-                )
-            }
-        }
-
-        val discriminator = user.discriminator?.toIntOrNull()?.coerceIn(0, 9999) ?: 5000
-        val wavelengthVariance = 12.5f
-        val wavelengthOffset = discriminator / 9999f * (2 * wavelengthVariance) - wavelengthVariance
-
-        if (showWave != WaveInclusionPolicy.Exclude && (showWave != WaveInclusionPolicy.OnlyTeam || teamMemberFlair != null)) {
-            Wave(
-                colour = teamMemberFlair
-                    ?: Brush.solidColor(MaterialTheme.colorScheme.surfaceContainerHighest),
-                stroke = WavyProgressIndicatorDefaults.linearIndicatorStroke,
-                amplitude = 1f,
-                wavelength = 40.dp + wavelengthOffset.dp,
-                modifier = Modifier
-                    .padding(vertical = 8.dp, horizontal = 16.dp)
-                    .fillMaxWidth()
-                    .height(12.dp)
-            )
-        }
-    }
-}

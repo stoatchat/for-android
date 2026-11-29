@@ -34,7 +34,6 @@ class ExperimentInstance(
 object Experiments {
     val usePolar = ExperimentInstance(false)
     val enableServerIdentityOptions = ExperimentInstance(false)
-    val showUserSheet2 = ExperimentInstance(false)
     val liquidGlassMessageField = ExperimentInstance(false)
     val voiceMessages = ExperimentInstance(false) {
         StoatAPI.selfId?.let { StoatAPI.userCache[it] }?.badges.has(UserBadges.Developer)
@@ -54,9 +53,6 @@ object Experiments {
         )
         enableServerIdentityOptions.setEnabled(
             kvStorage.getBoolean("exp/enableServerIdentityOptions") == true
-        )
-        showUserSheet2.setEnabled(
-            kvStorage.getBoolean("exp/showUserSheet2") == true
         )
         liquidGlassMessageField.setEnabled(
             kvStorage.getBoolean("exp/liquidGlassMessageField") == true
