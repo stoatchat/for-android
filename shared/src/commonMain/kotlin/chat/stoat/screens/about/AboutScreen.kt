@@ -1,7 +1,5 @@
 package chat.stoat.screens.about
 
-import android.content.ClipData
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -33,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +50,8 @@ import chat.stoat.internals.Platform
 import chat.stoat.navigation.Navigator
 import chat.stoat.navigation.Route
 import chat.stoat.platform.LocalToaster
+import chat.stoat.platform.plainTextClipEntry
+import chat.stoat.platform.platformDebugInfo
 import chat.stoat.platform.show
 import chat.stoat.settings.dsl.SettingsPage
 import chat.stoat.shared.resources.Res
@@ -65,11 +64,11 @@ import chat.stoat.shared.resources.about_section_debug_information_description
 import chat.stoat.shared.resources.about_section_oss_licenses
 import chat.stoat.shared.resources.copied
 import chat.stoat.shared.resources.stoat_logo_white
+import io.ktor.http.Url
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import java.net.URI
 import org.koin.compose.viewmodel.koinViewModel
 
 class AboutViewModel : ViewModel() {
@@ -82,15 +81,9 @@ class AboutViewModel : ViewModel() {
                 debugInfo = mapOf(
                     "App Version" to StoatAPIHost.config.versionName,
                     "App Type" to StoatAPIHost.config.flavourId,
-                    "API Host" to URI(STOAT_BASE).host,
+                    "API Host" to Url(STOAT_BASE).host,
                     "API Version" to it.revolt,
-                    "Runtime SDK" to Build.VERSION.SDK_INT.toString(),
-                    "Model" to "${Build.MANUFACTURER} ${
-                        Build.DEVICE.replaceFirstChar {
-                            if (it.isLowerCase()) it.titlecase() else it.toString()
-                        }
-                    } (${Build.MODEL})"
-                )
+                ) + platformDebugInfo()
             }
         }
     }
@@ -244,10 +237,10 @@ fun AboutScreen(navigator: Navigator, viewModel: AboutViewModel = koinViewModel(
                                 onClick = {
                                     scope.launch {
                                         clipboard.setClipEntry(
-                                            ClipData.newPlainText(
+                                            plainTextClipEntry(
                                                 "Stoat Debug Information",
                                                 StoatJson.encodeToString(viewModel.debugInfo)
-                                            ).toClipEntry()
+                                            )
                                         )
 
                                         if (Platform.needsShowClipboardNotification()) {

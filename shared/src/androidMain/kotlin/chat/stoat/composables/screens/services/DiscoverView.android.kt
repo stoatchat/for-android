@@ -1,7 +1,6 @@
 package chat.stoat.composables.screens.services
 
 import android.annotation.SuppressLint
-import android.content.Intent
 import android.net.Uri
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -22,24 +21,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import chat.stoat.activities.InviteActivity
 import chat.stoat.api.StoatJson
 import chat.stoat.api.buildUserAgent
 import chat.stoat.core.model.data.STOAT_INVITES
 import chat.stoat.core.model.data.STOAT_WEB_APP
+import chat.stoat.platform.InviteLinks
 import chat.stoat.ui.theme.ThemeCompat
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.koin.compose.koinInject
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun ColumnScope.DiscoverView() {
+actual fun ColumnScope.DiscoverView() {
     var showPlaceholder by remember { mutableStateOf(true) }
     val animatedAlpha by animateFloatAsState(
         targetValue = if (showPlaceholder) 1f else 0f,
         label = "discoverViewPlaceholderAlpha"
     )
     val themeMap = ThemeCompat.materialThemeAsDiscoverTheme(MaterialTheme)
+    val openInvite = koinInject<InviteLinks>().rememberOpener()
 
     Box(
         contentAlignment = Alignment.Center,
@@ -103,13 +104,7 @@ fun ColumnScope.DiscoverView() {
                             request: WebResourceRequest?
                         ): Boolean {
                             if (request?.url?.host.equals(Uri.parse(STOAT_WEB_APP).host)) {
-                                val intent = Intent(
-                                    context,
-                                    InviteActivity::class.java
-                                ).setAction(Intent.ACTION_VIEW)
-
-                                intent.data = request?.url
-                                context.startActivity(intent)
+                                request?.url?.let { openInvite(it.toString()) }
 
                                 return true
                             }

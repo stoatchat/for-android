@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +43,7 @@ import chat.stoat.composables.generic.Weblink
 import chat.stoat.core.model.data.STOAT_MARKETING
 import chat.stoat.navigation.Navigator
 import chat.stoat.navigation.Route
+import chat.stoat.platform.DebugTools
 import chat.stoat.platform.LocalToaster
 import chat.stoat.platform.show
 import chat.stoat.shared.resources.Res
@@ -55,14 +55,14 @@ import chat.stoat.shared.resources.privacy_policy
 import chat.stoat.shared.resources.signup
 import chat.stoat.shared.resources.stoat_logo_white
 import chat.stoat.shared.resources.terms_of_service
-import com.chuckerteam.chucker.api.Chucker
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LoginGreetingScreen(navigator: Navigator) {
-    val context = LocalContext.current
+    val openNetworkInspector = koinInject<DebugTools>().rememberNetworkInspectorOpener()
     val toaster = LocalToaster.current
     var catTaps by remember { mutableIntStateOf(0) }
     var showBoringButton by remember { mutableStateOf(false) }
@@ -201,11 +201,7 @@ fun LoginGreetingScreen(navigator: Navigator) {
                 if (StoatAPIHost.config.isDebug) {
                     AnyLink(
                         text = "Debug: Chucker",
-                        action = {
-                            Chucker.getLaunchIntent(context).apply {
-                                context.startActivity(this)
-                            }
-                        }
+                        action = openNetworkInspector
                     )
                 }
             }

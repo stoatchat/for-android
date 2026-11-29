@@ -9,6 +9,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import chat.stoat.activities.InviteActivity
 import co.touchlab.kermit.Logger
+import com.chuckerteam.chucker.api.Chucker
 import com.google.firebase.messaging.FirebaseMessaging
 import io.sentry.Sentry
 import kotlin.coroutines.resume
@@ -49,6 +50,16 @@ class FirebasePushNotifications(private val context: Context) : PushNotification
                 task.exception?.let { Sentry.captureException(it) }
                 continuation.resume(null)
             }
+        }
+    }
+}
+
+class ChuckerDebugTools : DebugTools {
+    @Composable
+    override fun rememberNetworkInspectorOpener(): () -> Unit {
+        val context = LocalContext.current
+        return remember(context) {
+            { context.startActivity(Chucker.getLaunchIntent(context)) }
         }
     }
 }

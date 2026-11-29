@@ -67,7 +67,7 @@ val viewModelModule = module {
     viewModelOf(::ServerSettingsInvitesViewModel)
     viewModelOf(::ServerSettingsRolesViewModel)
     viewModelOf(::ServerSettingsRoleEditorViewModel)
-    viewModel { AccountSettingsScreenViewModel(androidApplication()) }
+    viewModelOf(::AccountSettingsScreenViewModel)
     viewModelOf(::MfaSettingsScreenViewModel)
     viewModel { (id: String) -> ReadChangelogScreenViewModel(id) }
     viewModel { (attachmentId: String) -> MarkdownAttachmentViewModel(attachmentId) }

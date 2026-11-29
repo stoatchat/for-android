@@ -1,8 +1,5 @@
 package chat.stoat.screens.register
 
-import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import chat.stoat.navigation.Navigator
+import chat.stoat.platform.rememberEmailAppOpener
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.check_mail
 import chat.stoat.shared.resources.instructions_at_mail
@@ -31,10 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun RegisterVerifyScreen(navigator: Navigator, email: String) {
-    val intentLauncher =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.StartActivityForResult()
-        ) {}
+    val openEmailApp = rememberEmailAppOpener()
 
     Column(
         modifier = Modifier
@@ -96,11 +91,7 @@ fun RegisterVerifyScreen(navigator: Navigator, email: String) {
 
             Spacer(modifier = Modifier.height(40.dp))
 
-            Button(onClick = {
-                val intent = Intent(Intent.ACTION_MAIN)
-                intent.addCategory(Intent.CATEGORY_APP_EMAIL)
-                intentLauncher.launch(intent)
-            }) {
+            Button(onClick = openEmailApp) {
                 Text(text = stringResource(Res.string.open_mail_app))
             }
         }

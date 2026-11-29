@@ -1,6 +1,5 @@
 package chat.stoat.screens.settings
 
-import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,13 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
-import chat.stoat.activities.InviteActivity
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.StoatAPIHost
 import chat.stoat.api.settings.FeatureFlags
@@ -40,6 +36,7 @@ import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.navigation.Navigator
 import chat.stoat.navigation.Route
 import chat.stoat.persistence.KVStorage
+import chat.stoat.platform.InviteLinks
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.about
 import chat.stoat.shared.resources.back
@@ -61,6 +58,7 @@ import chat.stoat.shared.resources.settings_profile
 import chat.stoat.shared.resources.settings_sessions
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 class SettingsScreenViewModel(
@@ -84,7 +82,7 @@ fun SettingsScreen(
     navigator: Navigator,
     viewModel: SettingsScreenViewModel = koinViewModel()
 ) {
-    val context = LocalContext.current
+    val openInvite = koinInject<InviteLinks>().rememberOpener()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -374,14 +372,7 @@ fun SettingsScreen(
                         },
                         modifier = Modifier
                             .testTag("settings_view_feedback")
-                            .clickable {
-                                val intent = Intent(
-                                    context,
-                                    InviteActivity::class.java
-                                ).setAction(Intent.ACTION_VIEW)
-                                intent.data = "https://stt.gg/Testers".toUri()
-                                context.startActivity(intent)
-                            }
+                            .clickable { openInvite("https://stt.gg/Testers") }
                     )
                     Spacer(Modifier.height(2.dp))
                     SettingsListItem(

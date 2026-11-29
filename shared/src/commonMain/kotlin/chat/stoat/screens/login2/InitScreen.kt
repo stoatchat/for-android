@@ -1,7 +1,7 @@
 package chat.stoat.screens.login2
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,15 +35,16 @@ import chat.stoat.composables.generic.Weblink
 import chat.stoat.core.model.data.STOAT_MARKETING
 import chat.stoat.core.model.settings.Theme
 import chat.stoat.navigation.Navigator
+import chat.stoat.platform.DebugTools
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.community_guidelines
 import chat.stoat.shared.resources.login_bg
 import chat.stoat.shared.resources.privacy_policy
 import chat.stoat.shared.resources.stoat_logo_white
 import chat.stoat.shared.resources.terms_of_service
-import com.chuckerteam.chucker.api.Chucker
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 fun InitScreen(
@@ -131,7 +131,7 @@ private fun LeadPart(windowSizeClass: WindowSizeClass) {
 
 @Composable
 private fun LinkPart(windowSizeClass: WindowSizeClass) {
-    val context = LocalContext.current
+    val openNetworkInspector = koinInject<DebugTools>().rememberNetworkInspectorOpener()
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -176,11 +176,7 @@ private fun LinkPart(windowSizeClass: WindowSizeClass) {
         if (StoatAPIHost.config.isDebug) {
             AnyLink(
                 text = "Debug: Chucker",
-                action = {
-                    Chucker.getLaunchIntent(context).apply {
-                        context.startActivity(this)
-                    }
-                }
+                action = openNetworkInspector
             )
         }
     }

@@ -1,7 +1,5 @@
 package chat.stoat.screens.settings
 
-import android.app.Application
-import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -38,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -54,6 +51,7 @@ import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.FragmentMono
 import chat.stoat.navigation.Navigator
 import chat.stoat.navigation.Route
+import chat.stoat.platform.rememberEmailAppOpener
 import chat.stoat.settings.dsl.SettingsPage
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.settings_account
@@ -90,7 +88,7 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-class AccountSettingsScreenViewModel(val context: Application) : ViewModel() {
+class AccountSettingsScreenViewModel : ViewModel() {
     var accountEmail by mutableStateOf("")
         private set
     var accountEmailMasked by mutableStateOf("")
@@ -181,7 +179,7 @@ fun AccountSettingsScreen(
     navigator: Navigator,
     viewModel: AccountSettingsScreenViewModel = koinViewModel()
 ) {
-    val context = LocalContext.current
+    val openEmailApp = rememberEmailAppOpener()
 
     LaunchedEffect(Unit) {
         viewModel.loadDetails()
@@ -194,10 +192,7 @@ fun AccountSettingsScreen(
             text = { Text(stringResource(Res.string.settings_account_email_confirm_email_message)) },
             confirmButton = {
                 TextButton(onClick = {
-                    val intent = Intent(Intent.ACTION_MAIN)
-                    intent.addCategory(Intent.CATEGORY_APP_EMAIL)
-                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    context.startActivity(intent)
+                    openEmailApp()
 
                     viewModel.showEmailChangeSuccess = false
                 }) {
