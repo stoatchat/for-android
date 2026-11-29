@@ -17,6 +17,8 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -141,6 +143,49 @@ suspend fun patchSelf(
     if (!pure) {
         StoatAPI.userCache[StoatAPI.selfId!!] = mergedUser
     }
+}
+
+@Serializable
+data class ChangeUsernameBody(
+    val username: String,
+    val password: String
+)
+
+suspend fun changeUsername(username: String, password: String): User {
+    val response = StoatHttp.patch("/users/@me/username".api()) {
+        contentType(ContentType.Application.Json)
+        setBody(ChangeUsernameBody(username = username, password = password))
+    }
+    val responseContent = response.bodyAsText()
+
+    if (response.status == HttpStatusCode.TooManyRequests) {
+        val retryAfter = runCatching {
+            StoatJson.decodeFromString(
+                RateLimitResponse.serializer(),
+                responseContent,
+            ).retryAfter
+        }.getOrNull()
+            ?: response.headers["X-RateLimit-Reset-After"]?.toIntOrNull()
+        throw retryAfter?.let(::HitRateLimitException) ?: HitRateLimitException()
+    }
+
+    if (!response.status.isSuccess()) {
+        runCatching { StoatJson.decodeFromString(StoatAPIError.serializer(), responseContent) }
+            .onSuccess { throw Exception(it.type) }
+
+        throw Exception("Failed to change username: $responseContent")
+    }
+
+    val updatedUser = StoatJson.decodeFromString(User.serializer(), responseContent)
+    val selfId = StoatAPI.selfId ?: updatedUser.id
+    if (selfId != null) {
+        val currentUser = StoatAPI.userCache[selfId]
+        val mergedUser = currentUser?.mergeWithPartial(updatedUser) ?: updatedUser
+        StoatAPI.userCache[selfId] = mergedUser
+        return mergedUser
+    }
+
+    return updatedUser
 }
 
 suspend fun fetchUser(id: String): User {

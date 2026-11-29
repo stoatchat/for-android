@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -41,11 +42,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import chat.stoat.api.StoatAPI
 import chat.stoat.api.routes.account.MfaSettings
 import chat.stoat.api.routes.account.changeEmail
 import chat.stoat.api.routes.account.changePassword
 import chat.stoat.api.routes.account.fetchAccount
 import chat.stoat.api.routes.account.fetchMfaSettings
+import chat.stoat.api.routes.user.changeUsername
+import chat.stoat.api.routes.user.fetchSelf
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.FragmentMono
@@ -83,12 +87,34 @@ import chat.stoat.shared.resources.settings_account_password_edit_message
 import chat.stoat.shared.resources.settings_account_password_edit_message_hint
 import chat.stoat.shared.resources.settings_account_password_edit_new_password
 import chat.stoat.shared.resources.settings_account_password_edit_title
+import chat.stoat.shared.resources.settings_account_username
+import chat.stoat.shared.resources.settings_account_username_change_success
+import chat.stoat.shared.resources.settings_account_username_edit_alt
+import chat.stoat.shared.resources.settings_account_username_edit_cancel
+import chat.stoat.shared.resources.settings_account_username_edit_confirm
+import chat.stoat.shared.resources.settings_account_username_edit_current
+import chat.stoat.shared.resources.settings_account_username_edit_discriminator_hint
+import chat.stoat.shared.resources.settings_account_username_edit_message
+import chat.stoat.shared.resources.settings_account_username_edit_new_username
+import chat.stoat.shared.resources.settings_account_username_edit_password
+import chat.stoat.shared.resources.settings_account_username_edit_title
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 class AccountSettingsScreenViewModel : ViewModel() {
+    var currentUsername by mutableStateOf("")
+        private set
+    var currentDiscriminator by mutableStateOf("")
+        private set
+    val currentUsernameWithDiscriminator: String
+        get() = if (currentDiscriminator.isNotBlank()) {
+            "$currentUsername#$currentDiscriminator"
+        } else {
+            currentUsername
+        }
+
     var accountEmail by mutableStateOf("")
         private set
     var accountEmailMasked by mutableStateOf("")
@@ -98,6 +124,11 @@ class AccountSettingsScreenViewModel : ViewModel() {
         private set
     var mfaStateLoaded by mutableStateOf(false)
         private set
+
+    var editingUsername by mutableStateOf(false)
+    var usernameChangeError by mutableStateOf<String?>(null)
+    var waitingForUsernameChangeNetworkResponse by mutableStateOf(false)
+    var showSnackbarUsernameChanged by mutableIntStateOf(0)
 
     var editingEmail by mutableStateOf(false)
     var emailChangeError by mutableStateOf<String?>(null)
@@ -113,6 +144,13 @@ class AccountSettingsScreenViewModel : ViewModel() {
         private set
 
     suspend fun loadDetails() {
+        val selfUser = StoatAPI.selfId?.let { StoatAPI.userCache[it] }
+            ?: runCatching { fetchSelf() }.getOrNull()
+        if (selfUser != null) {
+            currentUsername = selfUser.username.orEmpty()
+            currentDiscriminator = selfUser.discriminator.orEmpty()
+        }
+
         runCatching { fetchAccount() }
             .onSuccess { account ->
                 accountEmail = account.email
@@ -135,6 +173,27 @@ class AccountSettingsScreenViewModel : ViewModel() {
             .also { mfaStateLoaded = true }
     }
 
+    fun requestChangeUsername(newUsername: CharSequence, password: CharSequence) {
+        viewModelScope.launch {
+            waitingForUsernameChangeNetworkResponse = true
+            runCatching { changeUsername(newUsername.toString().trim(), password.toString()) }
+                .onSuccess { updatedUser ->
+                    currentUsername = updatedUser.username.orEmpty()
+                    currentDiscriminator = updatedUser.discriminator.orEmpty()
+                    editingUsername = false
+                    usernameChangeError = null
+                    showSnackbarUsernameChanged++
+                }
+                .onFailure { e ->
+                    editingUsername = false
+                    emailChangeError = null
+                    passwordChangeError = null
+                    usernameChangeError = e.message ?: "Unknown error"
+                }
+                .also { waitingForUsernameChangeNetworkResponse = false }
+        }
+    }
+
     fun requestChangeEmail(newEmail: CharSequence, password: CharSequence) {
         viewModelScope.launch {
             waitingForEmailChangeNetworkResponse = true
@@ -147,6 +206,7 @@ class AccountSettingsScreenViewModel : ViewModel() {
                 }
                 .onFailure { e ->
                     editingEmail = false
+                    usernameChangeError = null
                     passwordChangeError = null
                     emailChangeError = e.message ?: "Unknown error"
                 }
@@ -165,6 +225,7 @@ class AccountSettingsScreenViewModel : ViewModel() {
                 }
                 .onFailure { e ->
                     editingPassword = false
+                    usernameChangeError = null
                     emailChangeError = null
                     passwordChangeError = e.message ?: "Unknown error"
                 }
@@ -202,6 +263,74 @@ fun AccountSettingsScreen(
             dismissButton = {
                 TextButton(onClick = { viewModel.showEmailChangeSuccess = false }) {
                     Text(stringResource(Res.string.settings_account_email_confirm_email_dismiss))
+                }
+            }
+        )
+    }
+
+    if (viewModel.editingUsername) {
+        val newUsernameFieldState = rememberTextFieldState()
+        val confirmationPasswordFieldState = rememberTextFieldState()
+        val trimmedNewUsername = newUsernameFieldState.text.toString().trim()
+
+        AlertDialog(
+            onDismissRequest = {
+                if (!viewModel.waitingForUsernameChangeNetworkResponse) {
+                    viewModel.editingUsername = false
+                }
+            },
+            title = { Text(stringResource(Res.string.settings_account_username_edit_title)) },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        stringResource(
+                            Res.string.settings_account_username_edit_current,
+                            viewModel.currentUsernameWithDiscriminator
+                        )
+                    )
+                    Text(stringResource(Res.string.settings_account_username_edit_message))
+                    Text(stringResource(Res.string.settings_account_username_edit_discriminator_hint))
+                    TextField(
+                        state = newUsernameFieldState,
+                        label = { Text(stringResource(Res.string.settings_account_username_edit_new_username)) },
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentType = ContentType.Username }
+                    )
+                    SecureTextField(
+                        state = confirmationPasswordFieldState,
+                        label = { Text(stringResource(Res.string.settings_account_username_edit_password)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentType = ContentType.Password }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.requestChangeUsername(
+                            newUsernameFieldState.text,
+                            confirmationPasswordFieldState.text
+                        )
+                    },
+                    enabled = !viewModel.waitingForUsernameChangeNetworkResponse &&
+                            trimmedNewUsername.length in 2..32 &&
+                            trimmedNewUsername != viewModel.currentUsername &&
+                            confirmationPasswordFieldState.text.isNotBlank()
+                ) {
+                    Text(stringResource(Res.string.settings_account_username_edit_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.editingUsername = false },
+                    enabled = !viewModel.waitingForUsernameChangeNetworkResponse
+                ) {
+                    Text(stringResource(Res.string.settings_account_username_edit_cancel))
                 }
             }
         )
@@ -327,6 +456,12 @@ fun AccountSettingsScreen(
         navigator,
         title = { Text(stringResource(Res.string.settings_account)) }
     ) {
+        LaunchedEffect(viewModel.showSnackbarUsernameChanged) {
+            if (viewModel.showSnackbarUsernameChanged > 0) {
+                showSnackbar(getString(Res.string.settings_account_username_change_success))
+            }
+        }
+
         LaunchedEffect(viewModel.showSnackbarPasswordChanged) {
             if (viewModel.showSnackbarPasswordChanged > 0) {
                 showSnackbar(getString(Res.string.settings_account_password_change_success))
@@ -350,16 +485,45 @@ fun AccountSettingsScreen(
             } else {
                 Column {
                     AnimatedVisibility(
-                        viewModel.emailChangeError != null
+                        viewModel.usernameChangeError != null
+                                || viewModel.emailChangeError != null
                                 || viewModel.passwordChangeError != null
                     ) {
                         Text(
-                            text = viewModel.emailChangeError ?: viewModel.passwordChangeError
-                            ?: "",
+                            text = viewModel.usernameChangeError
+                                ?: viewModel.emailChangeError
+                                ?: viewModel.passwordChangeError
+                                ?: "",
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(16.dp)
                         )
+                    }
+
+                    Subcategory(
+                        title = { Text(stringResource(Res.string.settings_account_username)) }
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .clickable { viewModel.editingUsername = true }
+                                .padding(horizontal = 22.dp, vertical = 18.dp)
+                        ) {
+                            Text(
+                                text = viewModel.currentUsernameWithDiscriminator,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                painter = StoatIcons.Edit.painter(),
+                                contentDescription = stringResource(Res.string.settings_account_username_edit_alt)
+                            )
+                        }
                     }
 
                     Subcategory(

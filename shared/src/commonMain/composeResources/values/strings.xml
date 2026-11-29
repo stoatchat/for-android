@@ -799,6 +799,17 @@
     <string name="settings_category_last" translatable="false">Stoat v%1$s</string>
 
     <string name="settings_account">Login &amp; Security</string>
+    <string name="settings_account_username">Username</string>
+    <string name="settings_account_username_edit_alt">Change username</string>
+    <string name="settings_account_username_edit_title">Change your username</string>
+    <string name="settings_account_username_edit_current">Your current username is %1$s.</string>
+    <string name="settings_account_username_edit_message">Please enter your new username and your current account password.</string>
+    <string name="settings_account_username_edit_discriminator_hint">The 4-digit number after # cannot be changed.</string>
+    <string name="settings_account_username_edit_new_username">New username</string>
+    <string name="settings_account_username_edit_password">Current password</string>
+    <string name="settings_account_username_edit_confirm">Change</string>
+    <string name="settings_account_username_edit_cancel">Keep current</string>
+    <string name="settings_account_username_change_success">Your username has been changed.</string>
     <string name="settings_account_email">Email</string>
     <string name="settings_account_email_loading_error">Failed to load email</string>
     <string name="settings_account_email_edit_alt">Change email</string>
