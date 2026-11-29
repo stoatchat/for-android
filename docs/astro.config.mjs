@@ -26,6 +26,10 @@ export default defineConfig({
                         {
                             label: "Setup",
                             link: "/contributing/setup",
+                        },
+                        {
+                            label: "Desktop Build",
+                            link: "/contributing/desktop",
                         }
                     ],
                 },

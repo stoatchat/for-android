@@ -45,6 +45,7 @@ import chat.stoat.core.designsystem.theme.FragmentMono
 import chat.stoat.core.designsystem.theme.LocalThemeIsDark
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.User
+import chat.stoat.internals.Platform
 import chat.stoat.internals.resolveTimestamp
 import chat.stoat.markdown.CHANNEL_MENTION_ELEMENT_TYPE
 import chat.stoat.markdown.CUSTOM_EMOTE_ELEMENT_TYPE
@@ -92,6 +93,7 @@ internal data class MathEntry(val key: String, val latex: String, val displayMod
 private const val CONCEALED_INLINE_PREFIX = "concealed:"
 
 internal fun collectMathEntries(node: ASTNode, content: String): List<MathEntry> {
+    if (!Platform.supportsMathRendering()) return emptyList()
     val entries = mutableListOf<MathEntry>()
     node.children.forEach { child ->
         when (child.type) {
@@ -314,7 +316,9 @@ fun ChatMarkdown(
 
                 GFMElementTypes.INLINE_MATH -> {
                     val latex = child.getTextInNode(content).toString().removeSurrounding("$")
-                    if (latex.isNotEmpty()) {
+                    if (!Platform.supportsMathRendering()) {
+                        withStyle(codeSpanStyle) { append(child.getTextInNode(content)) }
+                    } else if (latex.isNotEmpty()) {
                         val prefix =
                             if (concealedSpoilerDepth > 0) CONCEALED_INLINE_PREFIX else ""
                         appendInlineContent("${prefix}math:i:$latex", latex)
@@ -325,7 +329,9 @@ fun ChatMarkdown(
                 GFMElementTypes.BLOCK_MATH -> {
                     val latex =
                         child.getTextInNode(content).toString().removeSurrounding("$$").trim()
-                    if (latex.isNotEmpty()) {
+                    if (!Platform.supportsMathRendering()) {
+                        withStyle(codeSpanStyle) { append(child.getTextInNode(content)) }
+                    } else if (latex.isNotEmpty()) {
                         val prefix =
                             if (concealedSpoilerDepth > 0) CONCEALED_INLINE_PREFIX else ""
                         appendInlineContent("${prefix}math:b:$latex", latex)

@@ -32,3 +32,6 @@ include(":core:model")
 include(":core:api")
 include(":core:designsystem")
 include(":shared")
+if (providers.gradleProperty("stoat.desktop").orNull == "true") {
+    include(":desktop")
+}

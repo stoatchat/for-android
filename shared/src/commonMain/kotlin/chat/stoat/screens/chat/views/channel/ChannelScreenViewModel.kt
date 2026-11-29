@@ -90,8 +90,8 @@ class ChannelScreenViewModel(
         private const val PICKER_SHOWS_GIFS_KEY = "composerPickerShowsGifs"
     }
 
-    var items = mutableStateListOf<ChannelScreenItem>()
-    var typingUsers = mutableStateListOf<String>()
+    val items = mutableStateListOf<ChannelScreenItem>()
+    val typingUsers = mutableStateListOf<String>()
     private val typingExpiryJobs = mutableMapOf<String, Job>()
 
     var channelId by mutableStateOf<String?>(null)
@@ -113,8 +113,8 @@ class ChannelScreenViewModel(
     var initialTextFieldValue by mutableStateOf("")
     var initialTextFieldValueDirtyMarker by mutableStateOf("")
     var draftContent by mutableStateOf("")
-    var draftAttachments = mutableStateListOf<FileArgs>()
-    var draftReplyTo = mutableStateListOf<SendMessageReply>()
+    val draftAttachments = mutableStateListOf<FileArgs>()
+    val draftReplyTo = mutableStateListOf<SendMessageReply>()
     var attachmentUploadProgress by mutableStateOf(0f)
 
     var didInitialChannelFetch by mutableStateOf(false)
@@ -175,9 +175,10 @@ class ChannelScreenViewModel(
         requestSequence++
         this.channelId = id
         this.channelServerId = StoatAPI.channelCache[id]?.server
-        this.items = mutableStateListOf(ChannelScreenItem.Loading)
+        items.clear()
+        items.add(ChannelScreenItem.Loading)
         this.activePane = ChannelScreenActivePane.None
-        this.typingUsers = mutableStateListOf()
+        typingUsers.clear()
         this.didInitialChannelFetch = false
         this.canLoadOlder = false
         this.canLoadNewer = false
@@ -207,8 +208,8 @@ class ChannelScreenViewModel(
         viewModelScope.launch {
             putDraftContent(kvStorage.get("draftContent/$id") ?: "", true)
         }
-        this.draftAttachments = mutableStateListOf()
-        this.draftReplyTo = mutableStateListOf()
+        draftAttachments.clear()
+        draftReplyTo.clear()
         this.attachmentUploadProgress = 0f
 
         viewModelScope.launch {

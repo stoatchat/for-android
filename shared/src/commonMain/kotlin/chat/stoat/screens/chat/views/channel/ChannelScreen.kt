@@ -149,6 +149,7 @@ import chat.stoat.core.designsystem.theme.StoatTweenFloat
 import chat.stoat.core.model.schemas.ChannelType
 import chat.stoat.core.model.schemas.Message
 import chat.stoat.internals.FileArgs
+import chat.stoat.internals.Platform
 import chat.stoat.internals.extensions.rememberChannelPermissions
 import chat.stoat.internals.extensions.zero
 import chat.stoat.navigation.BackHandler
@@ -214,6 +215,7 @@ import io.github.vinceglb.filekit.mimeType
 import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.write
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
@@ -228,6 +230,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private const val NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD = 500
 private const val GIF_PANE_HEIGHT_FRACTION = 0.6f
+private val DESKTOP_PANE_HEIGHT = 360.dp
+private const val DESKTOP_PANE_WINDOW_FRACTION = 0.45f
 
 private data class PageLoadState(
     val isNearEdge: Boolean,
@@ -341,15 +345,21 @@ fun ChannelScreen(
 
     var emojiSearchFocused by remember { mutableStateOf(false) }
 
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val paneHeight = if (Platform.usesMouseAndKeyboard()) {
+        min(with(density) { DESKTOP_PANE_HEIGHT.roundToPx() }, (windowHeight * DESKTOP_PANE_WINDOW_FRACTION).toInt())
+    } else {
+        viewModel.keyboardHeight
+    }
+
     val fallbackKeyboardHeight by animateIntAsState(
-        targetValue = if (viewModel.activePane == ChannelScreenActivePane.None && !imeInTransition) navigationBarsInset else viewModel.keyboardHeight,
+        targetValue = if (viewModel.activePane == ChannelScreenActivePane.None && !imeInTransition) navigationBarsInset else paneHeight,
         label = "keyboardHeight"
     )
 
-    val windowHeight = LocalWindowInfo.current.containerSize.height
     val gifPaneExtraHeight by animateIntAsState(
         targetValue = if (viewModel.activePane == ChannelScreenActivePane.EmojiPicker && sendGif != null && viewModel.pickerShowsGifs) {
-            max((windowHeight * GIF_PANE_HEIGHT_FRACTION).toInt() - viewModel.keyboardHeight, 0)
+            max((windowHeight * GIF_PANE_HEIGHT_FRACTION).toInt() - paneHeight, 0)
         } else {
             0
         },
@@ -363,11 +373,11 @@ fun ChannelScreen(
         viewModel.activePane == ChannelScreenActivePane.None && imeInTransition
     val composerBottomSpacerHeight = gifPaneExtraHeight + when {
         // keep the outgoing keyboard's full footprint until the pane has taken its place
-        keyboardToPaneHandoff -> max(viewModel.keyboardHeight, imeCurrentInset)
+        keyboardToPaneHandoff -> max(paneHeight, imeCurrentInset)
 
         // the composer is already above a pane, so hold that position until the IME catches up
         paneToKeyboardHandoff -> max(
-            viewModel.keyboardHeight - navigationBarsInset,
+            paneHeight - navigationBarsInset,
             keyboardOnlyInset
         )
 
@@ -379,7 +389,7 @@ fun ChannelScreen(
 
     val notEnoughSpaceForPanes by remember {
         derivedStateOf {
-            viewModel.keyboardHeight < NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD
+            !Platform.usesMouseAndKeyboard() && paneHeight < NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD
         }
     }
 
@@ -1478,7 +1488,7 @@ fun ChannelScreen(
                                                             if (isFocused && viewModel.activePane != ChannelScreenActivePane.None) {
                                                                 viewModel.activePane =
                                                                     ChannelScreenActivePane.None
-                                                                imeInTransition = true
+                                                                imeInTransition = !Platform.usesMouseAndKeyboard()
                                                             }
                                                         },
                                                         forceSendButton = viewModel.draftAttachments.isNotEmpty(),

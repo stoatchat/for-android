@@ -88,6 +88,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -100,6 +101,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import chat.stoat.internals.Platform
 import chat.stoat.api.internals.elapsedRealtimeMillis
 import chat.stoat.api.settings.Experiments
 import chat.stoat.composables.generic.UserAvatar
@@ -845,6 +847,20 @@ fun MessageField(
                             }
                             .focusRequester(focusRequester)
                             .receiveCommittedFiles(onCommitAttachment)
+                            .onPreviewKeyEvent {
+                                val plainEnter = it.key == Key.Enter &&
+                                        !it.isShiftPressed &&
+                                        !it.isAltPressed &&
+                                        !it.isCtrlPressed &&
+                                        !it.isMetaPressed
+                                if (!Platform.usesMouseAndKeyboard() || !plainEnter) {
+                                    return@onPreviewKeyEvent false
+                                }
+                                if (it.type == KeyEventType.KeyDown && sendEnabled) {
+                                    onSendMessage()
+                                }
+                                true
+                            }
                             .onKeyEvent {
                                 if (it.type == KeyEventType.KeyUp) {
                                     when (it.key) {

@@ -9,7 +9,15 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val desktopEnabled = providers.gradleProperty("stoat.desktop").orNull == "true"
+
 kotlin {
+    if (desktopEnabled) {
+        jvm {
+            compilerOptions { jvmTarget = JvmTarget.JVM_17 }
+        }
+    }
+
     android {
         namespace = "chat.stoat.shared"
         compileSdk {
@@ -73,6 +81,13 @@ kotlin {
             implementation(libs.ktor.http)
             implementation(libs.ktor.client.core)
             api(libs.filekit.dialogs.compose)
+        }
+
+        if (desktopEnabled) {
+            jvmMain.dependencies {
+                implementation(libs.coil.compose)
+                implementation(libs.kotlin.coroutines.swing)
+            }
         }
 
         androidMain.dependencies {

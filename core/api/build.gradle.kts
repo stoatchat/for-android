@@ -8,7 +8,15 @@ plugins {
     alias(libs.plugins.sqldelight)
 }
 
+val desktopEnabled = providers.gradleProperty("stoat.desktop").orNull == "true"
+
 kotlin {
+    if (desktopEnabled) {
+        jvm {
+            compilerOptions { jvmTarget = JvmTarget.JVM_17 }
+        }
+    }
+
     android {
         namespace = "chat.stoat.core.api"
         compileSdk {
@@ -40,6 +48,13 @@ kotlin {
             implementation(libs.ktor.client.logging)
             implementation(libs.ktor.client.contentnegotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
+        }
+
+        if (desktopEnabled) {
+            jvmMain.dependencies {
+                implementation(libs.ktor.client.okhttp)
+                implementation(libs.sqldelight.sqlite.driver)
+            }
         }
 
         androidMain.dependencies {

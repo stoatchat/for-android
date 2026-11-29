@@ -3,6 +3,7 @@ package chat.stoat.composables.markdown.prose
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import chat.stoat.internals.Platform
 import com.mikepenz.markdown.model.State
 import io.ratex.DisplayList
 import io.ratex.RaTeXEngine
@@ -55,7 +56,7 @@ internal object MathCache {
         return displayList
     }
 
-    private suspend fun parseOrNull(key: MathKey, colour: Color): DisplayList? = try {
+    private suspend fun parseOrNull(key: MathKey, colour: Color): DisplayList? = if (!Platform.supportsMathRendering()) null else try {
         RaTeXEngine.parse(key.latex, key.displayMode, colour)
     } catch (e: CancellationException) {
         throw e

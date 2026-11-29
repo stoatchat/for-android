@@ -8,7 +8,15 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
 }
 
+val desktopEnabled = providers.gradleProperty("stoat.desktop").orNull == "true"
+
 kotlin {
+    if (desktopEnabled) {
+        jvm {
+            compilerOptions { jvmTarget = JvmTarget.JVM_17 }
+        }
+    }
+
     android {
         namespace = "chat.stoat.core.designsystem"
         compileSdk {
@@ -39,6 +47,13 @@ kotlin {
             implementation(libs.compose.multiplatform.material3)
             implementation(libs.compose.multiplatform.resources)
             implementation(libs.compose.multiplatform.ui.tooling.preview)
+        }
+
+        if (desktopEnabled) {
+            jvmMain.dependencies {
+                implementation(libs.coil.compose)
+                implementation(libs.coil.network.okhttp)
+            }
         }
 
         androidMain.dependencies {
