@@ -7,6 +7,8 @@ import chat.stoat.internals.AppChatMarkdownActions
 import chat.stoat.persistence.KVStorage
 import chat.stoat.sheets.AppPlatformSheets
 import chat.stoat.sheets.PlatformSheets
+import chat.stoat.voice.AppVoiceCalls
+import chat.stoat.voice.VoiceCalls
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -16,4 +18,5 @@ val appModule = module {
     single<ChatMarkdownActions> { AppChatMarkdownActions(androidContext()) }
     single<PlatformSheets> { AppPlatformSheets() }
     single<AttachmentViewer> { AppAttachmentViewer() }
+    single<VoiceCalls> { AppVoiceCalls() }
 }

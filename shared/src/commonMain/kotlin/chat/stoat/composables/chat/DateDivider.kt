@@ -1,7 +1,5 @@
 package chat.stoat.composables.chat
 
-import android.icu.text.DateFormat
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,25 +10,16 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.time.Instant
 
 @Composable
 fun DateDivider(instant: Instant, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val formattedDate = remember(instant) {
-        DateUtils.formatDateTime(
-            context,
-            instant.toEpochMilliseconds(),
-            DateFormat.FULL
-        )
-    }
+    val formattedDate = formatDividerDate(instant.toEpochMilliseconds())
 
     Column {
         Spacer(modifier = Modifier.height(16.dp))
@@ -57,3 +46,6 @@ fun DateDivider(instant: Instant, modifier: Modifier = Modifier) {
         }
     }
 }
+
+@Composable
+internal expect fun formatDividerDate(epochMillis: Long): String

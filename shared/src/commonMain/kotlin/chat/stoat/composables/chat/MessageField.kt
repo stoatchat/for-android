@@ -1,11 +1,5 @@
 package chat.stoat.composables.chat
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.SystemClock
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -29,9 +23,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.content.ReceiveContentListener
-import androidx.compose.foundation.content.consume
-import androidx.compose.foundation.content.contentReceiver
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -100,7 +91,6 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
@@ -110,7 +100,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import chat.stoat.api.internals.elapsedRealtimeMillis
 import chat.stoat.api.settings.Experiments
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.screens.chat.ChannelIcon
@@ -123,7 +113,6 @@ import chat.stoat.core.model.schemas.ChannelType
 import chat.stoat.core.model.schemas.Member
 import chat.stoat.internals.Autocomplete
 import chat.stoat.internals.emoteServerRestriction
-import chat.stoat.media.AndroidVoiceRecorder
 import chat.stoat.media.Recording
 import chat.stoat.media.VoiceRecorder
 import chat.stoat.platform.LocalToaster
@@ -149,6 +138,7 @@ import chat.stoat.shared.resources.voice_message_start_recording
 import chat.stoat.shared.resources.voice_message_temp_review_description
 import chat.stoat.shared.resources.voice_message_temp_review_title
 import chat.stoat.ui.colour.BrushCompat
+import io.github.vinceglb.filekit.PlatformFile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
@@ -194,7 +184,7 @@ private fun VoiceRecordingStatus(
         label = "VoiceRecordingPulseAlpha"
     )
     val totalSeconds = elapsedMillis / 1_000
-    val duration = "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+    val duration = "${totalSeconds / 60}:${(totalSeconds % 60).toString().padStart(2, '0')}"
 
     Row(
         modifier = modifier,
@@ -288,7 +278,7 @@ fun MessageField(
     initialValue: String,
     onValueChange: (String) -> Unit,
     onAddAttachment: () -> Unit,
-    onCommitAttachment: (Uri) -> Unit,
+    onCommitAttachment: (PlatformFile) -> Unit,
     onPickEmoji: () -> Unit,
     onSendMessage: () -> Unit,
     channelType: ChannelType,
@@ -312,12 +302,9 @@ fun MessageField(
 ) {
     val voiceMessageRecordingFailedText = stringResource(Res.string.voice_message_recording_failed)
     val voiceMessageMicrophonePermissionDeniedText = stringResource(Res.string.voice_message_microphone_permission_denied)
-    val context = LocalContext.current
     val toaster = LocalToaster.current
     val scope = rememberCoroutineScope()
-    val voiceRecorder = remember(context) {
-        AndroidVoiceRecorder(context.applicationContext)
-    }
+    val voiceRecorder = rememberVoiceRecorder()
     var isRecordingVoiceMessage by remember { mutableStateOf(false) }
     var isFinishingVoiceMessage by remember { mutableStateOf(false) }
     var pendingVoiceMessage by remember { mutableStateOf<Recording?>(null) }
@@ -331,7 +318,7 @@ fun MessageField(
     val startVoiceRecording: () -> Boolean = {
         try {
             voiceRecorder.start()
-            voiceRecordingStartedAtMillis = SystemClock.elapsedRealtime()
+            voiceRecordingStartedAtMillis = elapsedRealtimeMillis()
             voiceRecordingElapsedMillis = 0L
             voiceRecordingCancelProgress = 0f
             isVoiceRecordingCancelArmed = false
@@ -342,12 +329,8 @@ fun MessageField(
             false
         }
     }
-    val requestMicrophonePermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (!granted) {
-            toaster.show(voiceMessageMicrophonePermissionDeniedText)
-        }
+    val microphonePermission = rememberMicrophonePermission {
+        toaster.show(voiceMessageMicrophonePermissionDeniedText)
     }
 
     suspend fun finishVoiceRecording(cancelled: Boolean, heldDurationMillis: Long) {
@@ -456,17 +439,6 @@ fun MessageField(
     val autocompleteSuggestions = remember { mutableStateListOf<AutocompleteSuggestion>() }
     val autocompleteSuggestionState = rememberLazyListState()
 
-    val receiveContentListener = remember {
-        ReceiveContentListener { transferableContent ->
-            transferableContent.consume { item ->
-                val uri = item.uri
-                if (uri != null) {
-                    onCommitAttachment(uri)
-                }
-                uri != null
-            }
-        }
-    }
 
     val textFieldState = rememberTextFieldState(
         initialText = initialValue,
@@ -538,7 +510,7 @@ fun MessageField(
     LaunchedEffect(isRecordingVoiceMessage) {
         while (isRecordingVoiceMessage) {
             voiceRecordingElapsedMillis =
-                SystemClock.elapsedRealtime() - voiceRecordingStartedAtMillis
+                elapsedRealtimeMillis() - voiceRecordingStartedAtMillis
             delay(100.milliseconds)
         }
     }
@@ -553,7 +525,7 @@ fun MessageField(
             },
             text = {
                 val totalSeconds = recording.durationMillis / 1_000
-                val duration = "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+                val duration = "${totalSeconds / 60}:${(totalSeconds % 60).toString().padStart(2, '0')}"
                 Text(stringResource(Res.string.voice_message_temp_review_description, duration))
             },
             confirmButton = {
@@ -872,7 +844,7 @@ fun MessageField(
                                 onFocusChange(it.isFocused)
                             }
                             .focusRequester(focusRequester)
-                            .contentReceiver(receiveContentListener)
+                            .receiveCommittedFiles(onCommitAttachment)
                             .onKeyEvent {
                                 if (it.type == KeyEventType.KeyUp) {
                                     when (it.key) {
@@ -988,15 +960,8 @@ fun MessageField(
                                                 return@awaitEachGesture
                                             }
 
-                                            if (
-                                                ContextCompat.checkSelfPermission(
-                                                    context,
-                                                    Manifest.permission.RECORD_AUDIO
-                                                ) != PackageManager.PERMISSION_GRANTED
-                                            ) {
-                                                requestMicrophonePermission.launch(
-                                                    Manifest.permission.RECORD_AUDIO
-                                                )
+                                            if (!microphonePermission.isGranted()) {
+                                                microphonePermission.request()
                                                 return@awaitEachGesture
                                             }
 
@@ -1032,7 +997,7 @@ fun MessageField(
                                                 }
                                             } finally {
                                                 val heldDurationMillis =
-                                                    SystemClock.elapsedRealtime() -
+                                                    elapsedRealtimeMillis() -
                                                             recordingStartedAtMillis
                                                 isFinishingVoiceMessage = true
                                                 gestureScope.launch(NonCancellable) {

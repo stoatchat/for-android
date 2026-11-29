@@ -6,6 +6,7 @@ import chat.stoat.api.internals.Roles
 import chat.stoat.api.internals.has
 import chat.stoat.composables.chat.AutocompleteSuggestion
 import chat.stoat.core.model.schemas.ChannelType
+import chat.stoat.internals.text.codepointToString
 
 object Autocomplete {
     private val emojiImpl = EmojiImpl()
@@ -15,7 +16,7 @@ object Autocomplete {
             AutocompleteSuggestion.Emoji(
                 it.shortcodes.find { shortcode -> shortcode.contains(query, ignoreCase = true) }
                     ?: it.shortcodes.first(),
-                it.base.joinToString("") { s -> String(Character.toChars(s.toInt())) },
+                it.base.joinToString("") { s -> codepointToString(s.toInt()) },
                 null,
                 query
             )

@@ -74,7 +74,7 @@ class ChannelPinsScreenViewModel : ViewModel() {
 
                 response.users?.forEach { user ->
                     user.id?.let { id ->
-                        StoatAPI.userCache.putIfAbsent(id, user)
+                        StoatAPI.userCache.getOrPut(id) { user }
                     }
                 }
 

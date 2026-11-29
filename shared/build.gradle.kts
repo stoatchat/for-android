@@ -51,6 +51,8 @@ kotlin {
             implementation(libs.haze)
             implementation(libs.haze.blur)
             implementation(libs.haze.blur.materials)
+            implementation(libs.haze.glass)
+            implementation(libs.haze.glass.material3)
             implementation(libs.navigationevent.compose)
             implementation(libs.kotlin.serialization.core)
             implementation(libs.jetbrains.lifecycle.viewmodel)
@@ -75,6 +77,7 @@ kotlin {
             implementation(libs.android.browser)
             implementation(libs.zxing.core)
             implementation(libs.media3.exoplayer)
+            implementation(libs.media3.muxer)
             implementation(libs.lifecycle.process)
             implementation(libs.media3.ui.compose)
         }

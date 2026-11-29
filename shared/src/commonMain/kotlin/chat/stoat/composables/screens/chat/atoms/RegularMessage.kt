@@ -1,6 +1,5 @@
 package chat.stoat.composables.screens.chat.atoms
 
-import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -66,7 +65,6 @@ import kotlin.math.abs
 const val SWIPE_TO_REPLY_THRESHOLD = -450f
 
 // Display a regular message in the LazyColumn of the chat screen.
-@SuppressLint("UnusedBoxWithConstraintsScope") // we do use it, but the IDE is stupid
 @Composable
 fun RegularMessage(
     message: Message,

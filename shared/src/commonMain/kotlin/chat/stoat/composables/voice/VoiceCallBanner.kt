@@ -29,15 +29,17 @@ import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.voice_action_disconnect
 import chat.stoat.shared.resources.voice_banner_tap_to_return
 import chat.stoat.shared.resources.voice_notification_fallback_channel_name
-import chat.stoat.voice.VoiceCallManager
+import chat.stoat.voice.VoiceCalls
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 fun VoiceCallBanner(modifier: Modifier = Modifier) {
-    val channelId = VoiceCallManager.activeChannelId
+    val voiceCalls = koinInject<VoiceCalls>()
+    val channelId = voiceCalls.activeChannelId
 
     AnimatedVisibility(
-        visible = channelId != null && !VoiceCallManager.isSheetVisible,
+        visible = channelId != null && !voiceCalls.isSheetVisible,
         enter = fadeIn() + expandVertically(),
         exit = fadeOut() + shrinkVertically(),
         modifier = modifier
@@ -46,7 +48,7 @@ fun VoiceCallBanner(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { VoiceCallManager.isSheetVisible = true }
+                .clickable { voiceCalls.isSheetVisible = true }
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -78,7 +80,7 @@ fun VoiceCallBanner(modifier: Modifier = Modifier) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = { VoiceCallManager.leave() }) {
+                IconButton(onClick = { voiceCalls.leave() }) {
                     Icon(
                         painter = StoatIcons.HangUp.painter(),
                         contentDescription = stringResource(Res.string.voice_action_disconnect),

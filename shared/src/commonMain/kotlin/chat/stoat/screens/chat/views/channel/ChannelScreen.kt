@@ -1,17 +1,5 @@
 package chat.stoat.screens.chat.views.channel
 
-import android.annotation.SuppressLint
-import android.app.Activity
-import android.content.ContentValues
-import android.content.res.Configuration
-import android.net.Uri
-import android.os.Environment
-import android.os.SystemClock
-import android.provider.MediaStore
-import android.util.DisplayMetrics
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -44,7 +32,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -109,8 +96,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.Placeholder
@@ -126,11 +111,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.documentfile.provider.DocumentFile
-import chat.stoat.StoatApplication
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.internals.ChannelUtils
 import chat.stoat.api.internals.PermissionBit
+import chat.stoat.api.internals.elapsedRealtimeMillis
 import chat.stoat.api.internals.has
 import chat.stoat.api.routes.channel.react
 import chat.stoat.api.routes.microservices.gifbox.GifboxGif
@@ -217,26 +201,30 @@ import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.glass.material3.material3
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
-import java.io.File
+import io.github.vinceglb.filekit.cacheDir
+import io.github.vinceglb.filekit.copyTo
+import io.github.vinceglb.filekit.delete
+import io.github.vinceglb.filekit.dialogs.FileKitMode
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.div
+import io.github.vinceglb.filekit.mimeType
+import io.github.vinceglb.filekit.name
+import io.github.vinceglb.filekit.write
 import kotlin.math.max
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private fun pxAsDp(px: Int): Dp {
-    return (
-            px / (
-                    StoatApplication.instance.resources
-                        .displayMetrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT
-                    )
-            ).dp
-}
 
 private const val NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD = 500
 private const val GIF_PANE_HEIGHT_FRACTION = 0.6f
@@ -248,7 +236,6 @@ private data class PageLoadState(
     val listSize: Int,
 )
 
-@SuppressLint("UnusedBoxWithConstraintsScope")
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class,
     ExperimentalMaterial3ExpressiveApi::class
@@ -273,9 +260,10 @@ fun ChannelScreen(
         stringResource(Res.string.file_picker_chip_camera_none_installed)
     // <editor-fold desc="State and effects">
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val toaster = LocalToaster.current
-    val config = LocalConfiguration.current
+    val density = LocalDensity.current
+    val physicalKeyboard = hasHardwareKeyboard()
+    val showKeyboardShortcuts = rememberShowKeyboardShortcuts()
 
     DisposableEffect(Unit) {
         val job = scope.launch { viewModel.listenToUiCallbacks() }
@@ -308,7 +296,7 @@ fun ChannelScreen(
     }
     val activeSlowmode = StoatAPI.userSlowmodeCache[channelId]
     var slowmodeNowMilliseconds by remember(channelId, activeSlowmode?.expiresAtMilliseconds) {
-        mutableLongStateOf(SystemClock.elapsedRealtime())
+        mutableLongStateOf(elapsedRealtimeMillis())
     }
 
     LaunchedEffect(
@@ -322,7 +310,7 @@ fun ChannelScreen(
         }
 
         while (true) {
-            slowmodeNowMilliseconds = SystemClock.elapsedRealtime()
+            slowmodeNowMilliseconds = elapsedRealtimeMillis()
             if (activeSlowmode.remainingSeconds(slowmodeNowMilliseconds) <= 0) break
 
             delay(1_000)
@@ -345,7 +333,7 @@ fun ChannelScreen(
     }
     // </editor-fold>
     // <editor-fold desc="Keyboard height handling">
-    val imeTarget = WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current)
+    val imeTarget = imeAnimationTargetBottom()
     val navigationBarsInset = WindowInsets.navigationBars.getBottom(LocalDensity.current)
     val navigationBarHeight = with(LocalDensity.current) { navigationBarsInset.toDp() }
     val imeCurrentInset = WindowInsets.ime.getBottom(LocalDensity.current)
@@ -404,127 +392,67 @@ fun ChannelScreen(
     }
 
     LaunchedEffect(Unit) {
-        if (config.keyboard and Configuration.KEYBOARD_QWERTY != 0) {
+        if (physicalKeyboard) {
             viewModel.usesPhysicalKeyboard()
         }
     }
     // </editor-fold>
     // <editor-fold desc="Attachment handling">
-    val processFileUri: (Uri, String?) -> Unit = remember {
-        { uri, pickerIdentifier ->
-            DocumentFile.fromSingleUri(context, uri)?.let { file ->
-                val mFile = File(context.cacheDir, file.name ?: "attachment")
-
-                mFile.outputStream().use { output ->
-                    @Suppress("Recycle")
-                    context.contentResolver.openInputStream(uri)?.copyTo(output)
-                }
-
-                // If the file is already pending and was picked from the inbuilt picker, remove it.
-                // This is so you can "toggle" the file in the picker.
-                // If the file was picked via DocumentsUI we don't want toggling functionality as
-                // if you specifically opened it from DocumentsUI you probably want to send it anyway.
-                if (
-                    pickerIdentifier != null &&
-                    viewModel.draftAttachments.any { it.pickerIdentifier == pickerIdentifier }
-                ) {
-                    viewModel.draftAttachments.removeIf { it.pickerIdentifier == pickerIdentifier }
-                    return@let
-                }
-
-                viewModel.draftAttachments.add(
-                    FileArgs(
-                        file = PlatformFile(mFile),
-                        contentType = file.type ?: "application/octet-stream",
-                        filename = file.name ?: "attachment",
-                        pickerIdentifier = pickerIdentifier
+    val processFile: (PlatformFile, String?) -> Unit = { file, pickerIdentifier ->
+        // If the file is already pending and was picked from the inbuilt picker, remove it.
+        // This is so you can "toggle" the file in the picker.
+        // If the file was picked via DocumentsUI we don't want toggling functionality as
+        // if you specifically opened it from DocumentsUI you probably want to send it anyway.
+        if (
+            pickerIdentifier != null &&
+            viewModel.draftAttachments.any { it.pickerIdentifier == pickerIdentifier }
+        ) {
+            viewModel.draftAttachments.removeAll { it.pickerIdentifier == pickerIdentifier }
+        } else {
+            scope.launch {
+                val filename = file.name.ifBlank { "attachment" }
+                val contentType = file.mimeType()?.toString() ?: "application/octet-stream"
+                val cached = FileKit.cacheDir / filename
+                runCatching { file.copyTo(cached) }.onSuccess {
+                    viewModel.draftAttachments.add(
+                        FileArgs(
+                            file = cached,
+                            contentType = contentType,
+                            filename = filename,
+                            pickerIdentifier = pickerIdentifier
+                        )
                     )
-                )
+                }
             }
         }
     }
 
-    val pickFileLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { uriList ->
-        uriList.let { list ->
-            list.forEach { uri ->
-                processFileUri(uri, null)
-            }
-        }
+    val pickFileLauncher = rememberFilePickerLauncher(
+        type = FileKitType.File(),
+        mode = FileKitMode.Multiple(),
+    ) { files ->
+        files?.forEach { processFile(it, null) }
     }
 
-    val pickMediaLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia()
-    ) {
-        it.let { list ->
-            list.forEach { uri ->
-                processFileUri(uri, null)
-            }
-        }
+    val pickMediaLauncher = rememberFilePickerLauncher(
+        type = FileKitType.ImageAndVideo,
+        mode = FileKitMode.Multiple(),
+    ) { files ->
+        files?.forEach { processFile(it, null) }
     }
 
-    val capturedPhotoUri = rememberSaveable { mutableStateOf<Uri?>(null) }
-    val pickCameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture()
-    ) { uriUpdated ->
-        if (uriUpdated) {
-            capturedPhotoUri.value?.let { uri ->
-                processFileUri(uri, null)
-            }
-        }
-    }
-
-    val openCameraCallback = cb@{
-        // Create a new content URI to store the captured image.
-        val contentResolver =
-            context.contentResolver
-        val contentValues = ContentValues().apply {
-            put(
-                MediaStore.MediaColumns.DISPLAY_NAME,
-                "RVL_${System.currentTimeMillis()}.jpg"
-            )
-            put(
-                MediaStore.MediaColumns.MIME_TYPE,
-                "image/jpeg"
-            )
-            put(
-                MediaStore.MediaColumns.RELATIVE_PATH,
-                Environment.DIRECTORY_PICTURES
-            )
-        }
-
-        try {
-            capturedPhotoUri.value =
-                contentResolver.insert(
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                    contentValues
-                )
-        } catch (e: Exception) {
-            toaster.show(filePickerChipCameraFailedText)
-
-            return@cb
-        }
-
-        try {
-            capturedPhotoUri.value?.let { uri ->
-                pickCameraLauncher.launch(uri)
-            }
-        } catch (e: Exception) {
-            toaster.show(filePickerChipCameraNoneInstalledText)
-        }
-    }
+    val openCameraCallback = rememberCameraCapture(
+        onCaptured = { processFile(it, null) },
+        onCouldNotCreateFile = { toaster.show(filePickerChipCameraFailedText) },
+        onNoCameraApp = { toaster.show(filePickerChipCameraNoneInstalledText) },
+    )
 
     val openDocumentPickerCallback = {
-        pickFileLauncher.launch(arrayOf("*/*"))
+        pickFileLauncher.launch()
     }
 
     val openPhotoPickerCallback = {
-        pickMediaLauncher.launch(
-            PickVisualMediaRequest(
-                mediaType = ActivityResultContracts.PickVisualMedia.ImageAndVideo
-            )
-        )
+        pickMediaLauncher.launch()
     }
     // </editor-fold>
     // <editor-fold desc="UI elements">
@@ -1324,7 +1252,7 @@ fun ChannelScreen(
                                                     }
                                                     TextButton(
                                                         onClick = {
-                                                            (context as Activity).requestShowKeyboardShortcuts()
+                                                            showKeyboardShortcuts()
                                                         },
                                                         modifier = Modifier.weight(1f)
                                                     ) {
@@ -1486,8 +1414,8 @@ fun ChannelScreen(
                                                                     ChannelScreenActivePane.AttachmentPicker
                                                             }
                                                         },
-                                                        onCommitAttachment = {
-                                                            processFileUri(it, null)
+                                                        onCommitAttachment = { file ->
+                                                            processFile(file, null)
                                                         },
                                                         onPickEmoji = {
                                                             if (viewModel.activePane == ChannelScreenActivePane.EmojiPicker) {
@@ -1503,26 +1431,21 @@ fun ChannelScreen(
                                                         },
                                                         onSendVoiceMessage = { recording ->
                                                             val filename =
-                                                                "voice-message-${System.currentTimeMillis()}.${recording.fileExtension}"
-                                                            val file = File.createTempFile(
-                                                                "voice_message_",
-                                                                ".${recording.fileExtension}",
-                                                                context.cacheDir
-                                                            ).apply {
-                                                                writeBytes(recording.bytes)
-                                                            }
+                                                                "voice-message-${Clock.System.now().toEpochMilliseconds()}.${recording.fileExtension}"
+                                                            val file = FileKit.cacheDir / filename
+                                                            runBlocking { file.write(recording.bytes) }
 
                                                             val started =
                                                                 viewModel.sendAttachmentMessage(
                                                                     content = recording.toMessageContent(),
                                                                     attachment = FileArgs(
-                                                                        file = PlatformFile(file),
+                                                                        file = file,
                                                                         filename = filename,
                                                                         contentType = recording.mimeType
                                                                     )
                                                                 )
                                                             if (!started) {
-                                                                file.delete()
+                                                                scope.launch { file.delete() }
                                                             }
                                                             started
                                                         },
@@ -1792,7 +1715,7 @@ fun ChannelScreen(
                                     if (!notEnoughSpaceForPanes) {
                                         Box(
                                             Modifier
-                                                .heightIn(min = pxAsDp(composerBottomSpacerHeight))
+                                                .heightIn(min = with(density) { (composerBottomSpacerHeight).toDp() })
                                                 .then(
                                                     if (viewModel.activePane != ChannelScreenActivePane.None) {
                                                         Modifier.background(
@@ -1807,18 +1730,18 @@ fun ChannelScreen(
                                                 Modifier.then(
                                                     if (emojiSearchFocused) {
                                                         Modifier.requiredHeight(
-                                                            pxAsDp(
+                                                            with(density) { (
                                                                 max(
                                                                     imeCurrentInset * 2,
                                                                     composerBottomSpacerHeight
                                                                 )
-                                                            )
+                                                            ).toDp() }
                                                         )
                                                     } else {
                                                         Modifier.requiredHeight(
-                                                            pxAsDp(
+                                                            with(density) { (
                                                                 composerBottomSpacerHeight
-                                                            )
+                                                            ).toDp() }
                                                         )
                                                     }
                                                 )
@@ -1844,12 +1767,12 @@ fun ChannelScreen(
                                                                 onGifLongPress = showGifboxSheet,
                                                                 showGifs = viewModel.pickerShowsGifs,
                                                                 onShowGifsChange = viewModel::updatePickerShowsGifs,
-                                                                bottomInset = pxAsDp(
+                                                                bottomInset = with(density) { (
                                                                     max(
                                                                         imeCurrentInset - navigationBarsInset,
                                                                         0
                                                                     )
-                                                                ),
+                                                                ).toDp() },
                                                                 onSearchFocus = {
                                                                     emojiSearchFocused = it
                                                                 }
@@ -1921,12 +1844,12 @@ fun ChannelScreen(
                                                     onGifLongPress = showGifboxSheet,
                                                     showGifs = viewModel.pickerShowsGifs,
                                                     onShowGifsChange = viewModel::updatePickerShowsGifs,
-                                                    bottomInset = pxAsDp(
+                                                    bottomInset = with(density) { (
                                                         max(
                                                             imeCurrentInset - navigationBarsInset,
                                                             0
                                                         )
-                                                    ),
+                                                    ).toDp() },
                                                     onSearchFocus = {
                                                         emojiSearchFocused = it
                                                     }

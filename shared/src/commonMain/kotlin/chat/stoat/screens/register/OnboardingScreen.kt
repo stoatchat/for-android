@@ -17,17 +17,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import chat.stoat.api.StoatAPIHost
 import chat.stoat.api.routes.onboard.OnboardingCompletionBody
 import chat.stoat.api.routes.onboard.completeOnboarding
 import chat.stoat.core.designsystem.components.FormTextField
 import chat.stoat.navigation.Navigator
 import chat.stoat.navigation.Route
-import chat.stoat.persistence.KVStorage
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.next
 import chat.stoat.shared.resources.onboarding_changeable
@@ -41,7 +40,6 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun OnboardingScreen(navigator: Navigator, onOnboardingComplete: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
 
     val username = remember { mutableStateOf("") }
     val error = remember { mutableStateOf("") }
@@ -56,7 +54,7 @@ fun OnboardingScreen(navigator: Navigator, onOnboardingComplete: () -> Unit) {
             username = username.value
         )
 
-        val sessionToken = KVStorage(context).get("sessionToken") ?: return
+        val sessionToken = StoatAPIHost.storage.kvStorage.get("sessionToken") ?: return
         val result = completeOnboarding(body, sessionToken)
 
         if (result.ok) {
