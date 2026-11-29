@@ -24,7 +24,7 @@ data class MessageJumpFailure(
     val requestId: Long,
 )
 
-internal fun ChannelScreenItem.messageIdOrNull(): String? = when (this) {
+fun ChannelScreenItem.messageIdOrNull(): String? = when (this) {
     is ChannelScreenItem.RegularMessage -> message.id
     is ChannelScreenItem.ProspectiveMessage -> message.id
     is ChannelScreenItem.FailedMessage -> message.id

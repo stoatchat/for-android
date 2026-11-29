@@ -133,7 +133,6 @@ import chat.stoat.api.internals.ChannelUtils
 import chat.stoat.api.internals.PermissionBit
 import chat.stoat.api.internals.has
 import chat.stoat.api.routes.channel.react
-import chat.stoat.api.routes.microservices.autumn.FileArgs
 import chat.stoat.api.routes.microservices.gifbox.GifboxGif
 import chat.stoat.api.settings.Experiments
 import chat.stoat.api.settings.LoadedSettings
@@ -165,6 +164,7 @@ import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.StoatTweenFloat
 import chat.stoat.core.model.schemas.ChannelType
 import chat.stoat.core.model.schemas.Message
+import chat.stoat.internals.FileArgs
 import chat.stoat.internals.extensions.rememberChannelPermissions
 import chat.stoat.internals.extensions.zero
 import chat.stoat.navigation.BackHandler
@@ -217,6 +217,7 @@ import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.glass.material3.material3
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import io.github.vinceglb.filekit.PlatformFile
 import java.io.File
 import kotlin.math.max
 import kotlin.time.Instant
@@ -227,22 +228,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-sealed class ChannelScreenItem {
-    data class RegularMessage(val message: Message, val mdAst: State?) : ChannelScreenItem()
-    data class ProspectiveMessage(val message: Message, val mdAst: State?) : ChannelScreenItem()
-    data class FailedMessage(val message: Message, val mdAst: State?) : ChannelScreenItem()
-    data class SystemMessage(val message: Message) : ChannelScreenItem()
-    data class DateDivider(val instant: Instant) : ChannelScreenItem()
-    data class LoadTrigger(val after: String?, val before: String?) : ChannelScreenItem()
-    data object Loading : ChannelScreenItem()
-}
-
-sealed class ChannelScreenActivePane {
-    data object None : ChannelScreenActivePane()
-    data object EmojiPicker : ChannelScreenActivePane()
-    data object AttachmentPicker : ChannelScreenActivePane()
-}
 
 private fun pxAsDp(px: Int): Dp {
     return (
@@ -449,7 +434,7 @@ fun ChannelScreen(
 
                 viewModel.draftAttachments.add(
                     FileArgs(
-                        file = mFile,
+                        file = PlatformFile(mFile),
                         contentType = file.type ?: "application/octet-stream",
                         filename = file.name ?: "attachment",
                         pickerIdentifier = pickerIdentifier
@@ -1531,7 +1516,7 @@ fun ChannelScreen(
                                                                 viewModel.sendAttachmentMessage(
                                                                     content = recording.toMessageContent(),
                                                                     attachment = FileArgs(
-                                                                        file = file,
+                                                                        file = PlatformFile(file),
                                                                         filename = filename,
                                                                         contentType = recording.mimeType
                                                                     )

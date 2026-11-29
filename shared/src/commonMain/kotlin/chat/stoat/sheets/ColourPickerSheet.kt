@@ -1,7 +1,5 @@
 package chat.stoat.sheets
 
-import android.graphics.RuntimeShader
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,14 +40,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
 import chat.stoat.core.designsystem.components.ControlledSlider
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
@@ -70,9 +71,8 @@ import chat.stoat.shared.resources.colour_picker_preview
 import chat.stoat.shared.resources.colour_picker_saturation
 import chat.stoat.shared.resources.colour_picker_use_default
 import chat.stoat.shared.resources.colour_picker_value
-import chat.stoat.ui.colour.BrushCompat
-import chat.stoat.ui.colour.CSSColours
-import org.intellij.lang.annotations.Language
+import chat.stoat.ui.colour.parseHexColour
+import chat.stoat.ui.colour.parseSolidColour
 import org.jetbrains.compose.resources.stringResource
 
 enum class ColourPickerMode {
@@ -120,7 +120,7 @@ private fun Color.asHexString(): String {
     val red = (red * 255).toInt()
     val green = (green * 255).toInt()
     val blue = (blue * 255).toInt()
-    return String.format("#%02X%02X%02X%02X", alpha, red, green, blue)
+    return "#" + listOf(alpha, red, green, blue).joinToString("") { it.toHexByte().uppercase() }
 }
 
 // 11x11 palette of Tailwind colours
@@ -258,20 +258,29 @@ val palette = listOf(
     TailwindColourScheme.rose[10],
 )
 
-@Language("AGSL")
-const val CheckerboardShader = """
-layout(color) uniform vec4 color1;
-layout(color) uniform vec4 color2;
-uniform float squareSize;
-
-vec4 main(vec2 fragCoord) {
-    // add 4 to make it less boring
-    float x = floor((fragCoord.x + 4) / squareSize);
-    float y = floor((fragCoord.y + 4) / squareSize);
-    
-    return mod(x + y, 2.0) == 0.0 ? color1 : color2;
+private fun DrawScope.drawCheckerboard(colour1: Color, colour2: Color) {
+    val squareSize = 8f
+    val offset = 4f
+    clipPath(Path().apply { addRoundRect(RoundRect(size.toRect(), CornerRadius(999f, 999f))) }) {
+        var row = 0
+        var y = -offset
+        while (y < size.height) {
+            var column = 0
+            var x = -offset
+            while (x < size.width) {
+                drawRect(
+                    color = if ((row + column) % 2 == 0) colour1 else colour2,
+                    topLeft = Offset(x, y),
+                    size = Size(squareSize, squareSize)
+                )
+                x += squareSize
+                column++
+            }
+            y += squareSize
+            row++
+        }
+    }
 }
-"""
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class
@@ -293,20 +302,6 @@ fun ColumnScope.ColourPickerSheet(
     }
 
     val colorHsv by remember(color) { derivedStateOf { color.asHsv() } }
-
-    val checkerboardShader = with(MaterialTheme.colorScheme) {
-        remember {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                RuntimeShader(CheckerboardShader).apply {
-                    setFloatUniform("squareSize", 8f)
-                    setColorUniform("color1", surface.toArgb())
-                    setColorUniform("color2", surfaceVariant.toArgb())
-                }
-            } else {
-                null
-            }
-        }
-    }
 
     Column(
         Modifier
@@ -561,14 +556,7 @@ fun ColumnScope.ColourPickerSheet(
                                             .fillMaxWidth()
                                             .height(16.dp)
                                     ) {
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                            checkerboardShader?.let { shader ->
-                                                drawRoundRect(
-                                                    ShaderBrush(shader),
-                                                    cornerRadius = CornerRadius(999f, 999f)
-                                                )
-                                            }
-                                        }
+                                        drawCheckerboard(surface, surfaceVariant)
                                         drawRoundRect(
                                             Brush.horizontalGradient(
                                                 listOf(
@@ -636,13 +624,7 @@ fun ColumnScope.ColourPickerSheet(
                         )
 
                         TextButton(
-                            onClick = {
-                                try {
-                                    color = Color(android.graphics.Color.parseColor(hex))
-                                } catch (e: IllegalArgumentException) {
-                                    // Ignore
-                                }
-                            },
+                            onClick = { parseHexColour(hex)?.let { color = it } },
                             enabled = (hex.length == 9 || hex.length == 7) && hex[0] == '#' && hex.substring(
                                 1
                             ).all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' },
@@ -709,9 +691,7 @@ fun ColumnScope.ColourPickerSheet(
 
 fun colourPickerValue(colour: String?, fallback: Int): Int {
     val value = colour?.trim()?.takeIf(String::isNotEmpty) ?: return fallback
-    BrushCompat.parseFunctionColour(value)?.let { return it.toArgb() }
-    CSSColours[value.lowercase()]?.let { return it.toArgb() }
-    return runCatching { value.toColorInt() }.getOrDefault(fallback)
+    return parseSolidColour(value)?.toArgb() ?: fallback
 }
 
 fun colourPickerString(colour: Int): String {
@@ -720,8 +700,10 @@ fun colourPickerString(colour: Int): String {
     val green = colour ushr 8 and 0xff
     val blue = colour and 0xff
     return if (alpha == 0xff) {
-        "#%02x%02x%02x".format(red, green, blue)
+        "#" + listOf(red, green, blue).joinToString("") { it.toHexByte() }
     } else {
         "rgba($red, $green, $blue, ${alpha / 255f})"
     }
 }
+
+private fun Int.toHexByte(): String = toString(16).padStart(2, '0')

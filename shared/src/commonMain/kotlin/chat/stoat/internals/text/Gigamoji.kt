@@ -25,14 +25,14 @@ object Gigamoji {
         val content = unfilteredContent.replace(STRING_IS_CUSTOM_EMOTES_REGEX, "")
         if (content.isBlank()) return 0
 
-        val codepoints = content.codePoints().toArray()
+        val codepoints = content.codepoints()
         var count = 0
         var lastWasZwj = false
         var index = 0
         while (index < codepoints.size) {
             val codepoint = codepoints[index]
             when {
-                Character.isWhitespace(codepoint) -> lastWasZwj = false
+                isWhitespaceCodepoint(codepoint) -> lastWasZwj = false
                 codepoint == 0x200D -> lastWasZwj = true
                 isKeycapBase(codepoint) -> {
                     val selectorOffset =

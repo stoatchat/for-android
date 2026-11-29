@@ -33,7 +33,6 @@ import chat.stoat.api.routes.channel.ackChannel
 import chat.stoat.api.routes.channel.editMessage
 import chat.stoat.api.routes.channel.fetchMessagesFromChannel
 import chat.stoat.api.routes.channel.sendMessage
-import chat.stoat.api.routes.microservices.autumn.FileArgs
 import chat.stoat.api.routes.microservices.autumn.MAX_ATTACHMENTS_PER_MESSAGE
 import chat.stoat.api.routes.microservices.autumn.uploadToAutumn
 import chat.stoat.api.routes.microservices.gifbox.GifboxApi
@@ -49,6 +48,7 @@ import chat.stoat.composables.markdown.prose.easyLineBreaks
 import chat.stoat.composables.markdown.prose.prepareChatMarkdownMath
 import chat.stoat.core.model.schemas.Channel
 import chat.stoat.core.model.schemas.Message
+import chat.stoat.internals.FileArgs
 import chat.stoat.internals.text.MessageProcessor
 import chat.stoat.internals.text.stripPUAChars
 import chat.stoat.markdown.StoatMarkdownFlavour
@@ -63,12 +63,11 @@ import chat.stoat.shared.resources.typing_blank
 import co.touchlab.kermit.Logger
 import com.mikepenz.markdown.model.State
 import com.mikepenz.markdown.model.parseMarkdownFlow
+import io.github.vinceglb.filekit.readBytes
 import io.ktor.http.ContentType
-import java.time.ZoneId
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -80,6 +79,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 class ChannelScreenViewModel(
     private val kvStorage: KVStorage,
@@ -582,7 +583,7 @@ class ChannelScreenViewModel(
             takenAttachments.forEachIndexed { index, it ->
                 try {
                     val id = uploadToAutumn(
-                        it.file,
+                        it.file.readBytes(),
                         if (it.spoiler) "SPOILER_${it.filename}" else it.filename,
                         "attachments",
                         ContentType.parse(it.contentType),
@@ -681,7 +682,7 @@ class ChannelScreenViewModel(
         )
 
         response.users.orEmpty().forEach { user ->
-            user.id?.let { StoatAPI.userCache.putIfAbsent(it, user) }
+            user.id?.let { StoatAPI.userCache.getOrPut(it) { user } }
         }
         response.members.orEmpty().forEach { member ->
             member.id?.let { id ->
@@ -1283,11 +1284,10 @@ class ChannelScreenViewModel(
 
                 if (adate != null && bdate != null) {
                     // If adate and bdate are not the same day:
-                    val adateLocal =
-                        adate.toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()
-                    val bdateLocal =
-                        bdate.toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()
-                    if (!adateLocal.isEqual(bdateLocal)) {
+                    val zone = TimeZone.currentSystemDefault()
+                    val adateLocal = adate.toLocalDateTime(zone).date
+                    val bdateLocal = bdate.toLocalDateTime(zone).date
+                    if (adateLocal != bdateLocal) {
                         // Let date be adate
                         date = adate
                     }

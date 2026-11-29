@@ -1,10 +1,9 @@
 package chat.stoat.internals
 
-import android.content.Context
-import chat.stoat.StoatApplication
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.StoatJson
 import chat.stoat.core.model.schemas.Server
+import chat.stoat.internals.text.codepointToString
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.emoji_category_activities
 import chat.stoat.shared.resources.emoji_category_animals
@@ -15,6 +14,7 @@ import chat.stoat.shared.resources.emoji_category_people
 import chat.stoat.shared.resources.emoji_category_smileys
 import chat.stoat.shared.resources.emoji_category_symbols
 import chat.stoat.shared.resources.emoji_category_travel
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import org.jetbrains.compose.resources.StringResource
@@ -71,15 +71,13 @@ sealed class EmojiPickerItem {
     data class ServerEmote(val emote: chat.stoat.core.model.schemas.Emoji) : EmojiPickerItem()
 }
 
-class EmojiImpl(private val restrictToServer: String? = null) {
-    private var metadata: List<EmojiGroup>
+private val emojiMetadata: List<EmojiGroup> by lazy {
+    val json = runBlocking { Res.readBytes("files/metadata/emoji.json") }.decodeToString()
+    StoatJson.decodeFromString(ListSerializer(EmojiGroup.serializer()), json)
+}
 
-    private fun initMetadata(context: Context): List<EmojiGroup> {
-        val json = context.assets.open("metadata/emoji.json").use {
-            it.reader().readText()
-        }
-        return StoatJson.decodeFromString(ListSerializer(EmojiGroup.serializer()), json)
-    }
+class EmojiImpl(private val restrictToServer: String? = null) {
+    private val metadata: List<EmojiGroup> get() = emojiMetadata
 
     fun serversWithEmotes(): List<Server> {
         return StoatAPI
@@ -128,7 +126,7 @@ class EmojiImpl(private val restrictToServer: String? = null) {
 
         items.add(
             EmojiPickerItem.UnicodeEmoji(
-                emoji.base.joinToString("") { String(Character.toChars(it.toInt())) },
+                emoji.base.joinToString("") { codepointToString(it.toInt()) },
                 emoji.alternates.any { alternate ->
                     alternate.any { codepoint -> codepoint in 0x1F3FB..0x1F3FF }
                 },
@@ -149,7 +147,7 @@ class EmojiImpl(private val restrictToServer: String? = null) {
             }
             items.add(
                 EmojiPickerItem.UnicodeEmoji(
-                    nonSkintoneAlt.joinToString("") { String(Character.toChars(it.toInt())) },
+                    nonSkintoneAlt.joinToString("") { codepointToString(it.toInt()) },
                     skintoneVariants.isNotEmpty(),
                     skintoneVariants
                 )
@@ -226,7 +224,7 @@ class EmojiImpl(private val restrictToServer: String? = null) {
             alternate.count { it in 0x1F3FB..0x1F3FF } == 1 && targetModifier in alternate
         }
 
-        return modifier?.joinToString("") { String(Character.toChars(it.toInt())) }
+        return modifier?.joinToString("") { codepointToString(it.toInt()) }
             ?: item.character
     }
 
@@ -275,7 +273,7 @@ class EmojiImpl(private val restrictToServer: String? = null) {
                 }
             }
         }.firstOrNull().let { emoji ->
-            emoji?.base?.joinToString("") { String(Character.toChars(it.toInt())) }
+            emoji?.base?.joinToString("") { codepointToString(it.toInt()) }
         }
     }
 
@@ -292,7 +290,7 @@ class EmojiImpl(private val restrictToServer: String? = null) {
     fun unicodeAsShortcode(unicode: String): String? {
         return metadata.asSequence().mapNotNull { group ->
             group.emoji.find { emoji ->
-                emoji.base.joinToString("") { String(Character.toChars(it.toInt())) } == unicode
+                emoji.base.joinToString("") { codepointToString(it.toInt()) } == unicode
             }
         }.firstOrNull().let { emoji ->
             emoji?.shortcodes?.firstOrNull()
@@ -307,9 +305,5 @@ class EmojiImpl(private val restrictToServer: String? = null) {
                 }
             }
         }
-    }
-
-    init {
-        metadata = initMetadata(StoatApplication.instance.applicationContext)
     }
 }

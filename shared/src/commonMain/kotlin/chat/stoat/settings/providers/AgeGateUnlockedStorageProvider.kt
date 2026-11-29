@@ -1,10 +1,9 @@
 package chat.stoat.settings.providers
 
-import chat.stoat.StoatApplication
-import chat.stoat.persistence.KVStorage
+import chat.stoat.api.StoatAPIHost
 
 object AgeGateUnlockedStorageProvider {
-    private val kv = KVStorage(StoatApplication.instance)
+    private val kv get() = StoatAPIHost.storage.kvStorage
 
     suspend fun setAgeGateUnlocked(unlocked: Boolean) {
         kv.set("ageGateUnlocked", unlocked)

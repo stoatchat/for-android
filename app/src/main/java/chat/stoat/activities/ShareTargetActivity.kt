@@ -51,7 +51,6 @@ import androidx.lifecycle.viewModelScope
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.internals.ChannelUtils
 import chat.stoat.api.routes.channel.sendMessage
-import chat.stoat.api.routes.microservices.autumn.FileArgs
 import chat.stoat.api.routes.microservices.autumn.MAX_ATTACHMENTS_PER_MESSAGE
 import chat.stoat.api.routes.microservices.autumn.uploadToAutumn
 import chat.stoat.composables.chat.MessageField
@@ -61,6 +60,7 @@ import chat.stoat.composables.screens.chat.drawer.ChannelItem
 import chat.stoat.composables.screens.chat.drawer.ChannelItemIconType
 import chat.stoat.composables.screens.chat.drawer.DMOrGroupItem
 import chat.stoat.core.model.schemas.ChannelType
+import chat.stoat.internals.FileArgs
 import chat.stoat.internals.emoteServerRestriction
 import chat.stoat.internals.extensions.getStringBlocking
 import chat.stoat.navigation.BackHandler
@@ -76,6 +76,8 @@ import chat.stoat.shared.resources.share_target_login_first
 import chat.stoat.shared.resources.share_target_search_channels
 import chat.stoat.shared.resources.share_target_select_channel
 import co.touchlab.kermit.Logger
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.readBytes
 import io.ktor.http.ContentType
 import java.io.File
 import kotlinx.coroutines.launch
@@ -225,7 +227,7 @@ class ShareTargetScreenViewModel(
             takenAttachments.forEachIndexed { index, it ->
                 try {
                     val id = uploadToAutumn(
-                        it.file,
+                        it.file.readBytes(),
                         it.filename,
                         "attachments",
                         ContentType.parse(it.contentType),
@@ -285,7 +287,7 @@ fun ShareTargetScreen(
 
                 viewModel.attachments.add(
                     FileArgs(
-                        file = mFile,
+                        file = PlatformFile(mFile),
                         contentType = file.type ?: "application/octet-stream",
                         filename = file.name ?: "attachment",
                         pickerIdentifier = null

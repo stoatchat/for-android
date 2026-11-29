@@ -394,7 +394,7 @@ fun EmojiPicker(
                                 scope.launch {
                                     val index =
                                         pickerList.indexOfFirst {
-                                            it is EmojiPickerItem.Section && it.category is Category.ServerEmoteCategory && it.category.server == server
+                                            it is EmojiPickerItem.Section && (it.category as? Category.ServerEmoteCategory)?.server == server
                                         }
                                     gridState.scrollToItem(index + leadingItems)
                                 }
@@ -442,7 +442,7 @@ fun EmojiPicker(
                                 scope.launch {
                                     val index =
                                         pickerList.indexOfFirst {
-                                            it is EmojiPickerItem.Section && it.category is Category.UnicodeEmojiCategory && it.category.definition == category
+                                            it is EmojiPickerItem.Section && (it.category as? Category.UnicodeEmojiCategory)?.definition == category
                                         }
                                     gridState.scrollToItem(index + leadingItems)
                                 }
@@ -648,13 +648,13 @@ fun ColumnScope.PickerItem(
 
         is EmojiPickerItem.Section -> {
             Text(
-                when (item.category) {
+                when (val category = item.category) {
                     is Category.UnicodeEmojiCategory -> stringResource(
-                        item.category.definition.nameResource
+                        category.definition.nameResource
                     )
 
                     is Category.ServerEmoteCategory ->
-                        item.category.server.name
+                        category.server.name
                             ?: stringResource(Res.string.unknown)
                 },
                 style = MaterialTheme.typography.labelMedium,

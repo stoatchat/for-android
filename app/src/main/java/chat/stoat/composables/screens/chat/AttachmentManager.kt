@@ -47,15 +47,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import chat.stoat.api.routes.microservices.autumn.FileArgs
+import chat.stoat.composables.generic.previewUrl
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
+import chat.stoat.internals.FileArgs
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.attachment_preview_close
 import chat.stoat.shared.resources.attachment_preview_remove
 import chat.stoat.shared.resources.attachment_preview_spoiler
 import chat.stoat.shared.resources.attachment_preview_spoiler_description
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.size
 import java.io.File
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -79,7 +82,7 @@ fun FilePreviewSheet(
     ) {
         if (args.contentType.startsWith("image/") || args.contentType.startsWith("video/")) {
             RemoteImage(
-                url = args.file.toURI().toURL().toString(),
+                url = args.file.previewUrl(),
                 contentScale = ContentScale.Fit,
                 description = null,
                 modifier = Modifier
@@ -91,7 +94,7 @@ fun FilePreviewSheet(
             args.filename, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center
         )
         Text(
-            Formatter.formatFileSize(context, args.file.length()),
+            Formatter.formatFileSize(context, args.file.size()),
             color = LocalContentColor.current.copy(alpha = 0.6f),
             textAlign = TextAlign.Center
         )
@@ -260,11 +263,11 @@ fun AttachmentManagerPreview() {
     AttachmentManager(
         attachments = listOf(
             FileArgs(
-                filename = "file1.png", contentType = "image/png", file = File("file1.png")
+                filename = "file1.png", contentType = "image/png", file = PlatformFile(File("file1.png"))
             ), FileArgs(
-                filename = "file2.png", contentType = "image/png", file = File("file2.png")
+                filename = "file2.png", contentType = "image/png", file = PlatformFile(File("file2.png"))
             ), FileArgs(
-                filename = "file3.png", contentType = "image/png", file = File("file3.png")
+                filename = "file3.png", contentType = "image/png", file = PlatformFile(File("file3.png"))
             )
         ), uploading = false, onToggleSpoiler = {}, onRemove = {})
 }
