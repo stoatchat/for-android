@@ -350,11 +350,8 @@ fun ChannelScreen(
         viewModel.keyboardHeight
     }
 
-    val notEnoughSpaceForPanes by remember {
-        derivedStateOf {
-            !Platform.usesMouseAndKeyboard() && paneHeight < NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD
-        }
-    }
+    val notEnoughSpaceForPanes =
+        !Platform.usesMouseAndKeyboard() && paneHeight < NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD
 
     // The attachment picker opens as a dropdown here instead of a pane, so it takes no space
     val attachmentPickerAsDropdown = notEnoughSpaceForPanes || Platform.usesMouseAndKeyboard()
