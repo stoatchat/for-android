@@ -1,12 +1,5 @@
 package chat.stoat.screens.settings.server
 
-import android.app.Application
-import android.graphics.Bitmap
-import android.net.Uri
-import android.provider.OpenableColumns
-import android.text.format.Formatter
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,9 +59,10 @@ import chat.stoat.api.routes.custom.createEmoji
 import chat.stoat.api.routes.custom.deleteEmoji
 import chat.stoat.api.routes.microservices.autumn.uploadToAutumn
 import chat.stoat.api.routes.misc.getRootRoute
-import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.composables.generic.UserAvatar
+import chat.stoat.composables.generic.previewUrl
 import chat.stoat.composables.settings.ServerSettingsEmptyState
+import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.data.STOAT_FILES
@@ -108,21 +102,18 @@ import chat.stoat.shared.resources.server_settings_emojis_saved_as
 import chat.stoat.shared.resources.server_settings_emojis_selected_image
 import chat.stoat.shared.resources.server_settings_emojis_slots_remaining
 import chat.stoat.shared.resources.server_settings_emojis_usage
-import com.bumptech.glide.Glide
-import com.bumptech.glide.integration.compose.CrossFade
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
-import com.bumptech.glide.request.RequestOptions
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.mimeType
+import io.github.vinceglb.filekit.name
+import io.github.vinceglb.filekit.readBytes
 import io.ktor.http.ContentType
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import java.io.File
-import java.nio.charset.StandardCharsets
 
 private const val EmojiPreviewPixels = 128
 private const val DefaultEmojiUploadLimit = 500_000L
@@ -133,18 +124,18 @@ internal fun normalizeEmojiName(value: String): String = value
     .replace(InvalidEmojiNameCharacters, "_")
     .take(32)
 
-private data class PreparedEmojiFile(
-    val file: File,
+private class PreparedEmoji(
+    val bytes: ByteArray,
     val filename: String,
     val contentType: ContentType,
 )
 
-class ServerSettingsEmojisViewModel(
-    private val context: Application,
-) : ViewModel() {
+private val GifSignatures = setOf("GIF87a", "GIF89a")
+
+class ServerSettingsEmojisViewModel : ViewModel() {
     var emojiName by mutableStateOf("")
         private set
-    var emojiModel by mutableStateOf<Uri?>(null)
+    var emojiModel by mutableStateOf<PlatformFile?>(null)
         private set
     var creating by mutableStateOf(false)
         private set
@@ -171,7 +162,7 @@ class ServerSettingsEmojisViewModel(
         get() = normalizeEmojiName(emojiName)
 
     val formattedEmojiUploadLimit: String
-        get() = Formatter.formatShortFileSize(context, emojiUploadLimit)
+        get() = formatShortFileSize(emojiUploadLimit)
 
     fun load(serverId: String) {
         if (this.serverId == serverId) return
@@ -197,12 +188,12 @@ class ServerSettingsEmojisViewModel(
         createError = null
     }
 
-    fun selectEmoji(uri: Uri) {
-        emojiModel = uri
+    fun selectEmoji(file: PlatformFile) {
+        emojiModel = file
         createError = null
 
         if (emojiName.isBlank()) {
-            suggestedName(uri)?.let { emojiName = it }
+            suggestedName(file)?.let { emojiName = it }
         }
     }
 
@@ -216,7 +207,7 @@ class ServerSettingsEmojisViewModel(
 
     fun create(serverEmojiCount: Int) {
         val targetServerId = serverId ?: return
-        val uri = emojiModel ?: return
+        val file = emojiModel ?: return
         val limit = emojiLimit
         val name = savedEmojiName
         if (name.isEmpty() || creating || deletingEmojiId != null) return
@@ -228,29 +219,25 @@ class ServerSettingsEmojisViewModel(
             uploadProgress = 0f
 
             runCatching {
-                val prepared = prepareEmoji(uri)
-                try {
-                    val autumnId = uploadToAutumn(
-                        file = prepared.file,
-                        name = prepared.filename,
-                        tag = "emojis",
-                        contentType = prepared.contentType,
-                        onProgress = { sent, total ->
-                            uploadProgress = if (total > 0) {
-                                sent.toFloat() / total.toFloat()
-                            } else {
-                                0f
-                            }
-                        },
-                    )
-                    createEmoji(
-                        autumnId = autumnId,
-                        serverId = targetServerId,
-                        name = name,
-                    )
-                } finally {
-                    withContext(Dispatchers.IO) { prepared.file.delete() }
-                }
+                val prepared = prepareEmoji(file)
+                val autumnId = uploadToAutumn(
+                    bytes = prepared.bytes,
+                    name = prepared.filename,
+                    tag = "emojis",
+                    contentType = prepared.contentType,
+                    onProgress = { sent, total ->
+                        uploadProgress = if (total > 0) {
+                            sent.toFloat() / total.toFloat()
+                        } else {
+                            0f
+                        }
+                    },
+                )
+                createEmoji(
+                    autumnId = autumnId,
+                    serverId = targetServerId,
+                    name = name,
+                )
             }.onSuccess {
                 emojiName = ""
                 emojiModel = null
@@ -290,129 +277,43 @@ class ServerSettingsEmojisViewModel(
         deleteError = null
     }
 
-    private fun suggestedName(uri: Uri): String? {
-        val displayName = context.contentResolver.query(
-            uri,
-            arrayOf(OpenableColumns.DISPLAY_NAME),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        } ?: uri.lastPathSegment
-
-        return displayName
+    private fun suggestedName(file: PlatformFile): String? =
+        file.name
+            .takeIf(String::isNotBlank)
             ?.substringBeforeLast('.')
             ?.let(::normalizeEmojiName)
             ?.takeIf(String::isNotBlank)
-    }
 
-    private suspend fun prepareEmoji(uri: Uri): PreparedEmojiFile =
-        withContext(Dispatchers.IO) {
-            val mime = context.contentResolver.getType(uri).orEmpty()
-            val isGif = isGif(uri, mime)
-            val file = File.createTempFile(
-                "stoat-emoji-",
-                if (isGif) ".gif" else ".png",
-                context.cacheDir,
-            )
-
-            try {
-                if (isGif) {
-                    copyAnimatedEmoji(uri, file)
-                    PreparedEmojiFile(
-                        file = file,
-                        filename = "emoji.gif",
-                        contentType = ContentType.Image.GIF,
-                    )
-                } else {
-                    resizeStaticEmoji(uri, file)
-                    if (file.length() > emojiUploadLimit) {
-                        throw IllegalArgumentException(
-                            getString(Res.string.server_settings_emojis_processing_error)
-                        )
-                    }
-                    PreparedEmojiFile(
-                        file = file,
-                        filename = "emoji.png",
-                        contentType = ContentType.Image.PNG,
-                    )
-                }
-            } catch (error: Throwable) {
-                file.delete()
-                throw error
-            }
+    private suspend fun prepareEmoji(file: PlatformFile): PreparedEmoji {
+        val bytes = try {
+            file.readBytes()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw IllegalArgumentException(getString(Res.string.server_settings_emojis_file_error), e)
         }
+        val isGif = file.mimeType()?.toString().equals("image/gif", ignoreCase = true) ||
+            (bytes.size >= 6 && bytes.copyOfRange(0, 6).decodeToString() in GifSignatures)
 
-    private fun isGif(uri: Uri, mime: String): Boolean {
-        if (mime.equals("image/gif", ignoreCase = true)) return true
-
-        return context.contentResolver.openInputStream(uri)?.use { input ->
-            val signature = ByteArray(6)
-            input.read(signature) == signature.size &&
-                    String(signature, StandardCharsets.US_ASCII) in setOf("GIF87a", "GIF89a")
-        } == true
-    }
-
-    private suspend fun copyAnimatedEmoji(uri: Uri, outputFile: File) {
-        val input = context.contentResolver.openInputStream(uri)
-            ?: throw IllegalArgumentException(
-                getString(Res.string.server_settings_emojis_file_error)
-            )
-
-        input.use { source ->
-            outputFile.outputStream().use { output ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                var total = 0L
-                while (true) {
-                    val read = source.read(buffer)
-                    if (read < 0) break
-                    total += read
-                    if (total > emojiUploadLimit) {
-                        throw IllegalArgumentException(
-                            getString(Res.string.server_settings_emojis_animated_too_large,
-                                formattedEmojiUploadLimit,
-                            )
-                        )
-                    }
-                    output.write(buffer, 0, read)
-                }
-            }
-        }
-    }
-
-    private suspend fun resizeStaticEmoji(uri: Uri, outputFile: File) {
-        val request = Glide.with(context)
-            .asBitmap()
-            .load(uri)
-            .apply(
-                RequestOptions()
-                    .override(EmojiPreviewPixels, EmojiPreviewPixels)
-                    .downsample(DownsampleStrategy.CENTER_INSIDE)
-                    .fitCenter()
-                    .disallowHardwareConfig()
-            )
-            .submit()
-
-        try {
-            val bitmap = request.get()
-            val compressed = outputFile.outputStream().use { output ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-            }
-            if (!compressed) {
+        if (isGif) {
+            if (bytes.size > emojiUploadLimit) {
                 throw IllegalArgumentException(
-                    getString(Res.string.server_settings_emojis_processing_error)
+                    getString(
+                        Res.string.server_settings_emojis_animated_too_large,
+                        formattedEmojiUploadLimit,
+                    )
                 )
             }
-        } catch (error: Throwable) {
-            if (error is IllegalArgumentException) throw error
-            throw IllegalArgumentException(
-                getString(Res.string.server_settings_emojis_processing_error),
-                error,
-            )
-        } finally {
-            Glide.with(context).clear(request)
+            return PreparedEmoji(bytes, "emoji.gif", ContentType.Image.GIF)
         }
+
+        val png = resizeImageToPng(file, EmojiPreviewPixels)
+        if (png == null || png.size > emojiUploadLimit) {
+            throw IllegalArgumentException(
+                getString(Res.string.server_settings_emojis_processing_error)
+            )
+        }
+        return PreparedEmoji(png, "emoji.png", ContentType.Image.PNG)
     }
 }
 
@@ -642,14 +543,13 @@ private fun EmojiList(
     }
 }
 
-@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun CreateEmojiSheet(
     viewModel: ServerSettingsEmojisViewModel,
     emojiCount: Int,
 ) {
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.let(viewModel::selectEmoji)
+    val launcher = rememberFilePickerLauncher(type = FileKitType.Image) { file ->
+        file?.let(viewModel::selectEmoji)
     }
     val atLimit = viewModel.emojiLimit?.let { emojiCount >= it } == true
     val savedEmojiName = viewModel.savedEmojiName
@@ -680,16 +580,16 @@ private fun CreateEmojiSheet(
                 .size(120.dp)
                 .clip(MaterialTheme.shapes.extraLarge)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(enabled = !viewModel.creating) { launcher.launch("image/*") },
+                .clickable(enabled = !viewModel.creating) { launcher.launch() },
         ) {
-            if (viewModel.emojiModel != null) {
-                GlideImage(
-                    model = viewModel.emojiModel,
-                    contentDescription = stringResource(
+            val selectedEmoji = viewModel.emojiModel
+            if (selectedEmoji != null) {
+                RemoteImage(
+                    url = selectedEmoji.previewUrl(),
+                    description = stringResource(
                         Res.string.server_settings_emojis_selected_image
                     ),
                     contentScale = ContentScale.Fit,
-                    transition = CrossFade,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(8.dp),

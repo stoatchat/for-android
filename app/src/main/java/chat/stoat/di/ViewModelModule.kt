@@ -63,7 +63,7 @@ val viewModelModule = module {
     viewModelOf(::ServerIdentitySettingsViewModel)
     viewModelOf(::ServerSettingsBansViewModel)
     viewModelOf(::ServerSettingsChannelsViewModel)
-    viewModel { ServerSettingsEmojisViewModel(androidApplication()) }
+    viewModelOf(::ServerSettingsEmojisViewModel)
     viewModelOf(::ServerSettingsInvitesViewModel)
     viewModelOf(::ServerSettingsRolesViewModel)
     viewModelOf(::ServerSettingsRoleEditorViewModel)
