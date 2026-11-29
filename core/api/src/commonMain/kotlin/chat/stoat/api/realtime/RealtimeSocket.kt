@@ -661,6 +661,7 @@ object RealtimeSocket {
                     StoatAPI.channelCache.remove(leaveFrame.id)
                     StoatAPI.userSlowmodeCache.remove(leaveFrame.id)
                     database.channelQueries.delete(leaveFrame.id)
+                    StoatAPI.wsFrameChannel.emit(ChannelDeleteFrame(id = leaveFrame.id))
                     return
                 }
 

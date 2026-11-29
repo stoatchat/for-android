@@ -98,6 +98,9 @@ class ChannelScreenViewModel(
     val channel: Channel?
         get() = channelId?.let { StoatAPI.channelCache[it] }
 
+    /** Kept after the channel leaves the cache, so removal can navigate back to its server. */
+    private var channelServerId: String? = null
+
     var activePane by mutableStateOf<ChannelScreenActivePane>(ChannelScreenActivePane.None)
     var keyboardHeight by mutableIntStateOf(0)
 
@@ -171,6 +174,7 @@ class ChannelScreenViewModel(
         clearAllTypingUsers()
         requestSequence++
         this.channelId = id
+        this.channelServerId = StoatAPI.channelCache[id]?.server
         this.items = mutableStateListOf(ChannelScreenItem.Loading)
         this.activePane = ChannelScreenActivePane.None
         this.typingUsers = mutableStateListOf()
@@ -1141,15 +1145,12 @@ class ChannelScreenViewModel(
                     }
 
                     is ChannelDeleteFrame -> {
-                        if (it.id != channel?.id) return@onEach
+                        if (it.id != channelId) return@onEach
                         // FIXME This is UI logic from the view model. Too bad!
-                        ActionChannel.send(
-                            Action.ChatNavigate(
-                                ChatRouterDestination.NoCurrentChannel(
-                                    channel?.server ?: return@onEach
-                                )
-                            )
-                        )
+                        val destination = channelServerId
+                            ?.let { server -> ChatRouterDestination.NoCurrentChannel(server) }
+                            ?: ChatRouterDestination.Friends
+                        ActionChannel.send(Action.ChatNavigate(destination))
                     }
 
                     is RealtimeSocketFrames.Reconnected -> {
