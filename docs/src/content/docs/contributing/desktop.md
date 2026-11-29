@@ -80,6 +80,7 @@ Both jars only run on the OS you built them on.
 | Images, avatars, emoji           | Works                               |
 | Settings                         | Works                               |
 | ↵ to send / ⇧↵ for newline       | Works                               |
+| Pasting files and images         | Works                               |
 | Maths rendering                  | Shows KaTeX source                  |
 | Registration                     | Not supported (no hCaptcha webview) |
 | Voice calls                      | No LiveKit, not supported           |

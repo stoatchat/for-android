@@ -85,7 +85,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -105,7 +104,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -147,7 +145,6 @@ import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.StoatTweenFloat
 import chat.stoat.core.model.schemas.ChannelType
-import chat.stoat.core.model.schemas.Message
 import chat.stoat.internals.FileArgs
 import chat.stoat.internals.Platform
 import chat.stoat.internals.extensions.rememberChannelPermissions
@@ -184,7 +181,6 @@ import chat.stoat.sheets.ChannelInfoSheet
 import chat.stoat.sheets.MessageContextSheet
 import chat.stoat.sheets.ReactSheet
 import co.touchlab.kermit.Logger
-import com.mikepenz.markdown.model.State
 import com.valentinilk.shimmer.ShimmerBounds
 import com.valentinilk.shimmer.rememberShimmer
 import com.valentinilk.shimmer.shimmer
@@ -214,10 +210,6 @@ import io.github.vinceglb.filekit.div
 import io.github.vinceglb.filekit.mimeType
 import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.write
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -226,6 +218,9 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.time.Clock
 
 
 private const val NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD = 500
@@ -347,18 +342,33 @@ fun ChannelScreen(
 
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val paneHeight = if (Platform.usesMouseAndKeyboard()) {
-        min(with(density) { DESKTOP_PANE_HEIGHT.roundToPx() }, (windowHeight * DESKTOP_PANE_WINDOW_FRACTION).toInt())
+        min(
+            with(density) { DESKTOP_PANE_HEIGHT.roundToPx() },
+            (windowHeight * DESKTOP_PANE_WINDOW_FRACTION).toInt()
+        )
     } else {
         viewModel.keyboardHeight
     }
 
+    val notEnoughSpaceForPanes by remember {
+        derivedStateOf {
+            !Platform.usesMouseAndKeyboard() && paneHeight < NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD
+        }
+    }
+
+    // The attachment picker opens as a dropdown here instead of a pane, so it takes no space
+    val attachmentPickerAsDropdown = notEnoughSpaceForPanes || Platform.usesMouseAndKeyboard()
+    val shownPane = viewModel.activePane.takeUnless {
+        it == ChannelScreenActivePane.AttachmentPicker && attachmentPickerAsDropdown
+    } ?: ChannelScreenActivePane.None
+
     val fallbackKeyboardHeight by animateIntAsState(
-        targetValue = if (viewModel.activePane == ChannelScreenActivePane.None && !imeInTransition) navigationBarsInset else paneHeight,
+        targetValue = if (shownPane == ChannelScreenActivePane.None && !imeInTransition) navigationBarsInset else paneHeight,
         label = "keyboardHeight"
     )
 
     val gifPaneExtraHeight by animateIntAsState(
-        targetValue = if (viewModel.activePane == ChannelScreenActivePane.EmojiPicker && sendGif != null && viewModel.pickerShowsGifs) {
+        targetValue = if (shownPane == ChannelScreenActivePane.EmojiPicker && sendGif != null && viewModel.pickerShowsGifs) {
             max((windowHeight * GIF_PANE_HEIGHT_FRACTION).toInt() - paneHeight, 0)
         } else {
             0
@@ -367,10 +377,10 @@ fun ChannelScreen(
     )
     val keyboardOnlyInset = max(imeCurrentInset - navigationBarsInset, 0)
     val keyboardToPaneHandoff =
-        viewModel.activePane != ChannelScreenActivePane.None &&
+        shownPane != ChannelScreenActivePane.None &&
                 imeCurrentInset > navigationBarsInset
     val paneToKeyboardHandoff =
-        viewModel.activePane == ChannelScreenActivePane.None && imeInTransition
+        shownPane == ChannelScreenActivePane.None && imeInTransition
     val composerBottomSpacerHeight = gifPaneExtraHeight + when {
         // keep the outgoing keyboard's full footprint until the pane has taken its place
         keyboardToPaneHandoff -> max(paneHeight, imeCurrentInset)
@@ -381,17 +391,12 @@ fun ChannelScreen(
             keyboardOnlyInset
         )
 
-        viewModel.activePane == ChannelScreenActivePane.None ->
+        shownPane == ChannelScreenActivePane.None ->
             max(fallbackKeyboardHeight - navigationBarsInset, 0)
 
         else -> fallbackKeyboardHeight
     }
 
-    val notEnoughSpaceForPanes by remember {
-        derivedStateOf {
-            !Platform.usesMouseAndKeyboard() && paneHeight < NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD
-        }
-    }
 
     LaunchedEffect(imeTarget) {
         if (imeTarget > 0) {
@@ -1153,7 +1158,8 @@ fun ChannelScreen(
 
                                                 is ChannelScreenItem.LoadTrigger -> {
                                                     LaunchedEffect(Unit) {
-                                                        Logger.withTag("ChannelScreen").d("LoadTrigger: After ${item.after} Before ${item.before}")
+                                                        Logger.withTag("ChannelScreen")
+                                                            .d("LoadTrigger: After ${item.after} Before ${item.before}")
                                                     }
                                                 }
 
@@ -1441,7 +1447,10 @@ fun ChannelScreen(
                                                         },
                                                         onSendVoiceMessage = { recording ->
                                                             val filename =
-                                                                "voice-message-${Clock.System.now().toEpochMilliseconds()}.${recording.fileExtension}"
+                                                                "voice-message-${
+                                                                    Clock.System.now()
+                                                                        .toEpochMilliseconds()
+                                                                }.${recording.fileExtension}"
                                                             val file = FileKit.cacheDir / filename
                                                             runBlocking { file.write(recording.bytes) }
 
@@ -1488,7 +1497,8 @@ fun ChannelScreen(
                                                             if (isFocused && viewModel.activePane != ChannelScreenActivePane.None) {
                                                                 viewModel.activePane =
                                                                     ChannelScreenActivePane.None
-                                                                imeInTransition = !Platform.usesMouseAndKeyboard()
+                                                                imeInTransition =
+                                                                    !Platform.usesMouseAndKeyboard()
                                                             }
                                                         },
                                                         forceSendButton = viewModel.draftAttachments.isNotEmpty(),
@@ -1635,7 +1645,7 @@ fun ChannelScreen(
                                                     )
 
                                                     DropdownMenu(
-                                                        expanded = viewModel.activePane == ChannelScreenActivePane.AttachmentPicker && notEnoughSpaceForPanes,
+                                                        expanded = viewModel.activePane == ChannelScreenActivePane.AttachmentPicker && attachmentPickerAsDropdown,
                                                         onDismissRequest = {
                                                             viewModel.activePane =
                                                                 ChannelScreenActivePane.None
@@ -1727,7 +1737,7 @@ fun ChannelScreen(
                                             Modifier
                                                 .heightIn(min = with(density) { (composerBottomSpacerHeight).toDp() })
                                                 .then(
-                                                    if (viewModel.activePane != ChannelScreenActivePane.None) {
+                                                    if (shownPane != ChannelScreenActivePane.None) {
                                                         Modifier.background(
                                                             MaterialTheme.colorScheme.background
                                                         )
@@ -1740,23 +1750,27 @@ fun ChannelScreen(
                                                 Modifier.then(
                                                     if (emojiSearchFocused) {
                                                         Modifier.requiredHeight(
-                                                            with(density) { (
-                                                                max(
-                                                                    imeCurrentInset * 2,
-                                                                    composerBottomSpacerHeight
-                                                                )
-                                                            ).toDp() }
+                                                            with(density) {
+                                                                (
+                                                                        max(
+                                                                            imeCurrentInset * 2,
+                                                                            composerBottomSpacerHeight
+                                                                        )
+                                                                        ).toDp()
+                                                            }
                                                         )
                                                     } else {
                                                         Modifier.requiredHeight(
-                                                            with(density) { (
-                                                                composerBottomSpacerHeight
-                                                            ).toDp() }
+                                                            with(density) {
+                                                                (
+                                                                        composerBottomSpacerHeight
+                                                                        ).toDp()
+                                                            }
                                                         )
                                                     }
                                                 )
                                             ) {
-                                                when (viewModel.activePane) {
+                                                when (shownPane) {
                                                     ChannelScreenActivePane.EmojiPicker -> {
                                                         BackHandler(enabled = viewModel.activePane == ChannelScreenActivePane.EmojiPicker) {
                                                             viewModel.activePane =
@@ -1777,12 +1791,14 @@ fun ChannelScreen(
                                                                 onGifLongPress = showGifboxSheet,
                                                                 showGifs = viewModel.pickerShowsGifs,
                                                                 onShowGifsChange = viewModel::updatePickerShowsGifs,
-                                                                bottomInset = with(density) { (
-                                                                    max(
-                                                                        imeCurrentInset - navigationBarsInset,
-                                                                        0
-                                                                    )
-                                                                ).toDp() },
+                                                                bottomInset = with(density) {
+                                                                    (
+                                                                            max(
+                                                                                imeCurrentInset - navigationBarsInset,
+                                                                                0
+                                                                            )
+                                                                            ).toDp()
+                                                                },
                                                                 onSearchFocus = {
                                                                     emojiSearchFocused = it
                                                                 }
@@ -1854,12 +1870,14 @@ fun ChannelScreen(
                                                     onGifLongPress = showGifboxSheet,
                                                     showGifs = viewModel.pickerShowsGifs,
                                                     onShowGifsChange = viewModel::updatePickerShowsGifs,
-                                                    bottomInset = with(density) { (
-                                                        max(
-                                                            imeCurrentInset - navigationBarsInset,
-                                                            0
-                                                        )
-                                                    ).toDp() },
+                                                    bottomInset = with(density) {
+                                                        (
+                                                                max(
+                                                                    imeCurrentInset - navigationBarsInset,
+                                                                    0
+                                                                )
+                                                                ).toDp()
+                                                    },
                                                     onSearchFocus = {
                                                         emojiSearchFocused = it
                                                     }
