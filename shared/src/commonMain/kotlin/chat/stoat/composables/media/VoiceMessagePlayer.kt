@@ -34,18 +34,19 @@ import chat.stoat.shared.resources.media_viewer_pause
 import chat.stoat.shared.resources.media_viewer_play
 import org.jetbrains.compose.resources.stringResource
 
+/** Player for a voice message, showing its [waveform]. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-actual fun VoiceMessagePlayer(
+fun VoiceMessagePlayer(
     url: String,
     waveform: List<Int>,
     durationMillis: Long,
 ) {
-    val playback = rememberAudioPlaybackState(url)
-    val player = playback.player
-    val playbackDurationMillis = if (player.duration > 0) player.duration else durationMillis
+    val playback = rememberAudioPlayback(url)
+    val playbackDurationMillis =
+        if (playback.durationMillis > 0) playback.durationMillis else durationMillis
     val progress = (
-            playback.currentTime.longValue.toFloat() / playbackDurationMillis.toFloat()
+            playback.currentTimeMillis.toFloat() / playbackDurationMillis.toFloat()
             ).coerceIn(0f, 1f)
     val playedColour = MaterialTheme.colorScheme.primary
     val remainingColour = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
@@ -61,17 +62,17 @@ actual fun VoiceMessagePlayer(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = playback::togglePlayback) {
-                if (playback.isLoading.value && player.playWhenReady) {
+                if (playback.isBuffering) {
                     LoadingIndicator()
                 } else {
                     Icon(
-                        painter = if (playback.isPlaying.value) {
+                        painter = if (playback.isPlaying) {
                             StoatIcons.Pause.painter()
                         } else {
                             StoatIcons.Play.painter()
                         },
                         contentDescription = stringResource(
-                            if (playback.isPlaying.value) {
+                            if (playback.isPlaying) {
                                 Res.string.media_viewer_pause
                             } else {
                                 Res.string.media_viewer_play

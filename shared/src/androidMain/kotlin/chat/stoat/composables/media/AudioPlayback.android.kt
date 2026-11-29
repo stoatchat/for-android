@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,7 +19,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-internal object AudioPlaybackCoordinator : DefaultLifecycleObserver {
+private object AudioPlaybackCoordinator : DefaultLifecycleObserver {
     private var activePlayer: Player? = null
 
     init {
@@ -50,35 +51,63 @@ internal object AudioPlaybackCoordinator : DefaultLifecycleObserver {
     }
 }
 
-internal class AudioPlaybackState(val player: ExoPlayer) {
-    val currentTime = mutableLongStateOf(0L)
-    val isPlaying = mutableStateOf(false)
-    val isLoading = mutableStateOf(false)
+private class ExoAudioPlayback(val player: ExoPlayer) : AudioPlayback {
+    private val currentTime = mutableLongStateOf(0L)
+    private val duration = mutableLongStateOf(-1L)
+    private val playing = mutableStateOf(false)
+    private val loading = mutableStateOf(false)
+    private val playWhenReady = mutableStateOf(false)
     private var anchorPositionMillis = 0L
     private var anchorRealtimeMillis = SystemClock.elapsedRealtime()
 
-    fun seekTo(position: Long) {
-        player.seekTo(position)
-        currentTime.longValue = position
-        anchor(position)
+    override val currentTimeMillis by currentTime
+    override val durationMillis by duration
+    override val isPlaying by playing
+    override val isBuffering get() = loading.value && playWhenReady.value
+
+    val listener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            playing.value = isPlaying
+            val position = player.currentPosition.coerceAtLeast(0)
+            currentTime.longValue = position
+            anchor(position)
+        }
+
+        override fun onIsLoadingChanged(isLoading: Boolean) {
+            loading.value = isLoading
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            this@ExoAudioPlayback.playWhenReady.value = playWhenReady
+        }
     }
 
-    fun togglePlayback() {
-        if (isPlaying.value) {
+    override fun seekTo(positionMillis: Long) {
+        player.seekTo(positionMillis)
+        currentTime.longValue = positionMillis
+        anchor(positionMillis)
+    }
+
+    override fun togglePlayback() {
+        if (playing.value) {
             player.pause()
         } else {
             AudioPlaybackCoordinator.play(player)
         }
     }
 
-    fun onIsPlayingChanged(playing: Boolean) {
-        isPlaying.value = playing
-        val position = player.currentPosition.coerceAtLeast(0)
-        currentTime.longValue = position
-        anchor(position)
+    fun tick() {
+        duration.longValue = player.duration.takeIf { it >= 0 } ?: -1L
+        if (player.playbackState == Player.STATE_ENDED) {
+            player.pause()
+            currentTime.longValue = 0
+            player.seekTo(0)
+        } else {
+            currentTime.longValue = estimatedPosition()
+        }
     }
 
-    fun estimatedPosition(): Long {
+    private fun estimatedPosition(): Long {
         if (!player.isPlaying) return player.currentPosition.coerceAtLeast(0)
 
         val elapsedMillis = SystemClock.elapsedRealtime() - anchorRealtimeMillis
@@ -98,36 +127,20 @@ internal class AudioPlaybackState(val player: ExoPlayer) {
 }
 
 @Composable
-internal fun rememberAudioPlaybackState(url: String): AudioPlaybackState {
+actual fun rememberAudioPlayback(url: String): AudioPlayback {
     val context = LocalContext.current
-    val state = remember(context, url) {
+    val playback = remember(context, url) {
         val player = ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(url))
             prepare()
         }
-        AudioPlaybackState(player).also { state ->
-            player.addListener(object : Player.Listener {
-                override fun onIsPlayingChanged(playing: Boolean) {
-                    state.onIsPlayingChanged(playing)
-                }
-
-                override fun onIsLoadingChanged(loading: Boolean) {
-                    state.isLoading.value = loading
-                }
-            })
-        }
+        ExoAudioPlayback(player).also { player.addListener(it.listener) }
     }
 
-    LaunchedEffect(state) {
+    LaunchedEffect(playback) {
         while (true) {
-            if (state.player.playbackState == Player.STATE_ENDED) {
-                state.player.pause()
-                state.currentTime.longValue = 0
-                state.player.seekTo(0)
-            } else {
-                state.currentTime.longValue = state.estimatedPosition()
-            }
-            if (state.player.isPlaying) {
+            playback.tick()
+            if (playback.player.isPlaying) {
                 withFrameMillis { }
             } else {
                 delay(100.milliseconds)
@@ -135,12 +148,12 @@ internal fun rememberAudioPlaybackState(url: String): AudioPlaybackState {
         }
     }
 
-    DisposableEffect(state) {
+    DisposableEffect(playback) {
         onDispose {
-            AudioPlaybackCoordinator.forget(state.player)
-            state.player.release()
+            AudioPlaybackCoordinator.forget(playback.player)
+            playback.player.release()
         }
     }
 
-    return state
+    return playback
 }
