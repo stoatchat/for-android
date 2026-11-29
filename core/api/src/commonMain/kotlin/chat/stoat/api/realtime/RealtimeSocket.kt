@@ -11,6 +11,8 @@ import chat.stoat.api.realtime.frames.receivable.AnyFrame
 import chat.stoat.api.realtime.frames.receivable.BulkFrame
 import chat.stoat.api.realtime.frames.receivable.ChannelAckFrame
 import chat.stoat.api.realtime.frames.receivable.ChannelDeleteFrame
+import chat.stoat.api.realtime.frames.receivable.ChannelGroupJoinFrame
+import chat.stoat.api.realtime.frames.receivable.ChannelGroupLeaveFrame
 import chat.stoat.api.realtime.frames.receivable.ChannelStartTypingFrame
 import chat.stoat.api.realtime.frames.receivable.ChannelStopTypingFrame
 import chat.stoat.api.realtime.frames.receivable.ChannelUpdateFrame
@@ -45,6 +47,7 @@ import chat.stoat.api.realtime.frames.sendable.EndTypingFrame
 import chat.stoat.api.realtime.frames.sendable.PingFrame
 import chat.stoat.api.routes.server.fetchMember
 import chat.stoat.api.routes.sync.SyncedSetting
+import chat.stoat.api.routes.user.addUserIfUnknown
 import chat.stoat.api.settings.LoadedSettings
 import chat.stoat.api.settings.SyncedSettings
 import chat.stoat.core.model.data.STOAT_WEBSOCKET
@@ -634,6 +637,36 @@ object RealtimeSocket {
                 }
 
                 StoatAPI.wsFrameChannel.emit(channelDeleteFrame)
+            }
+
+            "ChannelGroupJoin" -> {
+                val joinFrame =
+                    StoatJson.decodeFromString(ChannelGroupJoinFrame.serializer(), rawFrame)
+                Logger.d { "Received group join frame for ${joinFrame.user} in ${joinFrame.id}." }
+
+                val channel = StoatAPI.channelCache[joinFrame.id] ?: return
+                if (joinFrame.user !in channel.recipients.orEmpty()) {
+                    StoatAPI.channelCache[joinFrame.id] =
+                        channel.copy(recipients = channel.recipients.orEmpty() + joinFrame.user)
+                }
+                addUserIfUnknown(joinFrame.user)
+            }
+
+            "ChannelGroupLeave" -> {
+                val leaveFrame =
+                    StoatJson.decodeFromString(ChannelGroupLeaveFrame.serializer(), rawFrame)
+                Logger.d { "Received group leave frame for ${leaveFrame.user} in ${leaveFrame.id}." }
+
+                if (leaveFrame.user == StoatAPI.selfId) {
+                    StoatAPI.channelCache.remove(leaveFrame.id)
+                    StoatAPI.userSlowmodeCache.remove(leaveFrame.id)
+                    database.channelQueries.delete(leaveFrame.id)
+                    return
+                }
+
+                val channel = StoatAPI.channelCache[leaveFrame.id] ?: return
+                StoatAPI.channelCache[leaveFrame.id] =
+                    channel.copy(recipients = channel.recipients.orEmpty() - leaveFrame.user)
             }
 
             "ChannelAck" -> {
