@@ -1,10 +1,5 @@
 package chat.stoat.screens.settings
 
-import android.app.Application
-import android.net.Uri
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -40,8 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -80,11 +72,11 @@ import chat.stoat.core.designsystem.theme.DarkColorScheme
 import chat.stoat.core.designsystem.theme.GoogleSansFlex
 import chat.stoat.core.designsystem.theme.Inter
 import chat.stoat.core.designsystem.theme.LightColorScheme
+import chat.stoat.core.designsystem.theme.dynamicColorScheme
 import chat.stoat.core.designsystem.theme.systemSupportsDynamicColors
 import chat.stoat.core.model.data.OverridableColourScheme
 import chat.stoat.core.model.settings.Theme
 import chat.stoat.core.model.settings.UserInterfaceFont
-import chat.stoat.internals.extensions.getStringBlocking
 import chat.stoat.navigation.LocalDetailBesideList
 import chat.stoat.navigation.Navigator
 import chat.stoat.platform.LocalToaster
@@ -117,15 +109,22 @@ import chat.stoat.ui.theme.applyFromKeyValueMap
 import chat.stoat.ui.theme.getFieldByName
 import chat.stoat.ui.theme.overridableColourSchemeFieldNameToResource
 import chat.stoat.ui.theme.overridableColourSchemeFieldNames
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
+import io.github.vinceglb.filekit.readBytes
+import io.github.vinceglb.filekit.write
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import java.io.File
 
-class AppearanceSettingsScreenViewModel(val context: Application) : ViewModel() {
+class AppearanceSettingsScreenViewModel : ViewModel() {
     var showColourOverrides by mutableStateOf(false)
     var selectedOverrideName by mutableStateOf<String?>(null)
     var selectedOverrideInitialValue by mutableStateOf<Int?>(null)
@@ -224,37 +223,27 @@ class AppearanceSettingsScreenViewModel(val context: Application) : ViewModel() 
     }
 
     @OptIn(ExperimentalSerializationApi::class)
-    fun processImportedOverrides(uri: Uri) {
-        val mFile = File(context.cacheDir, uri.lastPathSegment ?: "temp")
-
-        mFile.outputStream().use { outputStream ->
-            context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                inputStream.copyTo(outputStream)
+    fun processImportedOverrides(file: PlatformFile, onError: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                StoatCbor.decodeFromByteArray(
+                    MapSerializer(String.serializer(), Int.serializer()),
+                    file.readBytes()
+                ).let {
+                    applyBulkOverrides(it)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                onError()
             }
         }
-
-        try {
-            StoatCbor.decodeFromByteArray(
-                MapSerializer(String.serializer(), Int.serializer()),
-                mFile.readBytes()
-            ).let {
-                applyBulkOverrides(it)
-            }
-        } catch (e: Exception) {
-            Toast.makeText(
-                context,
-                getStringBlocking(Res.string.settings_appearance_colour_overrides_import_error),
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-
-        mFile.delete()
     }
 
     @OptIn(ExperimentalSerializationApi::class)
-    fun saveOverridesToFile(uri: Uri) {
-        context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-            outputStream.write(
+    fun saveOverridesToFile(file: PlatformFile) {
+        viewModelScope.launch {
+            file.write(
                 StoatCbor.encodeToByteArray(
                     OverridableColourScheme.serializer(),
                     SyncedSettings.android.colourOverrides ?: OverridableColourScheme()
@@ -282,22 +271,21 @@ fun AppearanceSettingsScreen(
         label = "colourOverridesOpenerArrowRotation"
     )
 
-    val filePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.processImportedOverrides(uri)
-        }
-    }
-    val fileSaver = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/x-stoat-android-theme-overrides"),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.saveOverridesToFile(uri)
-        }
-    }
-
     val toaster = LocalToaster.current
+    val importErrorText =
+        stringResource(Res.string.settings_appearance_colour_overrides_import_error)
+    val filePicker = rememberFilePickerLauncher(type = FileKitType.File()) { file ->
+        if (file != null) {
+            viewModel.processImportedOverrides(file) { toaster.show(importErrorText) }
+        }
+    }
+    val fileSaver = rememberFileSaverLauncher(
+        dialogSettings = FileKitDialogSettings.createDefault()
+    ) { file ->
+        if (file != null) {
+            viewModel.saveOverridesToFile(file)
+        }
+    }
     val scope = rememberCoroutineScope()
 
     if (viewModel.overridePickerSheetVisible) {
@@ -523,7 +511,7 @@ fun AppearanceSettingsScreen(
                         ) {
                             TextButton(
                                 onClick = {
-                                    filePicker.launch(arrayOf("*/*"))
+                                    filePicker.launch()
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -541,7 +529,7 @@ fun AppearanceSettingsScreen(
 
                             TextButton(
                                 onClick = {
-                                    fileSaver.launch("${SyncedSettings.android.theme}-colours.rato")
+                                    fileSaver.launch("${SyncedSettings.android.theme}-colours", defaultExtension = "rato")
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -607,7 +595,6 @@ private fun ThemeModeRow(
     onSelect: (Theme) -> Unit,
     onUnsupported: () -> Unit,
 ) {
-    val context = LocalContext.current
     Text(
         text = label,
         style = MaterialTheme.typography.labelMedium,
@@ -638,9 +625,7 @@ private fun ThemeModeRow(
         )
         if (systemSupportsDynamicColors()) {
             ThemePreview(
-                scheme = if (forDarkMode) dynamicDarkColorScheme(context) else dynamicLightColorScheme(
-                    context
-                ),
+                scheme = dynamicColorScheme(forDarkMode),
                 selected = selected == Theme.M3Dynamic,
                 label = stringResource(Res.string.settings_appearance_theme_m3dynamic),
                 onClick = { onSelect(Theme.M3Dynamic) },

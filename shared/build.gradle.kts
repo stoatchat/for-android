@@ -47,6 +47,7 @@ kotlin {
             implementation(libs.navigation3.ui)
             implementation(libs.material3.adaptive.layout)
             implementation(libs.kotlin.serialization.json)
+            implementation(libs.kotlin.serialization.cbor)
             implementation(libs.haze)
             implementation(libs.haze.blur)
             implementation(libs.haze.blur.materials)
@@ -65,6 +66,7 @@ kotlin {
             implementation(libs.reorderable)
             implementation(libs.kermit)
             implementation(libs.ktor.http)
+            implementation(libs.ktor.client.core)
             api(libs.filekit.dialogs.compose)
         }
 
@@ -73,6 +75,7 @@ kotlin {
             implementation(libs.android.browser)
             implementation(libs.zxing.core)
             implementation(libs.media3.exoplayer)
+            implementation(libs.lifecycle.process)
             implementation(libs.media3.ui.compose)
         }
     }

@@ -20,12 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import chat.stoat.api.StoatAPI
-import chat.stoat.persistence.KVStorage
+import chat.stoat.api.StoatAPIHost
 import kotlinx.coroutines.launch
 
 // Internal: Untranslated
@@ -38,9 +37,8 @@ fun ServerIdentityOptionsSheet(userId: String) {
         return
     }
 
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val kv = remember { KVStorage(context) }
+    val kv = StoatAPIHost.storage.kvStorage
 
     var showUsernameDiscriminator by remember { mutableStateOf(false) }
     var ignoreServerAvatar by remember { mutableStateOf(false) }

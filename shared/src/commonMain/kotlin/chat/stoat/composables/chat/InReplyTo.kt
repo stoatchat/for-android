@@ -38,7 +38,7 @@ import chat.stoat.shared.resources.unknown
 import chat.stoat.ui.colour.solidColor
 import chat.stoat.ui.theme.TeamMemberFlairs
 import co.touchlab.kermit.Logger
-import java.util.concurrent.CancellationException
+import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
 @Composable

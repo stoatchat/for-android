@@ -1,6 +1,5 @@
 package chat.stoat.screens.chat.dialogs
 
-import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.slideInVertically
@@ -52,6 +51,7 @@ import chat.stoat.shared.resources.invite_dialog_copy
 import chat.stoat.shared.resources.invite_dialog_description
 import chat.stoat.shared.resources.invite_dialog_header
 import chat.stoat.shared.resources.unknown
+import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -148,7 +148,7 @@ fun InviteDialog(channelId: String, onDismissRequest: () -> Unit) {
             Spacer(Modifier.height(16.dp))
 
             Text(
-                (Uri.parse(STOAT_INVITES).host ?: "rvlt.gg") + "/",
+                (runCatching { Url(STOAT_INVITES).host }.getOrNull() ?: "rvlt.gg") + "/",
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier

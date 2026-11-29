@@ -30,7 +30,7 @@ actual fun getDefaultFont(): UserInterfaceFont =
     }
 
 @Composable
-internal actual fun dynamicColorScheme(dark: Boolean): ColorScheme {
+actual fun dynamicColorScheme(dark: Boolean): ColorScheme {
     val context = LocalContext.current
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

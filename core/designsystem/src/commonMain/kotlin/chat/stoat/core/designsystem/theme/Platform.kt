@@ -11,7 +11,7 @@ expect fun getDefaultFont(): UserInterfaceFont
 
 /** NOTE: this must only be called when [systemSupportsDynamicColors]`() == true`. */
 @Composable
-internal expect fun dynamicColorScheme(dark: Boolean): ColorScheme
+expect fun dynamicColorScheme(dark: Boolean): ColorScheme
 
 @Composable
 internal expect fun SystemBarAppearance(isDark: Boolean)

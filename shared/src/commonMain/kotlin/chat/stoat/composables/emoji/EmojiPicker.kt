@@ -1,7 +1,5 @@
 package chat.stoat.composables.emoji
 
-import android.util.TypedValue
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -51,33 +49,35 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import chat.stoat.api.StoatAPI
 import chat.stoat.callbacks.Action
 import chat.stoat.callbacks.ActionChannel
-import chat.stoat.core.designsystem.components.RemoteImage
+import chat.stoat.composables.generic.InfoNotice
 import chat.stoat.core.designsystem.components.IconPlaceholder
+import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.StoatTweenFloat
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.internals.Category
 import chat.stoat.internals.EmojiImpl
-import chat.stoat.api.StoatAPI
-import chat.stoat.shared.resources.emoji_picker_external_emoji_notice
-import chat.stoat.internals.allowedUnder
-import chat.stoat.composables.generic.InfoNotice
 import chat.stoat.internals.EmojiPickerItem
 import chat.stoat.internals.FitzpatrickSkinTone
 import chat.stoat.internals.UnicodeEmojiSection
+import chat.stoat.internals.allowedUnder
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.emoji_picker_clear_search
 import chat.stoat.shared.resources.emoji_picker_close_skin_tone_menu
+import chat.stoat.shared.resources.emoji_picker_external_emoji_notice
 import chat.stoat.shared.resources.emoji_picker_search_results_header
 import chat.stoat.shared.resources.emoji_picker_skin_tone_fitzpatrick_1_2
 import chat.stoat.shared.resources.emoji_picker_skin_tone_fitzpatrick_3
@@ -97,7 +97,8 @@ fun EmojiPicker(
     noticeHorizontalPadding: Dp = 0.dp,
     onEmojiSelected: (String) -> Unit,
 ) {
-    val view = LocalView.current
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
 
     val emojiImpl = remember(restrictToServer) { EmojiImpl(restrictToServer) }
@@ -133,11 +134,7 @@ fun EmojiPicker(
     LaunchedEffect(currentCategory.value) {
         // Scroll to the server icon of the current category.
         val offset = categorySpans.entries.indexOfFirst { it.key == currentCategory.value }
-        var px = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            37f + 4f,
-            view.resources.displayMetrics
-        ).toInt()
+        var px = with(density) { (37f + 4f).dp.toPx() }.toInt()
 
         // If the user is looking at the unicode emoji, scroll to the end instead
         // so that the category icons are all neatly aligned.
@@ -185,7 +182,7 @@ fun EmojiPicker(
     }
 
     val onServerEmoteInfo: (String) -> Unit = {
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         scope.launch {
             ActionChannel.send(
                 Action.EmoteInfo(
@@ -195,7 +192,7 @@ fun EmojiPicker(
         }
     }
     val onEmojiClick: (EmojiPickerItem) -> Unit = {
-        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
         when (it) {
             is EmojiPickerItem.UnicodeEmoji -> onEmojiSelected(
                 emojiImpl.applyFitzpatrickSkinTone(
@@ -390,7 +387,7 @@ fun EmojiPicker(
                         modifier = Modifier
                             .clip(CircleShape)
                             .clickable {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                                 scope.launch {
                                     val index =
                                         pickerList.indexOfFirst {
@@ -438,7 +435,7 @@ fun EmojiPicker(
                         modifier = Modifier
                             .clip(CircleShape)
                             .clickable {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                                 scope.launch {
                                     val index =
                                         pickerList.indexOfFirst {

@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun VoiceMessagePlayer(
+actual fun VoiceMessagePlayer(
     url: String,
     waveform: List<Int>,
     durationMillis: Long,

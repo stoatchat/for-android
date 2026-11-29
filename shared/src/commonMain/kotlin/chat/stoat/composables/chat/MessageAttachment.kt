@@ -1,7 +1,5 @@
 package chat.stoat.composables.chat
 
-import android.annotation.SuppressLint
-import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
@@ -28,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import chat.stoat.core.designsystem.components.RemoteImage
@@ -46,7 +43,6 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun FileAttachment(attachment: AutumnResource) {
-    val context = LocalContext.current
 
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Row(
@@ -74,7 +70,7 @@ fun FileAttachment(attachment: AutumnResource) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = Formatter.formatShortFileSize(context, attachment.size ?: 0),
+                    text = shortFileSize(attachment.size ?: 0),
                     maxLines = 1,
                     color = LocalContentColor.current.copy(alpha = 0.7f),
                     fontWeight = FontWeight.Normal
@@ -84,7 +80,6 @@ fun FileAttachment(attachment: AutumnResource) {
     }
 }
 
-@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun ImageAttachment(attachment: AutumnResource) {
     val url = "$STOAT_FILES/attachments/${attachment.id}/${attachment.filename}"
@@ -145,7 +140,6 @@ fun VideoPlayButton() {
     )
 }
 
-@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 fun VideoAttachment(attachment: AutumnResource) {
     val url = "$STOAT_FILES/attachments/${attachment.id}/${attachment.filename}"

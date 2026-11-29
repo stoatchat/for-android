@@ -6,7 +6,7 @@ import chat.stoat.core.model.schemas.Special
 import chat.stoat.api.settings.LoadedSettings
 
 @Composable
-fun SpecialEmbedSwitch(special: Special, modifier: Modifier = Modifier) {
+actual fun SpecialEmbedSwitch(special: Special, modifier: Modifier) {
     when {
         (special.type == "YouTube") && LoadedSettings.specialEmbedSettings.embedYouTube -> YoutubeEmbedSwitch(
             special,

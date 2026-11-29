@@ -1,8 +1,12 @@
 package chat.stoat.di
 
+import chat.stoat.composables.chat.AppAttachmentViewer
+import chat.stoat.composables.chat.AttachmentViewer
 import chat.stoat.composables.markdown.prose.ChatMarkdownActions
 import chat.stoat.internals.AppChatMarkdownActions
 import chat.stoat.persistence.KVStorage
+import chat.stoat.sheets.AppPlatformSheets
+import chat.stoat.sheets.PlatformSheets
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -10,4 +14,6 @@ import org.koin.dsl.module
 val appModule = module {
     single { KVStorage(androidContext()) }
     single<ChatMarkdownActions> { AppChatMarkdownActions(androidContext()) }
+    single<PlatformSheets> { AppPlatformSheets() }
+    single<AttachmentViewer> { AppAttachmentViewer() }
 }

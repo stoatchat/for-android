@@ -1,6 +1,5 @@
 package chat.stoat.sheets
 
-import android.app.Application
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -76,9 +75,7 @@ sealed class MemberListSheetItem {
     ) : MemberListSheetItem()
 }
 
-class MemberListSheetViewModel(
-    private val context: Application
-) : ViewModel() {
+class MemberListSheetViewModel : ViewModel() {
     val fullItemList = mutableStateListOf<MemberListSheetItem>()
 
     fun fetchServerMemberList(serverId: String, channelId: String) {

@@ -1,6 +1,5 @@
 package chat.stoat.sheets
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,9 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -38,6 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role as SemanticsRole
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +53,7 @@ import chat.stoat.api.internals.Roles
 import chat.stoat.api.internals.ULID
 import chat.stoat.api.internals.has
 import chat.stoat.api.routes.server.patchMember
+import chat.stoat.api.routes.user.fetchUser
 import chat.stoat.api.routes.user.fetchUserProfile
 import chat.stoat.api.settings.Experiments
 import chat.stoat.api.settings.FeatureFlags
@@ -57,6 +63,7 @@ import chat.stoat.composables.chat.UserBadgeRow
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.markdown.prose.ChatMarkdown
 import chat.stoat.composables.screens.settings.RawUserOverview
+import chat.stoat.composables.screens.settings.RawUserOverview2
 import chat.stoat.composables.screens.settings.UserButtons
 import chat.stoat.composables.sheets.SheetTile
 import chat.stoat.core.designsystem.components.NonIdealState
@@ -64,6 +71,7 @@ import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.schemas.Profile
 import chat.stoat.internals.extensions.rememberServerPermissions
+import chat.stoat.internals.resolveTimestamp
 import chat.stoat.internals.server.canManageServerRole
 import chat.stoat.platform.LocalToaster
 import chat.stoat.platform.show
@@ -83,11 +91,11 @@ import chat.stoat.shared.resources.user_info_sheet_user_not_found
 import chat.stoat.shared.resources.user_info_sheet_user_not_found_description
 import chat.stoat.ui.colour.BrushCompat
 import chat.stoat.ui.colour.solidColor
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.semantics.Role as SemanticsRole
+import org.koin.compose.koinInject
 
 private fun canAssignRolesToMember(serverId: String, targetUserId: String): Boolean {
     val server = StoatAPI.serverCache[serverId] ?: return false
@@ -103,9 +111,9 @@ private fun canAssignRolesToMember(serverId: String, targetUserId: String): Bool
     return targetRank > selfRank
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun UserInfoSheet(
+fun UserInfoSheet2(
     userId: String,
     serverId: String? = null,
     dismissSheet: suspend () -> Unit
@@ -124,6 +132,20 @@ fun UserInfoSheet(
     var updatingRoleId by remember(serverId, userId) { mutableStateOf<String?>(null) }
     val rateLimitMessage = stringResource(Res.string.rate_limit_toast)
     val roleUpdateError = stringResource(Res.string.user_info_sheet_role_update_failed)
+    var userFetchFinished by remember(userId) { mutableStateOf(user != null) }
+
+    LaunchedEffect(userId) {
+        if (StoatAPI.userCache[userId] == null) {
+            try {
+                fetchUser(userId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                error.printStackTrace()
+            }
+        }
+        userFetchFinished = true
+    }
 
     fun updateRole(roleId: String, assigned: Boolean) {
         val currentServerId = serverId ?: return
@@ -154,43 +176,54 @@ fun UserInfoSheet(
         }
     }
 
-    var profile by remember { mutableStateOf<Profile?>(null) }
-    var profileNotFound by remember { mutableStateOf(false) }
-
-    LaunchedEffect(user) {
-        try {
-            user?.id?.let { fetchUserProfile(it) }?.let { profile = it }
-        } catch (e: Exception) {
-            if (e.message == "NotFound") {
-                profileNotFound = true
+    if (user == null) {
+        if (userFetchFinished) {
+            NonIdealState(
+                icon = {
+                    Icon(
+                        painter = StoatIcons.Error.painter(),
+                        contentDescription = null,
+                        modifier = Modifier.size(it)
+                    )
+                },
+                title = {
+                    Text(
+                        text = stringResource(Res.string.user_info_sheet_user_not_found)
+                    )
+                },
+                description = {
+                    Text(
+                        text = stringResource(Res.string.user_info_sheet_user_not_found_description)
+                    )
+                }
+            )
+            Spacer(Modifier.height(20.dp))
+        } else {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+            ) {
+                LoadingIndicator()
             }
-            e.printStackTrace()
         }
+        return
     }
 
-    if (user == null) {
-        // TODO fetch user in this scenario
-        NonIdealState(
-            icon = {
-                Icon(
-                    painter = StoatIcons.Error.painter(),
-                    contentDescription = null,
-                    modifier = Modifier.size(it)
-                )
-            },
-            title = {
-                Text(
-                    text = stringResource(Res.string.user_info_sheet_user_not_found)
-                )
-            },
-            description = {
-                Text(
-                    text = stringResource(Res.string.user_info_sheet_user_not_found_description)
-                )
-            }
-        )
-        Spacer(Modifier.height(20.dp))
-        return
+    var profile by remember(userId) { mutableStateOf<Profile?>(null) }
+    var profileLoading by remember(userId) { mutableStateOf(true) }
+
+    LaunchedEffect(userId) {
+        try {
+            profile = fetchUserProfile(userId)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            error.printStackTrace()
+        } finally {
+            profileLoading = false
+        }
     }
 
     var showUserCard by remember { mutableStateOf(false) }
@@ -203,7 +236,7 @@ fun UserInfoSheet(
             sheetState = sheetState,
             onDismissRequest = { showUserCard = false }
         ) {
-            UserCardSheet(user)
+            koinInject<PlatformSheets>().UserCardSheet(user)
         }
     }
 
@@ -229,9 +262,19 @@ fun UserInfoSheet(
         verticalItemSpacing = 16.dp,
         modifier = Modifier.padding(16.dp)
     ) {
+        item(key = "nonsense", span = StaggeredGridItemSpan.FullLine) {
+            Text(
+                "This is UserInfoSheet2",
+                color = Color.Red,
+                fontWeight = FontWeight.Bold,
+                fontSize = MaterialTheme.typography.titleMedium.fontSize,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         item(key = "overview", span = StaggeredGridItemSpan.FullLine) {
             Box {
-                RawUserOverview(user, profile, internalPadding = false)
+                RawUserOverview2(user, profile)
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -348,18 +391,10 @@ fun UserInfoSheet(
             }
         }
         val accountAt = user.id?.let {
-            DateUtils.getRelativeTimeSpanString(
-                ULID.asTimestamp(user.id!!),
-                System.currentTimeMillis(),
-                DateUtils.MINUTE_IN_MILLIS
-            ).toString()
+            resolveTimestamp(ULID.asTimestamp(user.id!!) / 1000, "R")
         }
         val joinedAt = member?.joinedAt?.let {
-            DateUtils.getRelativeTimeSpanString(
-                Instant.parse(member.joinedAt!!).toEpochMilliseconds(),
-                System.currentTimeMillis(),
-                DateUtils.MINUTE_IN_MILLIS
-            ).toString()
+            resolveTimestamp(Instant.parse(member.joinedAt!!).epochSeconds, "R")
         }
 
         item(key = "joined") {

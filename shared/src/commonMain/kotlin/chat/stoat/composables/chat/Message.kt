@@ -1,11 +1,5 @@
 package chat.stoat.composables.chat
 
-import android.annotation.SuppressLint
-import android.content.Intent
-import android.icu.text.DateFormat
-import android.text.format.DateUtils
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -44,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -54,9 +47,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import chat.stoat.activities.media.ImageViewActivity
-import chat.stoat.activities.media.VideoViewActivity
 import chat.stoat.api.StoatAPI
+import chat.stoat.api.StoatAPIHost
 import chat.stoat.api.StoatJson
 import chat.stoat.api.internals.MessageFlag
 import chat.stoat.api.internals.Roles
@@ -71,26 +63,19 @@ import chat.stoat.api.settings.LoadedSettings
 import chat.stoat.api.settings.MessageReplyStyle
 import chat.stoat.callbacks.Action
 import chat.stoat.callbacks.ActionChannel
-import chat.stoat.navigation.Route
-import chat.stoat.screens.attachments.isMarkdownAttachment
-import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.generic.UserAvatarWidthPlaceholder
 import chat.stoat.composables.gifbox.GifboxEmbed
 import chat.stoat.composables.gifbox.GifboxEmbeds
 import chat.stoat.composables.markdown.prose.ChatMarkdown
+import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.AutumnResource
+import chat.stoat.core.model.schemas.Message as MessageSchema
 import chat.stoat.core.model.schemas.User
 import chat.stoat.core.model.schemas.UserBadges
-import chat.stoat.shared.resources.Res
-import chat.stoat.shared.resources.edited
-import chat.stoat.shared.resources.message_blocked
-import chat.stoat.shared.resources.message_context_sheet_actions_react
-import chat.stoat.shared.resources.unknown
-import org.jetbrains.compose.resources.stringResource
 import chat.stoat.core.model.schemas.has as hasUserBadge
 import chat.stoat.internals.text.Gigamoji
 import chat.stoat.internals.text.GigamojiState
@@ -99,13 +84,21 @@ import chat.stoat.internals.text.stripPUAChars
 import chat.stoat.internals.toNavigationAction
 import chat.stoat.internals.toStoatWebLinkOrNull
 import chat.stoat.media.parseVoiceMessageMetadata
+import chat.stoat.navigation.Route
 import chat.stoat.persistence.KVStorage
+import chat.stoat.screens.attachments.isMarkdownAttachment
+import chat.stoat.shared.resources.Res
+import chat.stoat.shared.resources.edited
+import chat.stoat.shared.resources.message_blocked
+import chat.stoat.shared.resources.message_context_sheet_actions_react
+import chat.stoat.shared.resources.unknown
 import chat.stoat.ui.colour.BrushCompat
 import chat.stoat.ui.colour.solidColor
 import chat.stoat.ui.theme.TeamMemberFlairs
 import com.mikepenz.markdown.model.State
 import kotlinx.coroutines.launch
-import chat.stoat.core.model.schemas.Message as MessageSchema
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Composable
 fun authorColour(message: MessageSchema): Brush {
@@ -201,33 +194,9 @@ fun authorAvatarUrl(message: MessageSchema): String? {
 fun attachmentUrl(attachment: AutumnResource): String =
     "$STOAT_FILES/attachments/${attachment.id}/${attachment.filename}"
 
-fun formatLongAsTime(time: Long): String {
-    val date = java.util.Date(time)
+/** A message's send time, relative within the last week and absolute before that. */
+expect fun formatLongAsTime(time: Long): String
 
-    val withinLastWeek = System.currentTimeMillis() - time < 604800000
-
-    return if (withinLastWeek) {
-        val relativeDate = DateUtils.getRelativeTimeSpanString(
-            time,
-            System.currentTimeMillis(),
-            DateUtils.DAY_IN_MILLIS,
-            DateUtils.FORMAT_ABBREV_ALL
-        )
-        val relativeTime = DateFormat.getTimeInstance(DateFormat.SHORT).format(date)
-
-        if (DateUtils.isToday(time)) {
-            return relativeTime
-        }
-        "$relativeDate $relativeTime"
-    } else {
-        val absoluteDate = DateFormat.getDateInstance(DateFormat.SHORT).format(date)
-        val absoluteTime = DateFormat.getTimeInstance(DateFormat.SHORT).format(date)
-
-        "$absoluteDate $absoluteTime"
-    }
-}
-
-@SuppressLint("UnusedBoxWithConstraintsScope")
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun Message(
@@ -246,7 +215,6 @@ fun Message(
     mdAst: State? = null
 ) {
     val author = StoatAPI.userCache[message.author] ?: return CircularProgressIndicator()
-    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val voiceMessageMetadata = remember(author.badges, message.content, message.attachments) {
         if (!author.badges.hasUserBadge(UserBadges.Developer)) {
@@ -275,7 +243,7 @@ fun Message(
     LaunchedEffect(Unit) {
         if (Experiments.enableServerIdentityOptions.isEnabled) {
             val userId = author.id ?: return@LaunchedEffect
-            kv = KVStorage(context)
+            kv = StoatAPIHost.storage.kvStorage
             kv?.let {
                 showUsernameDiscriminator =
                     it.getBoolean("exp/serverIdentityOptions/$userId/showUsernameDiscriminator") == true
@@ -285,12 +253,7 @@ fun Message(
         }
     }
 
-    val attachmentView = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult(),
-        onResult = {
-            // do nothing
-        }
-    )
+    val openAttachment = koinInject<AttachmentViewer>().rememberOpener()
 
     val authorIsBlocked = remember(author) { author.relationship == "Blocked" }
 
@@ -544,27 +507,9 @@ fun Message(
                                         voiceMessageMetadata?.durationMillis,
                                 ) {
                                     when (attachment.metadata?.type) {
-                                        "Image" -> {
-                                            attachmentView.launch(
-                                                Intent(
-                                                    context,
-                                                    ImageViewActivity::class.java
-                                                ).apply {
-                                                    putExtra("autumnResource", StoatJson.encodeToString(AutumnResource.serializer(), attachment))
-                                                }
-                                            )
-                                        }
+                                        "Image" -> openAttachment(attachment, false)
 
-                                        "Video" -> {
-                                            attachmentView.launch(
-                                                Intent(
-                                                    context,
-                                                    VideoViewActivity::class.java
-                                                ).apply {
-                                                    putExtra("autumnResource", StoatJson.encodeToString(AutumnResource.serializer(), attachment))
-                                                }
-                                            )
-                                        }
+                                        "Video" -> openAttachment(attachment, true)
 
                                         "Audio" -> {
                                             /* no-op */

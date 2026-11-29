@@ -1,6 +1,5 @@
 package chat.stoat.composables.emoji
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import chat.stoat.api.routes.microservices.gifbox.GifboxGif
@@ -86,7 +86,7 @@ private fun ComposerPickerTabs(
     showGifs: Boolean,
     onShowGifsChange: (Boolean) -> Unit,
 ) {
-    val view = LocalView.current
+    val haptics = LocalHapticFeedback.current
 
     // The pane already sits on the background colour; a tinted container would add a second surface
     SecondaryTabRow(
@@ -100,7 +100,7 @@ private fun ComposerPickerTabs(
                 icon = if (gifs) StoatIcons.Gif else StoatIcons.Emojis,
                 onClick = {
                     if (showGifs != gifs) {
-                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                         onShowGifsChange(gifs)
                     }
                 },

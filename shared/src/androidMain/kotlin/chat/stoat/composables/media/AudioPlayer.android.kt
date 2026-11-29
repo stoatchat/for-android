@@ -55,7 +55,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AudioPlayer(
+actual fun AudioPlayer(
     url: String,
     filename: String,
     contentType: String,

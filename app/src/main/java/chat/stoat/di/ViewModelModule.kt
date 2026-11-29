@@ -47,7 +47,7 @@ import org.koin.dsl.module
 val viewModelModule = module {
     viewModel { MainActivityViewModel(get(), androidContext()) }
     viewModel { ChatRouterViewModel(get(), androidContext()) }
-    viewModel { MemberListSheetViewModel(androidApplication()) }
+    viewModelOf(::MemberListSheetViewModel)
     viewModel { ShareTargetScreenViewModel(get()) }
     viewModel { ChannelScreenViewModel(get()) }
     viewModel { MfaScreenViewModel(get()) }
@@ -56,7 +56,7 @@ val viewModelModule = module {
     viewModel { NotificationsSettingsScreenViewModel(get(), androidContext()) }
     viewModel { LoginViewModel(get()) }
     viewModelOf(::ProfileSettingsScreenViewModel)
-    viewModel { AppearanceSettingsScreenViewModel(androidApplication()) }
+    viewModelOf(::AppearanceSettingsScreenViewModel)
     viewModelOf(::ChannelSettingsOverviewViewModel)
     viewModelOf(::ChannelSettingsPermissionsViewModel)
     viewModelOf(::ServerSettingsOverviewViewModel)

@@ -36,13 +36,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import chat.stoat.api.StoatAPI
+import chat.stoat.api.StoatAPIHost
 import chat.stoat.api.internals.isUlid
 import chat.stoat.api.routes.custom.fetchEmoji
 import chat.stoat.api.routes.user.fetchUser
@@ -53,7 +52,7 @@ import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.Emoji
 import chat.stoat.core.model.schemas.User
 import chat.stoat.internals.text.MessageProcessor
-import chat.stoat.persistence.KVStorage
+import chat.stoat.internals.text.codepoints
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.emote_info_from_server
 import chat.stoat.shared.resources.emote_info_from_server_unknown
@@ -75,13 +74,12 @@ fun ReactionInfoSheet(messageId: String, emoji: String, onDismiss: () -> Unit) {
             .filterNot { it.isEmpty() }
             .sortedBy {
                 if (it.isUlid()) {
-                    StoatAPI.emojiCache[it]?.name ?: it.codePointAt(0).toString()
+                    StoatAPI.emojiCache[it]?.name ?: it.codepoints().first().toString()
                 } else {
-                    it.codePointAt(0).toString()
+                    it.codepoints().first().toString()
                 }
             }
 
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val extendedEmojiInfo = remember(emoji) { mutableStateListOf<Emoji>() }
@@ -202,7 +200,7 @@ fun ReactionInfoSheet(messageId: String, emoji: String, onDismiss: () -> Unit) {
                                 showEnabledConfirmAlert = false
                                 LoadedSettings.experimentsEnabled = true
                                 scope.launch {
-                                    KVStorage(context).set("experimentsEnabled", true)
+                                    StoatAPIHost.storage.kvStorage.set("experimentsEnabled", true)
                                 }
                             }) {
                                 Text("I dare to try!")
@@ -250,9 +248,6 @@ fun ReactionInfoSheet(messageId: String, emoji: String, onDismiss: () -> Unit) {
                                         fontSize = 28.sp,
                                         fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center,
-                                        platformStyle = PlatformTextStyle(
-                                            includeFontPadding = false
-                                        )
                                     ),
                                     modifier = Modifier
                                         .clickable(
