@@ -14,6 +14,7 @@ import chat.stoat.screens.create.CreateGroupScreenViewModel
 import chat.stoat.screens.login.LoginViewModel
 import chat.stoat.screens.login.MfaScreenViewModel
 import chat.stoat.screens.register.RegisterDetailsScreenViewModel
+import chat.stoat.screens.settings.AccountRemovalViewModel
 import chat.stoat.screens.settings.AccountSettingsScreenViewModel
 import chat.stoat.screens.settings.AppearanceSettingsScreenViewModel
 import chat.stoat.screens.settings.ChatSettingsScreenViewModel
@@ -63,6 +64,7 @@ val sharedViewModelModule = module {
     viewModelOf(::ServerSettingsRolesViewModel)
     viewModelOf(::ServerSettingsRoleEditorViewModel)
     viewModelOf(::AccountSettingsScreenViewModel)
+    viewModelOf(::AccountRemovalViewModel)
     viewModelOf(::MfaSettingsScreenViewModel)
     viewModel { (id: String) -> ReadChangelogScreenViewModel(id) }
     viewModel { (attachmentId: String, isMarkdown: Boolean) -> TextAttachmentViewModel(attachmentId, isMarkdown) }

@@ -219,6 +219,7 @@ object StoatIcons {
     val Debug = StoatIcon(Res.drawable.ic_sign_language_24dp)
     val Delete = StoatIcon(Res.drawable.ic_delete_24dp)
     val DirectMessage = StoatIcon(Res.drawable.ic_account_circle_24dp)
+    val DisableAccount = StoatIcon(Res.drawable.ic_person_off_24dp)
     val Disclosure = StoatIcon(Res.drawable.ic_chevron_forward_24dp)
     val Disconnected = StoatIcon(Res.drawable.ic_warning_24dp)
     val Discover = StoatIcon(Res.drawable.ic_explore_24dp)

@@ -875,6 +875,17 @@
     <string name="settings_account_mfa_totp">Authenticator App</string>
     <string name="settings_account_mfa_totp_upsell">Protect your account with an 6-digit code from apps like Google Authenticator or Authy.</string>
     <string name="settings_account_mfa_totp_manage_alt">Manage Authenticator App</string>
+    <string name="settings_account_removal">Account removal</string>
+    <string name="settings_account_delete">Delete account</string>
+    <string name="settings_account_disable">Disable account</string>
+    <string name="settings_account_delete_description">Request permanent deletion of your account. We’ll email you a link to confirm deletion. Once scheduled, your account will be disabled and deleted after 7 days. Contact support within that period if you change your mind.</string>
+    <string name="settings_account_disable_description">Disable your account and sign out of all sessions. You will need to contact support to restore access to your account.</string>
+    <string name="settings_account_removal_owned_servers">You still own servers. Transfer ownership or delete these servers before deleting or disabling your account.</string>
+    <string name="settings_account_delete_success">Check your email and follow the confirmation link to schedule your account for deletion.</string>
+    <string name="settings_account_disable_success">Your account has been disabled. Contact support to restore access.</string>
+    <string name="settings_account_removal_busy">Please wait…</string>
+    <string name="settings_account_removal_error">Unable to remove your account. Please try again.</string>
+    <string name="settings_account_removal_sign_out">Sign out</string>
 
     <string name="settings_mfa">Two-Factor Authentication</string>
     <string name="settings_mfa_status">Two-factor authentication is</string>

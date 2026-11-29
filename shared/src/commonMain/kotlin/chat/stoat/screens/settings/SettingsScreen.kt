@@ -60,18 +60,20 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
+internal suspend fun clearCurrentSession(kvStorage: KVStorage) {
+    kvStorage.remove("sessionToken")
+    kvStorage.remove("selfId")
+    kvStorage.remove("selfName")
+    kvStorage.remove("selfAvatarUrl")
+    LoadedSettings.reset()
+    StoatAPI.logout()
+}
+
 class SettingsScreenViewModel(
     private val kvStorage: KVStorage
 ) : ViewModel() {
     fun logout() {
-        runBlocking {
-            kvStorage.remove("sessionToken")
-            kvStorage.remove("selfId")
-            kvStorage.remove("selfName")
-            kvStorage.remove("selfAvatarUrl")
-            LoadedSettings.reset()
-            StoatAPI.logout()
-        }
+        runBlocking { clearCurrentSession(kvStorage) }
     }
 }
 

@@ -510,7 +510,7 @@ fun AccountSettingsScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                                 .clip(MaterialTheme.shapes.medium)
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .clickable { viewModel.editingUsername = true }
                                 .padding(horizontal = 22.dp, vertical = 18.dp)
                         ) {
@@ -536,7 +536,7 @@ fun AccountSettingsScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                                 .clip(MaterialTheme.shapes.medium)
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .clickable { viewModel.editingEmail = true }
                                 .padding(horizontal = 22.dp, vertical = 18.dp)
                         ) {
@@ -562,7 +562,7 @@ fun AccountSettingsScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                                 .clip(MaterialTheme.shapes.medium)
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .clickable { viewModel.editingPassword = true }
                                 .padding(horizontal = 22.dp, vertical = 18.dp)
                         ) {
@@ -604,7 +604,7 @@ fun AccountSettingsScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                                 .clip(MaterialTheme.shapes.medium)
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .clickable {
                                     navigator.navigate(Route.Settings.AccountMfa)
                                 }
@@ -629,6 +629,7 @@ fun AccountSettingsScreen(
                             )
                         }
                     }
+                    AccountRemovalSection(navigator)
                 }
             }
         }
