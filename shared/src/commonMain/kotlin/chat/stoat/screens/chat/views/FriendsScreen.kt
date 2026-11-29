@@ -1,6 +1,5 @@
 package chat.stoat.screens.chat.views
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -59,17 +58,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -85,7 +79,9 @@ import chat.stoat.api.settings.LoadedSettings
 import chat.stoat.callbacks.Action
 import chat.stoat.callbacks.ActionChannel
 import chat.stoat.composables.chat.MemberListItem
+import chat.stoat.composables.generic.QrScanResult
 import chat.stoat.composables.generic.UserAvatar
+import chat.stoat.composables.generic.rememberQrScanner
 import chat.stoat.composables.vectorassets.HL_TAG
 import chat.stoat.composables.vectorassets.HL_USERNAME
 import chat.stoat.composables.vectorassets.Nametag
@@ -101,6 +97,7 @@ import chat.stoat.navigation.Navigator
 import chat.stoat.navigation.Route
 import chat.stoat.platform.LocalToaster
 import chat.stoat.platform.Toaster
+import chat.stoat.platform.rememberClipboardTextReader
 import chat.stoat.platform.show
 import chat.stoat.screens.chat.LocalIsConnected
 import chat.stoat.shared.resources.Res
@@ -129,9 +126,6 @@ import chat.stoat.shared.resources.menu
 import chat.stoat.shared.resources.ok
 import chat.stoat.shared.resources.status_online
 import chat.stoat.shared.resources.unknown
-import io.github.g00fy2.quickie.QRResult
-import io.github.g00fy2.quickie.ScanQRCode
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -146,8 +140,7 @@ private fun showInvalidClipboardToast(toaster: Toaster) {
 )
 @Composable
 fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> Unit) {
-    val clipboard = LocalClipboard.current
-    val context = LocalContext.current
+    val readClipboardText = rememberClipboardTextReader()
     val toaster = LocalToaster.current
     var overflowMenuShown by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -155,9 +148,11 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
     val fabVisible by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var addByTagSheetVisible by rememberSaveable { mutableStateOf(false) }
-    var qrResult by rememberSaveable { mutableStateOf<QRResult?>(null) }
+    var qrResult by rememberSaveable(stateSaver = QrScanResult.Saver) {
+        mutableStateOf<QrScanResult?>(null)
+    }
 
-    val scanQrCodeLauncher = rememberLauncherForActivityResult(ScanQRCode()) { result ->
+    val scanQrCode = rememberQrScanner { result ->
         qrResult = result
     }
 
@@ -201,28 +196,12 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    text = AnnotatedString.fromHtml(
+                    text = highlightedUsernameAndTag(
                         stringResource(
                             Res.string.friends_add_by_tag_sheet_description,
-                            "<font color=\"${
-                                Color(HL_USERNAME).toArgb().let {
-                                    "#%02x%02x%02x".format(
-                                        it shr 16 and 0xff,
-                                        it shr 8 and 0xff,
-                                        it and 0xff
-                                    )
-                                }
-                            }\">",
-                            "<font color=\"${
-                                Color(HL_TAG).toArgb().let {
-                                    "#%02x%02x%02x".format(
-                                        it shr 16 and 0xff,
-                                        it shr 8 and 0xff,
-                                        it and 0xff
-                                    )
-                                }
-                            }\">",
-                            "</font>",
+                            USERNAME_START,
+                            TAG_START,
+                            HIGHLIGHT_END,
                         )
                     ),
                     style = MaterialTheme.typography.bodyMedium,
@@ -297,10 +276,7 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                     TextButton(
                         onClick = {
                             scope.launch {
-                                val clipboardText =
-                                    clipboard.getClipEntry()?.clipData?.getItemAt(0)?.coerceToText(
-                                        context
-                                    ) ?: ""
+                                val clipboardText = readClipboardText() ?: ""
                                 try {
                                     if (clipboardText.isEmpty()) {
                                         showInvalidClipboardToast(toaster)
@@ -342,7 +318,7 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                                         friendUser("$username#$tag")
                                         addByTagSheetVisible = false
                                     } catch (e: Exception) {
-                                        error = e.localizedMessage ?: e.toString()
+                                        error = e.message ?: e.toString()
                                     }
                                 }
                             }
@@ -365,14 +341,14 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
 
         LaunchedEffect(qrResult) {
             when (qrResult) {
-                is QRResult.QRUserCanceled -> {
+                QrScanResult.Cancelled -> {
                     // Silently dismiss ourselves.
                     qrResult = null
                 }
 
-                is QRResult.QRSuccess -> {
+                is QrScanResult.Success -> {
                     contents =
-                        UserQR.fromUri((qrResult as QRResult.QRSuccess).content.rawValue ?: "")
+                        UserQR.fromUri((qrResult as QrScanResult.Success).rawValue ?: "")
                 }
 
                 else -> {
@@ -396,7 +372,7 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 when {
-                    qrResult is QRResult.QRMissingPermission -> {
+                    qrResult == QrScanResult.MissingPermission -> {
                         Text(
                             text = stringResource(Res.string.friends_scan_qr_result_sheet_missing_permission_title),
                             style = MaterialTheme.typography.titleMedium,
@@ -421,7 +397,7 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                         }
                     }
 
-                    qrResult is QRResult.QRSuccess && contents != null -> {
+                    qrResult is QrScanResult.Success && contents != null -> {
                         Text(
                             text = stringResource(Res.string.friends_scan_qr_result_sheet_success_title),
                             style = MaterialTheme.typography.titleMedium,
@@ -491,7 +467,7 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                                                 qrResult = null
                                                 contents = null
                                             } catch (e: Exception) {
-                                                toaster.show(e.localizedMessage ?: e.toString())
+                                                toaster.show(e.message ?: e.toString())
                                             }
                                         }
                                     }
@@ -525,7 +501,7 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                         }
                     }
 
-                    qrResult is QRResult.QRError || contents == null -> {
+                    qrResult == QrScanResult.Failed || contents == null -> {
                         Text(
                             text = stringResource(Res.string.friends_scan_qr_result_sheet_invalid_title),
                             style = MaterialTheme.typography.titleMedium,
@@ -609,11 +585,9 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                                     scope.launch {
                                         overflowMenuShown = false
                                     }
-                                    with(Dispatchers.IO) {
-                                        scope.launch {
-                                            FriendRequests.getIncoming()
-                                                .forEach { it.id?.let { id -> unfriendUser(id) } }
-                                        }
+                                    scope.launch {
+                                        FriendRequests.getIncoming()
+                                            .forEach { it.id?.let { id -> unfriendUser(id) } }
                                     }
                                 }
                             )
@@ -855,7 +829,7 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                     modifier = Modifier.semantics { isTraversalGroup = true },
                     onClick = {
                         fabMenuExpanded = false
-                        scanQrCodeLauncher.launch(null)
+                        scanQrCode()
                     },
                     icon = {
                         Icon(
@@ -880,6 +854,35 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                     text = { Text(stringResource(Res.string.friends_add_by_tag)) },
                 )
             }
+        }
+    }
+}
+
+private const val USERNAME_START = "\u0001"
+private const val TAG_START = "\u0002"
+private const val HIGHLIGHT_END = "\u0003"
+
+private fun highlightedUsernameAndTag(text: String) = buildAnnotatedString {
+    // Basic patch against unbalanced highlight markers
+    var openHighlights = 0
+    text.forEach { char ->
+        when (char.toString()) {
+            USERNAME_START -> {
+                pushStyle(SpanStyle(color = Color(HL_USERNAME)))
+                openHighlights++
+            }
+
+            TAG_START -> {
+                pushStyle(SpanStyle(color = Color(HL_TAG)))
+                openHighlights++
+            }
+
+            HIGHLIGHT_END -> if (openHighlights > 0) {
+                pop()
+                openHighlights--
+            }
+
+            else -> append(char)
         }
     }
 }

@@ -1,0 +1,54 @@
+package chat.stoat.platform
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
+import chat.stoat.activities.InviteActivity
+import co.touchlab.kermit.Logger
+import com.google.firebase.messaging.FirebaseMessaging
+import io.sentry.Sentry
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+
+class SentryErrorReporter : ErrorReporter {
+    override fun capture(error: Throwable) {
+        Sentry.captureException(error)
+    }
+}
+
+class AppInviteLinks : InviteLinks {
+    @Composable
+    override fun rememberOpener(): (String) -> Unit {
+        val context = LocalContext.current
+        return remember(context) {
+            { inviteUrl ->
+                context.startActivity(
+                    Intent(context, InviteActivity::class.java)
+                        .setAction(Intent.ACTION_VIEW)
+                        .setData(inviteUrl.toUri())
+                )
+            }
+        }
+    }
+}
+
+class FirebasePushNotifications(private val context: Context) : PushNotifications {
+    override fun areNotificationsEnabled(): Boolean =
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    override suspend fun fetchToken(): String? = suspendCancellableCoroutine { continuation ->
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                continuation.resume(task.result)
+            } else {
+                Logger.withTag("FCM").w("Fetching FCM registration token failed", task.exception)
+                task.exception?.let { Sentry.captureException(it) }
+                continuation.resume(null)
+            }
+        }
+    }
+}

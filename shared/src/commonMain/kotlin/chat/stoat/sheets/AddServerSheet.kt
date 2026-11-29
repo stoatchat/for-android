@@ -1,6 +1,5 @@
 package chat.stoat.sheets
 
-import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -43,13 +42,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
-import chat.stoat.activities.InviteActivity
 import chat.stoat.api.routes.server.createServer
 import chat.stoat.callbacks.Action
 import chat.stoat.callbacks.ActionChannel
@@ -62,6 +58,7 @@ import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.FragmentMono
 import chat.stoat.core.model.data.STOAT_WEB_APP
 import chat.stoat.material.EasingTokens
+import chat.stoat.platform.InviteLinks
 import chat.stoat.screens.chat.ChatRouterDestination
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.add_server_sheet_step_0_create
@@ -89,6 +86,7 @@ import chat.stoat.shared.resources.back
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 enum class AddServerSheetStep(val animationValue: Int) {
     Initial(0),
@@ -99,7 +97,7 @@ enum class AddServerSheetStep(val animationValue: Int) {
 @Composable
 fun AddServerSheet(onDismiss: () -> Unit) {
     var currentStep by remember { mutableStateOf(AddServerSheetStep.Initial) }
-    val context = LocalContext.current
+    val openInvite = koinInject<InviteLinks>().rememberOpener()
     val scope = rememberCoroutineScope()
 
     Column(
@@ -328,18 +326,13 @@ fun AddServerSheet(onDismiss: () -> Unit) {
 
                         Button(
                             onClick = {
-                                val intent = Intent(context, InviteActivity::class.java)
-                                intent.data = if (inviteState.text.startsWith("https://")) {
-                                    try {
-                                        inviteState.text.toString().toUri()
-                                    } catch (e: Exception) {
-                                        Logger.withTag("AddServerSheet").e("Invalid URL: ${inviteState.text}", e)
-                                        return@Button
+                                openInvite(
+                                    if (inviteState.text.startsWith("https://")) {
+                                        inviteState.text.toString()
+                                    } else {
+                                        "https://$STOAT_WEB_APP/invite/${inviteState.text}"
                                     }
-                                } else {
-                                    "https://$STOAT_WEB_APP/invite/${inviteState.text}".toUri()
-                                }
-                                context.startActivity(intent)
+                                )
 
                                 onDismiss()
                             },

@@ -1,12 +1,5 @@
 package chat.stoat.screens.chat
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.os.Build
-import android.view.accessibility.AccessibilityManager
-import android.view.inputmethod.InputMethodManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,10 +44,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
-import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.result.ResultEffect
@@ -86,6 +77,9 @@ import chat.stoat.navigation.BackHandler
 import chat.stoat.navigation.Navigator
 import chat.stoat.navigation.Route
 import chat.stoat.persistence.KVStorage
+import chat.stoat.platform.PushNotifications
+import chat.stoat.platform.isTouchExplorationEnabled
+import chat.stoat.platform.rememberNotificationPermissionRequest
 import chat.stoat.screens.chat.dialogs.safety.ReportMessageDialog
 import chat.stoat.screens.chat.dialogs.safety.ReportServerDialog
 import chat.stoat.screens.chat.dialogs.safety.ReportUserDialog
@@ -113,9 +107,6 @@ import chat.stoat.sheets.UserInfoSheet2
 import chat.stoat.sheets.WebHookUserSheet
 import chat.stoat.sheets.spark.SwipeToReplySparkSheet
 import co.touchlab.kermit.Logger
-import com.google.android.gms.tasks.OnCompleteListener
-import com.google.firebase.messaging.FirebaseMessaging
-import io.sentry.Sentry
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -124,10 +115,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-@SuppressLint("StaticFieldLeak")
 class ChatRouterViewModel(
     private val kvStorage: KVStorage,
-    val context: Context,
+    private val pushNotifications: PushNotifications,
 ) : ViewModel() {
     var currentDestination by mutableStateOf<ChatRouterDestination>(ChatRouterDestination.default)
     var showNotificationRationale by mutableStateOf(false)
@@ -169,8 +159,7 @@ class ChatRouterViewModel(
                 showSwipeToReplySpark = true
             }
 
-            val hasNotificationPermission =
-                NotificationManagerCompat.from(context).areNotificationsEnabled()
+            val hasNotificationPermission = pushNotifications.areNotificationsEnabled()
             val rejectedPush = kvStorage.getBoolean("pushNotificationsRejected") == true
             if (!hasNotificationPermission && !rejectedPush) {
                 showNotificationRationale = true
@@ -223,21 +212,11 @@ class ChatRouterViewModel(
 
     fun setRegisterForNotifications() {
         showNotificationRationale = false
-        FirebaseMessaging.getInstance().token.addOnCompleteListener(
-            OnCompleteListener { task ->
-                if (!task.isSuccessful) {
-                    Logger.withTag("FCM").w("Fetching FCM registration token failed", task.exception)
-                    task.exception?.let { Sentry.captureException(it) }
-                    return@OnCompleteListener
-                }
-
-                val token = task.result
-                viewModelScope.launch {
-                    kvStorage.set("fcmToken", token)
-                    subscribePush(auth = token)
-                }
-            }
-        )
+        viewModelScope.launch {
+            val token = pushNotifications.fetchToken() ?: return@launch
+            kvStorage.set("fcmToken", token)
+            subscribePush(auth = token)
+        }
     }
 
     fun markNotificationsRejected() {
@@ -327,8 +306,7 @@ fun ChatRouterScreen(
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val view = LocalView.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     var drawerWidth by remember { mutableFloatStateOf(0.0f) }
 
@@ -403,9 +381,7 @@ fun ChatRouterScreen(
             .distinctUntilChanged()
             .collect { state ->
                 if (state == DrawerValue.Open) {
-                    val keyboard =
-                        context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                    keyboard.hideSoftInputFromWindow(view.windowToken, 0)
+                    keyboardController?.hide()
                 }
             }
     }
@@ -553,16 +529,7 @@ fun ChatRouterScreen(
         }
     }
 
-    var isTouchExplorationEnabled by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        val accessibilityManager =
-            context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-
-        isTouchExplorationEnabled = accessibilityManager.isTouchExplorationEnabled
-        accessibilityManager.addTouchExplorationStateChangeListener { enabled ->
-            isTouchExplorationEnabled = enabled
-        }
-    }
+    val isTouchExplorationEnabled = isTouchExplorationEnabled()
 
     if (showPlatformModDMHint) {
         AlertDialog(
@@ -865,14 +832,13 @@ fun ChatRouterScreen(
         }
     }
 
-    val askNotificationsPermission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            if (isGranted) {
-                viewModel.setRegisterForNotifications()
-            } else {
-                viewModel.markNotificationsRejected()
-            }
+    val askNotificationsPermission = rememberNotificationPermissionRequest { isGranted ->
+        if (isGranted) {
+            viewModel.setRegisterForNotifications()
+        } else {
+            viewModel.markNotificationsRejected()
         }
+    }
     if (viewModel.showNotificationRationale) {
         NotificationRationaleDialog(
             onDismiss = {
@@ -880,11 +846,7 @@ fun ChatRouterScreen(
             },
             onSelected = { accepted ->
                 if (accepted) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        askNotificationsPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        viewModel.setRegisterForNotifications()
-                    }
+                    askNotificationsPermission()
                 } else {
                     viewModel.markNotificationsRejected()
                 }

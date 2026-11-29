@@ -1,6 +1,5 @@
 package chat.stoat.composables.vectorassets
 
-import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -1179,7 +1178,6 @@ val Nametag: ImageVector
 private var _Nametag: ImageVector? = null
 
 @Preview(name = "Light Mode", showBackground = true)
-@Preview(name = "Dark Mode", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun NametagPreview() {
     Image(

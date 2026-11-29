@@ -1,6 +1,5 @@
 package chat.stoat.screens.chat.views
 
-import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -54,10 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
-import chat.stoat.activities.InviteActivity
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.routes.user.fetchSelf
 import chat.stoat.composables.screens.settings.UserOverview
@@ -69,6 +65,8 @@ import chat.stoat.core.model.schemas.User
 import chat.stoat.internals.extensions.zero
 import chat.stoat.navigation.Navigator
 import chat.stoat.navigation.Route
+import chat.stoat.platform.ErrorReporter
+import chat.stoat.platform.InviteLinks
 import chat.stoat.screens.chat.LocalIsConnected
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.menu
@@ -88,10 +86,10 @@ import chat.stoat.shared.resources.overview_screen_settings_description
 import chat.stoat.shared.resources.overview_screen_share_profile
 import chat.stoat.shared.resources.overview_screen_share_profile_description
 import chat.stoat.shared.resources.overview_screen_title
-import chat.stoat.sheets.UserCardSheet
+import chat.stoat.sheets.PlatformSheets
 import co.touchlab.kermit.Logger
-import io.sentry.Sentry
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,7 +99,8 @@ fun OverviewScreen(
     onDrawerClicked: () -> Unit,
     includePadding: Boolean = true
 ) {
-    val context = LocalContext.current
+    val errorReporter = koinInject<ErrorReporter>()
+    val openInvite = koinInject<InviteLinks>().rememberOpener()
 
     var isLoading by remember { mutableStateOf(true) }
     var user by remember { mutableStateOf<User?>(null) }
@@ -118,7 +117,7 @@ fun OverviewScreen(
                 }
             } catch (e: Exception) {
                 Logger.withTag("OverviewScreen").e("Failed to fetch self", e)
-                Sentry.captureException(e)
+                errorReporter.capture(e)
                 isLoading = false
             }
         }
@@ -135,7 +134,7 @@ fun OverviewScreen(
             sheetState = state,
             onDismissRequest = { showUserCardSheet = false },
         ) {
-            UserCardSheet(user = user)
+            koinInject<PlatformSheets>().UserCardSheet(user)
         }
     }
 
@@ -376,15 +375,7 @@ fun OverviewScreen(
 
                         item(key = "join-lounge") {
                             OverviewScreenLink(
-                                onClick = {
-                                    val intent = Intent(
-                                        context,
-                                        InviteActivity::class.java
-                                    ).setAction(Intent.ACTION_VIEW)
-
-                                    intent.data = "https://stt.gg/Testers".toUri()
-                                    context.startActivity(intent)
-                                },
+                                onClick = { openInvite("https://stt.gg/Testers") },
                                 backgroundColour = MaterialTheme.colorScheme.primary,
                                 foregroundColour = MaterialTheme.colorScheme.onPrimary,
                                 title = {
