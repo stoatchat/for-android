@@ -25,7 +25,9 @@ import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.util.UserVoiceState
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.voice_camera_on
+import chat.stoat.shared.resources.voice_custom_volume
 import chat.stoat.shared.resources.voice_deafened
+import chat.stoat.shared.resources.voice_locally_muted
 import chat.stoat.shared.resources.voice_muted
 import chat.stoat.shared.resources.voice_screen_sharing
 import org.jetbrains.compose.resources.stringResource
@@ -35,7 +37,9 @@ fun VoiceParticipant(
     state: UserVoiceState,
     channelId: String,
     speaking: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    locallyMuted: Boolean = false,
+    volumePercent: Int? = null,
 ) {
     val speakingBorderColour by animateColorAsState(
         targetValue = if (speaking) MaterialTheme.colorScheme.primary else Color.Transparent,
@@ -50,6 +54,24 @@ fun VoiceParticipant(
     ListItem(
         modifier = modifier,
         colors = TransparentListItemColours,
+        supportingContent = when {
+            locallyMuted -> {
+                {
+                    Text(
+                        text = stringResource(Res.string.voice_locally_muted),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            volumePercent != null -> {
+                {
+                    Text(
+                        text = stringResource(Res.string.voice_custom_volume, volumePercent)
+                    )
+                }
+            }
+            else -> null
+        },
         leadingContent = {
             UserAvatar(
                 username = displayNameInChannel(state.id, channelId),
@@ -68,7 +90,13 @@ fun VoiceParticipant(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
             ) {
-                if (!state.isPublishing) {
+                if (locallyMuted) {
+                    Icon(
+                        painter = StoatIcons.MicrophoneMuted.painter(),
+                        contentDescription = stringResource(Res.string.voice_locally_muted),
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                } else if (!state.isPublishing) {
                     Icon(
                         painter = StoatIcons.MicrophoneMuted.painter(),
                         contentDescription = stringResource(Res.string.voice_muted),

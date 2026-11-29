@@ -16,8 +16,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
@@ -45,8 +48,12 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -61,7 +68,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import chat.stoat.api.StoatAPI
@@ -83,11 +92,21 @@ import chat.stoat.shared.resources.voice_audio_output
 import chat.stoat.shared.resources.voice_audio_output_earpiece
 import chat.stoat.shared.resources.voice_audio_output_speaker
 import chat.stoat.shared.resources.voice_audio_output_wired_headset
+import chat.stoat.shared.resources.voice_audio_settings_mute_stream
+import chat.stoat.shared.resources.voice_audio_settings_mute_stream_description
+import chat.stoat.shared.resources.voice_audio_settings_mute_user
+import chat.stoat.shared.resources.voice_audio_settings_mute_user_description
+import chat.stoat.shared.resources.voice_audio_settings_reset
+import chat.stoat.shared.resources.voice_audio_settings_stream_title
+import chat.stoat.shared.resources.voice_audio_settings_volume
+import chat.stoat.shared.resources.voice_audio_settings_volume_percent
+import chat.stoat.shared.resources.voice_muted
 import chat.stoat.shared.resources.voice_screen_sharing
 import chat.stoat.shared.resources.voice_status_connected
 import chat.stoat.shared.resources.voice_status_connecting
 import chat.stoat.shared.resources.voice_status_disconnected
 import chat.stoat.shared.resources.voice_status_reconnecting
+import chat.stoat.voice.VoiceAudioTarget
 import chat.stoat.voice.VoiceCallManager
 import co.touchlab.kermit.Logger
 import com.twilio.audioswitch.AudioDevice
@@ -102,20 +121,42 @@ import io.livekit.android.room.track.LocalVideoTrack
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.screencapture.ScreenCaptureParams
 import io.livekit.android.util.flow
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private data class ActiveAudioSettingsSheet(
+    val userId: String,
+    val target: VoiceAudioTarget,
+)
+
+@OptIn(
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalMaterial3Api::class,
+    ExperimentalFoundationApi::class,
+)
 @Composable
 fun VoiceSheet(onDisconnect: () -> Unit) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
     val room = VoiceCallManager.room
     val channelId = VoiceCallManager.activeChannelId
     if (room == null || channelId == null) return
+
+    var audioSettingsSheet by remember { mutableStateOf<ActiveAudioSettingsSheet?>(null) }
+
+    audioSettingsSheet?.let { sheet ->
+        VoiceAudioSettingsBottomSheet(
+            userId = sheet.userId,
+            channelId = channelId,
+            target = sheet.target,
+            onDismiss = { audioSettingsSheet = null }
+        )
+    }
 
     CompositionLocalProvider(RoomLocal provides room) {
         val roomState by room::state.flow.collectAsState()
@@ -160,10 +201,19 @@ fun VoiceSheet(onDisconnect: () -> Unit) {
                     val participant = participants[index]
                     val userId = participant.identity?.value
                     if (userId != null) {
+                        val isRemote = participant != room.localParticipant
                         val micEnabled by participant::isMicrophoneEnabled.flow.collectAsState()
                         val cameraEnabled by participant::isCameraEnabled.flow.collectAsState()
                         val screenShareEnabled by participant::isScreenShareEnabled.flow.collectAsState()
                         val cachedState = voiceStates?.participants?.find { it.id == userId }
+                        val audioSettings = if (isRemote) {
+                            VoiceCallManager.getAudioSettings(userId, VoiceAudioTarget.USER)
+                        } else {
+                            null
+                        }
+                        val volumePercent = audioSettings?.let {
+                            (it.volume * 100f).roundToInt().takeIf { pct -> pct != 100 }
+                        }
                         VoiceParticipant(
                             state = UserVoiceState(
                                 id = userId,
@@ -174,7 +224,23 @@ fun VoiceSheet(onDisconnect: () -> Unit) {
                                 joinedAt = cachedState?.joinedAt
                             ),
                             channelId = channelId,
-                            speaking = activeSpeakers.any { it.identity == participant.identity }
+                            speaking = activeSpeakers.any { it.identity == participant.identity },
+                            locallyMuted = audioSettings?.muted == true,
+                            volumePercent = volumePercent,
+                            modifier = if (isRemote) {
+                                Modifier.combinedClickable(
+                                    onClick = {},
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        audioSettingsSheet = ActiveAudioSettingsSheet(
+                                            userId = userId,
+                                            target = VoiceAudioTarget.USER
+                                        )
+                                    }
+                                )
+                            } else {
+                                Modifier
+                            }
                         )
                     }
                 }
@@ -184,6 +250,19 @@ fun VoiceSheet(onDisconnect: () -> Unit) {
                     if (publication != null) {
                         val isTrackMuted by publication::muted.flow.collectAsState()
                         if (!isTrackMuted) {
+                            val trackUserId = trackRef.participant.identity?.value
+                            val isRemoteTrack = trackRef.participant != room.localParticipant && trackUserId != null
+                            val isScreenShare = trackRef.source == Track.Source.SCREEN_SHARE
+                            val longTapTarget = if (isScreenShare) {
+                                VoiceAudioTarget.STREAM
+                            } else {
+                                VoiceAudioTarget.USER
+                            }
+                            val streamAudioSettings = if (isRemoteTrack && isScreenShare) {
+                                VoiceCallManager.getAudioSettings(trackUserId, VoiceAudioTarget.STREAM)
+                            } else {
+                                null
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -191,6 +270,22 @@ fun VoiceSheet(onDisconnect: () -> Unit) {
                                     .aspectRatio(16f / 9f)
                                     .clip(MaterialTheme.shapes.large)
                                     .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                    .then(
+                                        if (isRemoteTrack) {
+                                            Modifier.combinedClickable(
+                                                onClick = {},
+                                                onLongClick = {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    audioSettingsSheet = ActiveAudioSettingsSheet(
+                                                        userId = trackUserId,
+                                                        target = longTapTarget
+                                                    )
+                                                }
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
                             ) {
                                 VideoTrackView(
                                     trackReference = trackRef,
@@ -216,7 +311,7 @@ fun VoiceSheet(onDisconnect: () -> Unit) {
                                             vertical = 4.dp
                                         )
                                     ) {
-                                        if (trackRef.source == Track.Source.SCREEN_SHARE) {
+                                        if (isScreenShare) {
                                             Icon(
                                                 painter = StoatIcons.ScreenSharing.painter(),
                                                 contentDescription = stringResource(Res.string.voice_screen_sharing),
@@ -224,11 +319,27 @@ fun VoiceSheet(onDisconnect: () -> Unit) {
                                             )
                                         }
                                         Text(
-                                            text = trackRef.participant.identity?.value
+                                            text = trackUserId
                                                 ?.let { displayNameInChannel(it, channelId) }
                                                 ?: stringResource(Res.string.unknown),
                                             style = MaterialTheme.typography.labelMedium
                                         )
+                                        if (streamAudioSettings != null) {
+                                            val streamPercent = (streamAudioSettings.volume * 100f).roundToInt()
+                                            if (streamAudioSettings.muted) {
+                                                Text(
+                                                    text = "• ${stringResource(Res.string.voice_muted)}",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.error
+                                                )
+                                            } else if (streamPercent != 100) {
+                                                Text(
+                                                    text = "• ${stringResource(Res.string.voice_audio_settings_volume_percent, streamPercent)}",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -619,6 +730,154 @@ fun VoiceSheet(onDisconnect: () -> Unit) {
                         painter = StoatIcons.HangUp.painter(),
                         contentDescription = stringResource(Res.string.voice_action_disconnect)
                     )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VoiceAudioSettingsBottomSheet(
+    userId: String,
+    channelId: String,
+    target: VoiceAudioTarget,
+    onDismiss: () -> Unit,
+) {
+    val displayName = displayNameInChannel(userId, channelId)
+    val settings = VoiceCallManager.getAudioSettings(userId, target)
+    val volumePercent = (settings.volume * 100f).roundToInt()
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = when (target) {
+                    VoiceAudioTarget.USER -> displayName
+                    VoiceAudioTarget.STREAM -> stringResource(
+                        Res.string.voice_audio_settings_stream_title,
+                        displayName
+                    )
+                },
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 24.dp)
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        VoiceCallManager.setAudioMuted(userId, target, !settings.muted)
+                    }
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = when (target) {
+                            VoiceAudioTarget.USER -> stringResource(Res.string.voice_audio_settings_mute_user)
+                            VoiceAudioTarget.STREAM -> stringResource(Res.string.voice_audio_settings_mute_stream)
+                        },
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = when (target) {
+                            VoiceAudioTarget.USER -> stringResource(Res.string.voice_audio_settings_mute_user_description)
+                            VoiceAudioTarget.STREAM -> stringResource(Res.string.voice_audio_settings_mute_stream_description)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(
+                    checked = settings.muted,
+                    onCheckedChange = null
+                )
+            }
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(horizontal = 24.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(Res.string.voice_audio_settings_volume),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = if (settings.muted) {
+                            stringResource(Res.string.voice_muted)
+                        } else {
+                            stringResource(Res.string.voice_audio_settings_volume_percent, volumePercent)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (settings.muted) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+
+                Slider(
+                    value = settings.volume,
+                    onValueChange = { raw ->
+                        val snapped = (raw * 100f).roundToInt() / 100f
+                        VoiceCallManager.setAudioVolume(userId, target, snapped)
+                    },
+                    valueRange = VoiceCallManager.MIN_VOLUME..VoiceCallManager.MAX_VOLUME,
+                    enabled = !settings.muted,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(Res.string.voice_audio_settings_volume_percent, 0),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = stringResource(Res.string.voice_audio_settings_volume_percent, 100),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = stringResource(Res.string.voice_audio_settings_volume_percent, 200),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+            ) {
+                TextButton(
+                    onClick = { VoiceCallManager.resetAudioSettings(userId, target) },
+                    enabled = !settings.isDefault
+                ) {
+                    Icon(
+                        painter = StoatIcons.ResetToDefault.painter(),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.voice_audio_settings_reset))
                 }
             }
         }

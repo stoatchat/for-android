@@ -753,6 +753,17 @@
     <string name="voice_audio_output_earpiece">Earpiece</string>
     <string name="voice_audio_output_wired_headset">Wired headset</string>
 
+    <string name="voice_audio_settings_stream_title">%1$s’s stream</string>
+    <string name="voice_audio_settings_mute_user">Mute user</string>
+    <string name="voice_audio_settings_mute_user_description">Only mutes this user for you</string>
+    <string name="voice_audio_settings_mute_stream">Mute stream</string>
+    <string name="voice_audio_settings_mute_stream_description">Only mutes this stream for you</string>
+    <string name="voice_audio_settings_volume">Volume</string>
+    <string name="voice_audio_settings_volume_percent">%1$d%</string>
+    <string name="voice_audio_settings_reset">Reset to 100%</string>
+    <string name="voice_locally_muted">Muted locally</string>
+    <string name="voice_custom_volume">Volume: %1$d%</string>
+
     <string name="voice_status_connecting">Connecting…</string>
     <string name="voice_status_reconnecting">Reconnecting…</string>
     <string name="voice_status_connected">Connected</string>

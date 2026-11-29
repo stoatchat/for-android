@@ -2,10 +2,13 @@ package chat.stoat.voice
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import chat.stoat.StoatApplication
 import chat.stoat.api.StoatAPI
+import chat.stoat.api.StoatAPIHost
+import chat.stoat.api.StoatJson
 import chat.stoat.api.internals.ChannelUtils
 import chat.stoat.api.routes.misc.LiveKitNode
 import chat.stoat.api.routes.misc.Root
@@ -28,6 +31,7 @@ import io.livekit.android.LiveKit
 import io.livekit.android.RoomOptions
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.room.Room
+import io.livekit.android.room.participant.RemoteParticipant
 import io.livekit.android.room.track.LocalVideoTrackOptions
 import io.livekit.android.room.track.RemoteAudioTrack
 import io.livekit.android.room.track.ScreenSharePresets
@@ -44,15 +48,45 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import org.jetbrains.compose.resources.StringResource
+
+enum class VoiceAudioTarget {
+    USER,
+    STREAM,
+}
+
+@Serializable
+data class VoiceAudioSettings(
+    val volume: Float = VoiceCallManager.DEFAULT_VOLUME,
+    val muted: Boolean = false,
+) {
+    val isDefault: Boolean
+        get() = volume == VoiceCallManager.DEFAULT_VOLUME && !muted
+}
 
 /**
  * Owns the lifecycle of the current voice call.
  * The LiveKit [Room] lives here
  */
 object VoiceCallManager {
+    const val MIN_VOLUME = 0f
+    const val DEFAULT_VOLUME = 1f
+    const val MAX_VOLUME = 2f
+
+    private const val USER_AUDIO_SETTINGS_KEY = "voice_user_audio_settings"
+    private const val STREAM_AUDIO_SETTINGS_KEY = "voice_stream_audio_settings"
+    private val audioSettingsMapSerializer =
+        MapSerializer(String.serializer(), VoiceAudioSettings.serializer())
+
     private val context: Context get() = StoatApplication.instance
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    val userAudioSettings = mutableStateMapOf<String, VoiceAudioSettings>()
+    val streamAudioSettings = mutableStateMapOf<String, VoiceAudioSettings>()
+    private var audioSettingsLoaded = false
 
     var activeChannelId: String? by mutableStateOf(null)
         private set
@@ -88,6 +122,111 @@ object VoiceCallManager {
         scope.launch {
             OngoingCallService.hangupEvents.collect { leave() }
         }
+        ensureAudioSettingsLoaded()
+    }
+
+    private fun ensureAudioSettingsLoaded() {
+        if (audioSettingsLoaded) return
+        audioSettingsLoaded = true
+        scope.launch {
+            runCatching {
+                StoatAPIHost.storage.kvStorage.get(USER_AUDIO_SETTINGS_KEY)?.let { raw ->
+                    val decoded = StoatJson.decodeFromString(audioSettingsMapSerializer, raw)
+                    decoded.forEach { (userId, settings) ->
+                        if (userId !in userAudioSettings) {
+                            userAudioSettings[userId] = settings.copy(
+                                volume = settings.volume.coerceIn(MIN_VOLUME, MAX_VOLUME)
+                            )
+                        }
+                    }
+                }
+                StoatAPIHost.storage.kvStorage.get(STREAM_AUDIO_SETTINGS_KEY)?.let { raw ->
+                    val decoded = StoatJson.decodeFromString(audioSettingsMapSerializer, raw)
+                    decoded.forEach { (userId, settings) ->
+                        if (userId !in streamAudioSettings) {
+                            streamAudioSettings[userId] = settings.copy(
+                                volume = settings.volume.coerceIn(MIN_VOLUME, MAX_VOLUME)
+                            )
+                        }
+                    }
+                }
+            }.onFailure { e ->
+                Logger.withTag("VoiceCallManager").w {
+                    "Could not load saved voice audio settings: ${e.message}"
+                }
+            }
+            room?.let(::applyAudioVolumes)
+        }
+    }
+
+    private fun persistAudioSettings(target: VoiceAudioTarget) {
+        val key = when (target) {
+            VoiceAudioTarget.USER -> USER_AUDIO_SETTINGS_KEY
+            VoiceAudioTarget.STREAM -> STREAM_AUDIO_SETTINGS_KEY
+        }
+        val snapshot = when (target) {
+            VoiceAudioTarget.USER -> userAudioSettings.toMap()
+            VoiceAudioTarget.STREAM -> streamAudioSettings.toMap()
+        }.filterValues { !it.isDefault }
+
+        scope.launch {
+            runCatching {
+                if (snapshot.isEmpty()) {
+                    StoatAPIHost.storage.kvStorage.remove(key)
+                } else {
+                    StoatAPIHost.storage.kvStorage.set(
+                        key,
+                        StoatJson.encodeToString(audioSettingsMapSerializer, snapshot)
+                    )
+                }
+            }.onFailure { e ->
+                Logger.withTag("VoiceCallManager").w {
+                    "Could not persist voice audio settings: ${e.message}"
+                }
+            }
+        }
+    }
+
+    fun getAudioSettings(userId: String, target: VoiceAudioTarget): VoiceAudioSettings {
+        val map = when (target) {
+            VoiceAudioTarget.USER -> userAudioSettings
+            VoiceAudioTarget.STREAM -> streamAudioSettings
+        }
+        return map[userId] ?: VoiceAudioSettings()
+    }
+
+    fun setAudioVolume(userId: String, target: VoiceAudioTarget, volume: Float) {
+        val clamped = volume.coerceIn(MIN_VOLUME, MAX_VOLUME)
+        updateAudioSettings(userId, target) { it.copy(volume = clamped) }
+    }
+
+    fun setAudioMuted(userId: String, target: VoiceAudioTarget, muted: Boolean) {
+        updateAudioSettings(userId, target) { it.copy(muted = muted) }
+    }
+
+    fun resetAudioSettings(userId: String, target: VoiceAudioTarget) {
+        updateAudioSettings(userId, target) { VoiceAudioSettings() }
+    }
+
+    private fun updateAudioSettings(
+        userId: String,
+        target: VoiceAudioTarget,
+        transform: (VoiceAudioSettings) -> VoiceAudioSettings,
+    ) {
+        val map = when (target) {
+            VoiceAudioTarget.USER -> userAudioSettings
+            VoiceAudioTarget.STREAM -> streamAudioSettings
+        }
+        val updated = transform(map[userId] ?: VoiceAudioSettings())
+        if (updated.isDefault) {
+            map.remove(userId)
+        } else {
+            map[userId] = updated
+        }
+        room?.remoteParticipants?.values
+            ?.filter { it.identity?.value == userId }
+            ?.forEach(::applyParticipantAudioVolumes)
+        persistAudioSettings(target)
     }
 
     fun join(channelId: String) {
@@ -173,14 +312,14 @@ object VoiceCallManager {
             soundPlayer?.play(VoiceSound.DEAFEN)
             micWasOnBeforeDeafen = room.localParticipant.isMicrophoneEnabled
             isDeafened = true
-            applyDeafenState(room)
+            applyAudioVolumes(room)
             scope.launch {
                 room.localParticipant.setMicrophoneEnabled(false)
             }
         } else {
             soundPlayer?.play(VoiceSound.UNDEAFEN)
             isDeafened = false
-            applyDeafenState(room)
+            applyAudioVolumes(room)
             if (micWasOnBeforeDeafen) {
                 scope.launch {
                     room.localParticipant.setMicrophoneEnabled(true)
@@ -189,11 +328,31 @@ object VoiceCallManager {
         }
     }
 
-    private fun applyDeafenState(room: Room) {
-        room.remoteParticipants.values.forEach { participant ->
-            participant.audioTrackPublications.forEach { (_, track) ->
-                (track as? RemoteAudioTrack)?.setVolume(if (isDeafened) 0.0 else 1.0)
+    private fun applyAudioVolumes(room: Room) {
+        room.remoteParticipants.values.forEach(::applyParticipantAudioVolumes)
+    }
+
+    private fun applyParticipantAudioVolumes(participant: RemoteParticipant) {
+        val userId = participant.identity?.value
+        participant.audioTrackPublications.forEach { (publication, track) ->
+            val remoteTrack = track as? RemoteAudioTrack ?: return@forEach
+            val effectiveVolume = if (isDeafened) {
+                0.0
+            } else if (userId == null) {
+                DEFAULT_VOLUME.toDouble()
+            } else {
+                val target = when (publication.source) {
+                    Track.Source.SCREEN_SHARE_AUDIO -> VoiceAudioTarget.STREAM
+                    else -> VoiceAudioTarget.USER
+                }
+                val settings = getAudioSettings(userId, target)
+                if (settings.muted) {
+                    0.0
+                } else {
+                    settings.volume.toDouble().coerceIn(MIN_VOLUME.toDouble(), MAX_VOLUME.toDouble())
+                }
             }
+            remoteTrack.setVolume(effectiveVolume)
         }
     }
 
@@ -224,7 +383,7 @@ object VoiceCallManager {
     private suspend fun watchRoomEvents(room: Room) {
         room.events.events.collect { event ->
             when (event) {
-                is RoomEvent.TrackSubscribed -> applyDeafenState(room)
+                is RoomEvent.TrackSubscribed -> applyAudioVolumes(room)
 
                 is RoomEvent.ParticipantConnected -> soundPlayer?.play(VoiceSound.USER_JOIN)
                 is RoomEvent.ParticipantDisconnected -> soundPlayer?.play(VoiceSound.USER_LEAVE)
