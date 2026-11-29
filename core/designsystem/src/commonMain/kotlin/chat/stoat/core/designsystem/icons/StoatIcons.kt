@@ -38,6 +38,7 @@ import chat.stoat.core.designsystem.resources.ic_content_copy_24dp
 import chat.stoat.core.designsystem.resources.ic_contract_edit_24dp
 import chat.stoat.core.designsystem.resources.ic_create_new_folder_24dp
 import chat.stoat.core.designsystem.resources.ic_delete_24dp
+import chat.stoat.core.designsystem.resources.ic_description_24dp
 import chat.stoat.core.designsystem.resources.ic_devices_24dp
 import chat.stoat.core.designsystem.resources.ic_do_not_disturb_on_24dp
 import chat.stoat.core.designsystem.resources.ic_door_open_24dp
@@ -203,6 +204,7 @@ object StoatIcons {
     val ClearSearch = StoatIcon(Res.drawable.ic_close_24dp)
     val Click = StoatIcon(Res.drawable.ic_web_traffic_24dp)
     val CloseSkinToneMenu = StoatIcon(Res.drawable.ic_keyboard_arrow_right_24dp)
+    val CodeAttachment = StoatIcon(Res.drawable.ic_code_24dp)
     val Collapse = StoatIcon(Res.drawable.ic_keyboard_arrow_up_24dp)
     val Confirm = StoatIcon(Res.drawable.ic_check_24dp)
     val ConfirmEdit = StoatIcon(Res.drawable.ic_edit_24dp)
@@ -345,6 +347,7 @@ object StoatIcons {
     val TabOverviewSelected = StoatIcon(Res.drawable.ic_star_shine_24dp__fill)
     val TakePhoto = StoatIcon(Res.drawable.ic_camera_24dp)
     val TeamMemberBadge = StoatIcon(Res.drawable.ic_hardware_24dp)
+    val TextAttachment = StoatIcon(Res.drawable.ic_description_24dp)
     val TextChannel = StoatIcon(Res.drawable.ic_grid_3x3_24dp)
     val Timeout = StoatIcon(Res.drawable.ic_timer_24dp)
     val Unpinned = StoatIcon(Res.drawable.ic_keep_off_24dp)

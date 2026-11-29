@@ -2,7 +2,7 @@ package chat.stoat.di
 
 import chat.stoat.AppEntrypointViewModel
 import chat.stoat.screens.about.AboutViewModel
-import chat.stoat.screens.attachments.MarkdownAttachmentViewModel
+import chat.stoat.screens.attachments.TextAttachmentViewModel
 import chat.stoat.screens.changelogs.ReadChangelogScreenViewModel
 import chat.stoat.screens.chat.AddGroupMembersViewModel
 import chat.stoat.screens.chat.ChannelPinsScreenViewModel
@@ -65,7 +65,7 @@ val sharedViewModelModule = module {
     viewModelOf(::AccountSettingsScreenViewModel)
     viewModelOf(::MfaSettingsScreenViewModel)
     viewModel { (id: String) -> ReadChangelogScreenViewModel(id) }
-    viewModel { (attachmentId: String) -> MarkdownAttachmentViewModel(attachmentId) }
+    viewModel { (attachmentId: String, isMarkdown: Boolean) -> TextAttachmentViewModel(attachmentId, isMarkdown) }
     viewModelOf(::AboutViewModel)
     viewModelOf(::CatchUpScreenViewModel)
     viewModelOf(::ChannelPinsScreenViewModel)

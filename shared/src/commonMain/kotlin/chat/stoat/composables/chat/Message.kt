@@ -86,7 +86,7 @@ import chat.stoat.internals.toStoatWebLinkOrNull
 import chat.stoat.media.parseVoiceMessageMetadata
 import chat.stoat.navigation.Route
 import chat.stoat.persistence.KVStorage
-import chat.stoat.screens.attachments.isMarkdownAttachment
+import chat.stoat.screens.attachments.isTextAttachment
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.edited
 import chat.stoat.shared.resources.message_blocked
@@ -517,13 +517,14 @@ fun Message(
 
                                         else -> {
                                             val attachmentId = attachment.id
-                                            if (attachmentId != null && isMarkdownAttachment(attachment.filename, attachment.contentType)) {
+                                            if (attachmentId != null && isTextAttachment(attachment.filename, attachment.contentType, attachment.metadata?.type)) {
                                                 scope.launch {
                                                     ActionChannel.send(
                                                         Action.TopNavigate(
-                                                            Route.MarkdownAttachment(
+                                                            Route.TextAttachment(
                                                                 attachmentId = attachmentId,
                                                                 filename = attachment.filename ?: attachmentId,
+                                                                contentType = attachment.contentType,
                                                                 sizeBytes = attachment.size,
                                                             )
                                                         )

@@ -35,11 +35,13 @@ import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.AutumnResource
-import chat.stoat.screens.attachments.isMarkdownAttachment
+import chat.stoat.screens.attachments.attachmentIcon
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.attachment_spoiler
 import chat.stoat.shared.resources.media_viewer_play
 import org.jetbrains.compose.resources.stringResource
+
+private fun AutumnResource.fileIcon() = attachmentIcon(filename, contentType, metadata?.type)
 
 @Composable
 fun FileAttachment(attachment: AutumnResource) {
@@ -53,11 +55,7 @@ fun FileAttachment(attachment: AutumnResource) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = if (isMarkdownAttachment(attachment.filename, attachment.contentType)) {
-                    StoatIcons.MarkdownAttachment.painter()
-                } else {
-                    StoatIcons.FileAttachment.painter()
-                },
+                painter = attachment.fileIcon().painter(),
                 contentDescription = null
             )
 

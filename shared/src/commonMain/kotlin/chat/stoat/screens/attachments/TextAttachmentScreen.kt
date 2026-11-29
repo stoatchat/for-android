@@ -38,6 +38,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +48,11 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -60,20 +67,27 @@ import chat.stoat.core.designsystem.components.NonIdealState
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.FragmentMono
+import chat.stoat.core.designsystem.theme.LocalThemeIsDark
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.navigation.Navigator
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.back
-import chat.stoat.shared.resources.markdown_preview_download
-import chat.stoat.shared.resources.markdown_preview_load_error
+import chat.stoat.shared.resources.text_preview_download
+import chat.stoat.shared.resources.text_preview_load_error
 import chat.stoat.shared.resources.markdown_preview_mode_rendered
 import chat.stoat.shared.resources.markdown_preview_mode_source
-import chat.stoat.shared.resources.markdown_preview_retry
-import chat.stoat.shared.resources.markdown_preview_subtitle
-import chat.stoat.shared.resources.markdown_preview_too_large
-import chat.stoat.shared.resources.markdown_preview_too_large_description
+import chat.stoat.shared.resources.text_preview_retry
+import chat.stoat.shared.resources.text_preview_subtitle
+import chat.stoat.shared.resources.text_preview_too_large
+import chat.stoat.shared.resources.text_preview_too_large_description
+import chat.stoat.shared.resources.text_preview_plain_text
 import chat.stoat.shared.resources.markdown_preview_unrenderable
 import com.mikepenz.markdown.model.State
+import dev.snipme.highlights.Highlights
+import dev.snipme.highlights.model.BoldHighlight
+import dev.snipme.highlights.model.ColorHighlight
+import dev.snipme.highlights.model.SyntaxLanguage
+import dev.snipme.highlights.model.SyntaxThemes
 import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -91,36 +105,35 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToLong
 
-private val MarkdownExtensions = setOf("md", "markdown", "mdown", "mkd", "mkdn")
+/** A visual line of [TextAttachmentUiState.Loaded.source]; [number] is null for continuations of a long line. */
+data class SourceLine(val number: Int?, val start: Int, val end: Int)
 
-/** Whether an attachment should open in [MarkdownAttachmentScreen] rather than download. */
-fun isMarkdownAttachment(filename: String?, contentType: String?): Boolean {
-    if (contentType?.substringBefore(';')?.trim().equals("text/markdown", ignoreCase = true)) return true
-    val extension = filename?.substringAfterLast('.', missingDelimiterValue = "")?.lowercase()
-    return extension in MarkdownExtensions
-}
+sealed interface TextAttachmentUiState {
+    data object Loading : TextAttachmentUiState
+    data object TooLarge : TextAttachmentUiState
+    data object Failed : TextAttachmentUiState
 
-data class SourceLine(val number: Int?, val text: String)
-
-sealed interface MarkdownAttachmentUiState {
-    data object Loading : MarkdownAttachmentUiState
-    data object TooLarge : MarkdownAttachmentUiState
-    data object Failed : MarkdownAttachmentUiState
-
-    /** [document] is null when the file can't be rendered safely and only [sourceLines] are shown. */
+    /**
+     * [document] is the rendered markdown, null for other text files or when a markdown file can't
+     * be rendered safely.
+     */
     data class Loaded(
         val document: State.Success?,
+        val source: String,
         val sourceLines: List<SourceLine>,
         val lineNumberWidth: Int,
-    ) : MarkdownAttachmentUiState
+    ) : TextAttachmentUiState
 }
 
 /** Long lines are split so one huge line can't stall text layout. */
 private const val SOURCE_CHUNK_LENGTH = 2_000
 
+/** Highlighting can't be cancelled once started, so it's skipped for bigger files. */
+private const val MAX_HIGHLIGHTED_CHARS = 128 * 1024
+
 private val BidiControls = setOf(
-    '؜', '‎', '‏', '‪', '‫', '‬', '‭', '‮',
-    '⁦', '⁧', '⁨', '⁩',
+    '\u061C', '\u200E', '\u200F', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E',
+    '\u2066', '\u2067', '\u2068', '\u2069',
 )
 
 /** The source view should show what the file really contains, so bidi controls can't reorder it. */
@@ -134,45 +147,87 @@ private fun String.revealBidiControls(): String {
 }
 
 private fun splitSource(source: String): List<SourceLine> = buildList {
-    source.lineSequence().map { it.revealBidiControls() }.forEachIndexed { index, line ->
-        if (line.length <= SOURCE_CHUNK_LENGTH) {
-            add(SourceLine(index + 1, line))
-        } else {
-            line.chunked(SOURCE_CHUNK_LENGTH).forEachIndexed { part, chunk ->
-                add(SourceLine(if (part == 0) index + 1 else null, chunk))
+    var lineStart = 0
+    var number = 1
+    while (lineStart <= source.length) {
+        val newline = source.indexOf('\n', lineStart).let { if (it == -1) source.length else it }
+        val lineEnd = if (newline > lineStart && source[newline - 1] == '\r') newline - 1 else newline
+        var chunkStart = lineStart
+        do {
+            val chunkEnd = minOf(chunkStart + SOURCE_CHUNK_LENGTH, lineEnd)
+            add(SourceLine(if (chunkStart == lineStart) number else null, chunkStart, chunkEnd))
+            chunkStart = chunkEnd
+        } while (chunkStart < lineEnd)
+        lineStart = newline + 1
+        number++
+    }
+}
+
+class TextAttachmentViewModel(
+    private val attachmentId: String,
+    private val isMarkdown: Boolean,
+) : ViewModel() {
+    private val retry = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val state: StateFlow<TextAttachmentUiState> = retry
+        .flatMapLatest {
+            flow<TextAttachmentUiState> {
+                val raw = fetchAttachmentText(attachmentId, UntrustedMarkdownLimits.MAX_BYTES)
+                val document = if (isMarkdown) parseUntrustedMarkdown(raw) else null
+                val (source, lines) = withContext(Dispatchers.Default) {
+                    val revealed = raw.revealBidiControls()
+                    revealed to splitSource(revealed)
+                }
+                val lastNumber = lines.lastOrNull { it.number != null }?.number ?: 1
+                emit(TextAttachmentUiState.Loaded(document, source, lines, lastNumber.toString().length))
+            }
+                .catch {
+                    emit(
+                        if (it is AttachmentTooLargeException) TextAttachmentUiState.TooLarge
+                        else TextAttachmentUiState.Failed
+                    )
+                }
+                .onStart { emit(TextAttachmentUiState.Loading) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TextAttachmentUiState.Loading)
+
+    fun retry() {
+        retry.tryEmit(Unit)
+    }
+}
+
+private fun highlight(source: String, language: SyntaxLanguage, darkMode: Boolean): AnnotatedString {
+    val highlights = Highlights.Builder()
+        .code(source)
+        .language(language)
+        .theme(SyntaxThemes.atom(darkMode = darkMode))
+        .build()
+        .getHighlights()
+    return buildAnnotatedString {
+        append(source)
+        highlights.forEach { highlight ->
+            val start = highlight.location.start.coerceIn(0, source.length)
+            val end = highlight.location.end.coerceIn(start, source.length)
+            when (highlight) {
+                is ColorHighlight -> addStyle(SpanStyle(color = Color(highlight.rgb).copy(alpha = 1f)), start, end)
+                is BoldHighlight -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
             }
         }
     }
 }
 
-class MarkdownAttachmentViewModel(
-    private val attachmentId: String,
-) : ViewModel() {
-    private val retry = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val state: StateFlow<MarkdownAttachmentUiState> = retry
-        .flatMapLatest {
-            flow<MarkdownAttachmentUiState> {
-                val source = fetchAttachmentText(attachmentId, UntrustedMarkdownLimits.MAX_BYTES)
-                val document = parseUntrustedMarkdown(source)
-                val lines = withContext(Dispatchers.Default) { splitSource(source) }
-                val lastNumber = lines.lastOrNull { it.number != null }?.number ?: 1
-                emit(MarkdownAttachmentUiState.Loaded(document, lines, lastNumber.toString().length))
-            }
-                .catch {
-                    emit(
-                        if (it is AttachmentTooLargeException) MarkdownAttachmentUiState.TooLarge
-                        else MarkdownAttachmentUiState.Failed
-                    )
-                }
-                .onStart { emit(MarkdownAttachmentUiState.Loading) }
+/** Null until highlighting finishes, and stays null if there's no [language] or the file is too big. */
+@Composable
+private fun rememberHighlightedSource(source: String, language: SyntaxLanguage?): AnnotatedString? {
+    val darkMode = LocalThemeIsDark.current
+    val highlighted by produceState<AnnotatedString?>(null, source, language, darkMode) {
+        if (language == null || source.length > MAX_HIGHLIGHTED_CHARS) return@produceState
+        value = withContext(Dispatchers.Default) {
+            runCatching { highlight(source, language, darkMode) }.getOrNull()
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MarkdownAttachmentUiState.Loading)
-
-    fun retry() {
-        retry.tryEmit(Unit)
     }
+    return highlighted
 }
 
 private fun formatByteCount(bytes: Long): String {
@@ -191,14 +246,24 @@ private val ToolbarClearance = 96.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun MarkdownAttachmentScreen(
+fun TextAttachmentScreen(
     navigator: Navigator,
     attachmentId: String,
     filename: String,
+    contentType: String?,
     sizeBytes: Long?,
-    viewModel: MarkdownAttachmentViewModel = koinViewModel { parametersOf(attachmentId) },
 ) {
+    val kind = remember(filename, contentType) { textAttachmentKind(filename, contentType) }
+    val viewModel: TextAttachmentViewModel = koinViewModel(key = "text:$attachmentId") {
+        parametersOf(attachmentId, kind == TextAttachmentKind.Markdown)
+    }
     val state by viewModel.state.collectAsState()
+    val kindName = when (kind) {
+        TextAttachmentKind.Markdown -> "Markdown"
+        is TextAttachmentKind.Code -> kind.displayName
+        TextAttachmentKind.PlainText -> stringResource(Res.string.text_preview_plain_text)
+    }
+    val language = (kind as? TextAttachmentKind.Code)?.language
     var showSource by rememberSaveable { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val download = {
@@ -212,9 +277,10 @@ fun MarkdownAttachmentScreen(
                     Text(filename, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 },
                 subtitle = {
-                    sizeBytes?.let {
-                        Text(stringResource(Res.string.markdown_preview_subtitle, formatByteCount(it)))
-                    }
+                    Text(
+                        sizeBytes?.let { stringResource(Res.string.text_preview_subtitle, kindName, formatByteCount(it)) }
+                            ?: kindName
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = { navigator.popBackStack() }) {
@@ -225,7 +291,7 @@ fun MarkdownAttachmentScreen(
                     IconButton(onClick = download) {
                         Icon(
                             StoatIcons.SaveToDevice.painter(),
-                            contentDescription = stringResource(Res.string.markdown_preview_download),
+                            contentDescription = stringResource(Res.string.text_preview_download),
                         )
                     }
                 },
@@ -238,36 +304,36 @@ fun MarkdownAttachmentScreen(
                 .padding(pv)
         ) {
             when (val uiState = state) {
-                MarkdownAttachmentUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                TextAttachmentUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     LoadingIndicator(Modifier.size(72.dp))
                 }
 
-                MarkdownAttachmentUiState.TooLarge -> Box(
+                TextAttachmentUiState.TooLarge -> Box(
                     Modifier
                         .fillMaxSize()
                         .padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     NonIdealState(
-                        icon = { Icon(StoatIcons.MarkdownAttachment.painter(), null, Modifier.size(it)) },
-                        title = { Text(stringResource(Res.string.markdown_preview_too_large)) },
+                        icon = { Icon(kind.icon.painter(), null, Modifier.size(it)) },
+                        title = { Text(stringResource(Res.string.text_preview_too_large)) },
                         description = {
                             Text(
                                 stringResource(
-                                    Res.string.markdown_preview_too_large_description,
+                                    Res.string.text_preview_too_large_description,
                                     formatByteCount(UntrustedMarkdownLimits.MAX_BYTES),
                                 )
                             )
                         },
                         actions = {
                             Button(onClick = download) {
-                                Text(stringResource(Res.string.markdown_preview_download))
+                                Text(stringResource(Res.string.text_preview_download))
                             }
                         },
                     )
                 }
 
-                MarkdownAttachmentUiState.Failed -> Box(
+                TextAttachmentUiState.Failed -> Box(
                     Modifier
                         .fillMaxSize()
                         .padding(horizontal = 24.dp),
@@ -275,17 +341,18 @@ fun MarkdownAttachmentScreen(
                 ) {
                     NonIdealState(
                         icon = { Icon(StoatIcons.Error.painter(), null, Modifier.size(it)) },
-                        title = { Text(stringResource(Res.string.markdown_preview_load_error)) },
+                        title = { Text(stringResource(Res.string.text_preview_load_error)) },
                         actions = {
                             Button(onClick = { viewModel.retry() }) {
-                                Text(stringResource(Res.string.markdown_preview_retry))
+                                Text(stringResource(Res.string.text_preview_retry))
                             }
                         },
                     )
                 }
 
-                is MarkdownAttachmentUiState.Loaded -> {
+                is TextAttachmentUiState.Loaded -> {
                     val document = uiState.document
+                    val showUnrenderableNotice = kind == TextAttachmentKind.Markdown && document == null
                     val sourceVisible = showSource || document == null
                     val contentPadding = PaddingValues(
                         start = 16.dp,
@@ -300,10 +367,12 @@ fun MarkdownAttachmentScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) { source ->
                         if (source || document == null) {
-                            MarkdownSource(
+                            SourceView(
+                                source = uiState.source,
                                 lines = uiState.sourceLines,
                                 lineNumberWidth = uiState.lineNumberWidth,
-                                showUnrenderableNotice = document == null,
+                                language = language,
+                                showUnrenderableNotice = showUnrenderableNotice,
                                 contentPadding = contentPadding,
                             )
                         } else {
@@ -364,12 +433,15 @@ private fun MarkdownModeToolbar(showSource: Boolean, onShowSourceChange: (Boolea
 }
 
 @Composable
-private fun MarkdownSource(
+private fun SourceView(
+    source: String,
     lines: List<SourceLine>,
     lineNumberWidth: Int,
+    language: SyntaxLanguage?,
     showUnrenderableNotice: Boolean,
     contentPadding: PaddingValues,
 ) {
+    val highlighted = rememberHighlightedSource(source, language)
     val codeStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FragmentMono)
     val gutterColour = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -399,7 +471,11 @@ private fun MarkdownSource(
                         )
                     }
                     Spacer(Modifier.width(12.dp))
-                    Text(line.text, style = codeStyle)
+                    Text(
+                        highlighted?.subSequence(line.start, line.end)
+                            ?: AnnotatedString(source.substring(line.start, line.end)),
+                        style = codeStyle,
+                    )
                 }
             }
         }

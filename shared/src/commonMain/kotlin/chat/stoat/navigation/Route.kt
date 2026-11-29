@@ -104,7 +104,12 @@ sealed interface Route : NavKey {
     @Serializable data class Changelog(val id: String) : Route
 
     @Serializable
-    data class MarkdownAttachment(val attachmentId: String, val filename: String, val sizeBytes: Long?) : Route
+    data class TextAttachment(
+        val attachmentId: String,
+        val filename: String,
+        val contentType: String?,
+        val sizeBytes: Long?,
+    ) : Route
 }
 
 @OptIn(ExperimentalSerializationApi::class)
