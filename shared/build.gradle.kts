@@ -79,6 +79,7 @@ kotlin {
             implementation(libs.zxing.core)
             implementation(libs.quickie.bundled)
             implementation(libs.glide)
+            implementation(libs.hcaptcha)
             implementation(libs.media3.exoplayer)
             implementation(libs.media3.muxer)
             implementation(libs.lifecycle.process)

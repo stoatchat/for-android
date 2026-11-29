@@ -232,8 +232,6 @@ dependencies {
     implementation(libs.android.datastore)
     implementation(libs.android.datastore.preferences)
 
-    implementation(libs.hcaptcha)
-
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.media3.exoplayer)

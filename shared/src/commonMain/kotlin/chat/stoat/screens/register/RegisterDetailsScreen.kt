@@ -1,6 +1,5 @@
 package chat.stoat.screens.register
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,10 +48,6 @@ import chat.stoat.shared.resources.register_password
 import chat.stoat.shared.resources.register_password_rules
 import chat.stoat.shared.resources.service_health_alert_body_default
 import chat.stoat.shared.resources.signup
-import com.hcaptcha.sdk.HCaptcha
-import com.hcaptcha.sdk.HCaptchaConfig
-import com.hcaptcha.sdk.HCaptchaSize
-import com.hcaptcha.sdk.HCaptchaTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -65,7 +59,7 @@ class RegisterDetailsScreenViewModel : ViewModel() {
     var error by mutableStateOf<String?>(null)
     private var captchaToken by mutableStateOf<String?>(null)
 
-    fun initCaptcha(context: Context, onSuccess: () -> Unit) {
+    fun initCaptcha(solver: CaptchaSolver, onSuccess: () -> Unit) {
         viewModelScope.launch {
             val root = try {
                 getRootRoute()
@@ -81,25 +75,14 @@ class RegisterDetailsScreenViewModel : ViewModel() {
                 return@launch
             }
 
-            val config = HCaptchaConfig.builder().apply {
-                siteKey(root.features.captcha.key)
-                theme(HCaptchaTheme.DARK)
-                size(HCaptchaSize.INVISIBLE)
-            }.build()
-
-            HCaptcha.getClient(context).apply {
-                addOnSuccessListener {
-                    captchaToken = it.tokenResult
+            solver.solve(
+                siteKey = root.features.captcha.key,
+                onToken = {
+                    captchaToken = it
                     onSuccess()
-                }
-
-                addOnFailureListener {
-                    error = it.message
-                }
-
-                setup(config)
-                verifyWithHCaptcha()
-            }
+                },
+                onError = { error = it },
+            )
         }
     }
 
@@ -127,7 +110,7 @@ fun RegisterDetailsScreen(
     navigator: Navigator,
     viewModel: RegisterDetailsScreenViewModel = koinViewModel()
 ) {
-    val context = LocalContext.current
+    val captchaSolver = rememberCaptchaSolver()
 
     Column(
         modifier = Modifier
@@ -238,7 +221,7 @@ fun RegisterDetailsScreen(
 
             Button(
                 onClick = {
-                    viewModel.initCaptcha(context) {
+                    viewModel.initCaptcha(captchaSolver) {
                         viewModel.doRegistration(navigator)
                     }
                 },

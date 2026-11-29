@@ -28,10 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import chat.stoat.R
 import chat.stoat.composables.screens.settings.AttributionItem
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
@@ -44,6 +42,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @Serializable
 data class AboutLibraries(
@@ -99,16 +98,16 @@ data class Scm(
 fun AttributionScreen(navigator: Navigator) {
     var libraries by remember { mutableStateOf<AboutLibraries?>(null) }
 
-    val resources = LocalResources.current
+    val attributionSource = koinInject<AttributionSource>()
 
     var licenceSheetOpen by remember { mutableStateOf(false) }
     var licenseSheetTarget by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
-        resources.openRawResource(R.raw.aboutlibraries).use { stream ->
-            val text = stream.bufferedReader().use { it.readText() }
-            libraries = Json.decodeFromString(AboutLibraries.serializer(), text)
-        }
+        libraries = Json.decodeFromString(
+            AboutLibraries.serializer(),
+            attributionSource.librariesJson()
+        )
     }
 
     if (licenceSheetOpen) {

@@ -15,6 +15,8 @@ import chat.stoat.platform.FirebasePushNotifications
 import chat.stoat.platform.InviteLinks
 import chat.stoat.platform.PushNotifications
 import chat.stoat.platform.SentryErrorReporter
+import chat.stoat.screens.about.AppAttributionSource
+import chat.stoat.screens.about.AttributionSource
 import chat.stoat.sheets.AppPlatformSheets
 import chat.stoat.sheets.PlatformSheets
 import chat.stoat.voice.AppVoiceCalls
@@ -34,4 +36,5 @@ val appModule = module {
     single<PushNotifications> { FirebasePushNotifications(androidContext()) }
     single<DebugTools> { ChuckerDebugTools() }
     single<AppLanguages> { AndroidAppLanguages(androidContext()) }
+    single<AttributionSource> { AppAttributionSource(androidContext()) }
 }
