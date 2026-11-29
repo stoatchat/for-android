@@ -57,6 +57,7 @@ kotlin {
             implementation(libs.navigationevent.compose)
             implementation(libs.kotlin.serialization.core)
             implementation(libs.jetbrains.lifecycle.viewmodel)
+            implementation(libs.lifecycle.viewmodel.navigation3)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.kotlin.datetime)
             implementation(libs.jetbrains.markdown)

@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.StrictMode
 import chat.stoat.api.realtime.RealtimeConnectionMonitor
 import chat.stoat.di.appModule
+import chat.stoat.di.sharedViewModelModule
 import chat.stoat.di.viewModelModule
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
@@ -40,7 +41,7 @@ class StoatApplication : Application(), SingletonImageLoader.Factory {
         startKoin {
             androidContext(this@StoatApplication)
             androidLogger()
-            modules(appModule, viewModelModule)
+            modules(appModule, sharedViewModelModule, viewModelModule)
         }
 
         RealtimeConnectionMonitor(this).start()
