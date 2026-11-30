@@ -42,6 +42,7 @@ import chat.stoat.platform.show
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.copied
 import chat.stoat.shared.resources.gif_favourite
+import chat.stoat.shared.resources.gif_open_link
 import chat.stoat.shared.resources.gif_unfavourite
 import chat.stoat.shared.resources.gifbox_admin_panel
 import chat.stoat.shared.resources.gifbox_copy_link
@@ -54,8 +55,9 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Actions for a Gifbox GIF, shown from the picker and from GIF embeds in messages.
+ * Actions for a GIF, shown from the picker and from GIF embeds in messages.
  *
+ * @param id Gifbox id, blank for GIFs from other providers (Tenor, Giphy).
  * @param gif Already known GIF details, if any; otherwise they are fetched for the header.
  */
 @Composable
@@ -65,9 +67,10 @@ fun GifboxSheet(id: String, onDismiss: () -> Unit, gif: GifboxGif? = null) {
     val toaster = LocalToaster.current
     val scope = rememberCoroutineScope()
 
+    val isGifbox = id.isNotBlank()
     var details by remember(id) { mutableStateOf(gif) }
     LaunchedEffect(id) {
-        if (details != null) return@LaunchedEffect
+        if (details != null || !isGifbox) return@LaunchedEffect
         details = try {
             GifboxApi.gif(id)
         } catch (e: CancellationException) {
@@ -77,7 +80,7 @@ fun GifboxSheet(id: String, onDismiss: () -> Unit, gif: GifboxGif? = null) {
         }
     }
 
-    details?.let { GifboxSheetHeader(it) }
+    details?.let { GifboxSheetHeader(it, isGifbox) }
 
     details?.takeIf(GifFavourites::canFavourite)?.let { favouritable ->
         val favourited = GifFavourites.isFavourite(favouritable.url)
@@ -98,27 +101,34 @@ fun GifboxSheet(id: String, onDismiss: () -> Unit, gif: GifboxGif? = null) {
         )
     }
 
-    SheetButton(
-        headlineContent = { Text(stringResource(Res.string.gifbox_open)) },
-        leadingContent = { Icon(StoatIcons.OpenExternal.painter(), contentDescription = null) },
-        onClick = {
-            uriHandler.openUri(GifboxLinks.viewUrl(id))
-            onDismiss()
-        },
-    )
-    SheetButton(
-        headlineContent = { Text(stringResource(Res.string.gifbox_copy_link)) },
-        leadingContent = { Icon(StoatIcons.CopyLink.painter(), contentDescription = null) },
-        onClick = {
-            scope.launch {
-                clipboard.setClipEntry(plainTextClipEntry("Gifbox link", GifboxLinks.viewUrl(id)))
-                if (Platform.needsShowClipboardNotification()) {
-                    toaster.show(getString(Res.string.copied))
-                }
+    val link = if (isGifbox) GifboxLinks.viewUrl(id) else details?.url
+    link?.let {
+        SheetButton(
+            headlineContent = {
+                Text(stringResource(if (isGifbox) Res.string.gifbox_open else Res.string.gif_open_link))
+            },
+            leadingContent = { Icon(StoatIcons.OpenExternal.painter(), contentDescription = null) },
+            onClick = {
+                uriHandler.openUri(link)
                 onDismiss()
-            }
-        },
-    )
+            },
+        )
+        SheetButton(
+            headlineContent = { Text(stringResource(Res.string.gifbox_copy_link)) },
+            leadingContent = { Icon(StoatIcons.CopyLink.painter(), contentDescription = null) },
+            onClick = {
+                scope.launch {
+                    clipboard.setClipEntry(plainTextClipEntry("GIF link", link))
+                    if (Platform.needsShowClipboardNotification()) {
+                        toaster.show(getString(Res.string.copied))
+                    }
+                    onDismiss()
+                }
+            },
+        )
+    }
+    if (!isGifbox) return
+
     if (StoatAPI.selfId in TeamMemberFlairs.TEAM_MEMBER_FLAIRS.keys) {
         SheetButton(
             headlineContent = { Text(stringResource(Res.string.gifbox_admin_panel)) },
@@ -141,7 +151,7 @@ fun GifboxSheet(id: String, onDismiss: () -> Unit, gif: GifboxGif? = null) {
 }
 
 @Composable
-private fun GifboxSheetHeader(gif: GifboxGif) {
+private fun GifboxSheetHeader(gif: GifboxGif, isGifbox: Boolean) {
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val thumbModifier = Modifier
@@ -157,7 +167,7 @@ private fun GifboxSheetHeader(gif: GifboxGif) {
             Spacer(Modifier.size(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = gif.title.ifBlank { "Gifbox" },
+                    text = gif.title.ifBlank { if (isGifbox) "Gifbox" else "GIF" },
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

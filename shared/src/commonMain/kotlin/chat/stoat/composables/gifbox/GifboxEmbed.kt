@@ -17,8 +17,10 @@ import chat.stoat.api.routes.microservices.gifbox.GifboxGif
 import chat.stoat.api.routes.microservices.gifbox.GifboxLinks
 import chat.stoat.api.routes.microservices.gifbox.GifboxMedia
 import chat.stoat.api.routes.microservices.gifbox.GifboxMediaSet
+import chat.stoat.api.routes.microservices.january.asJanuaryProxyUrl
 import chat.stoat.composables.media.LoopingVideo
 import chat.stoat.core.model.schemas.Embed
+import io.ktor.http.Url
 
 private val MaxGifSize = 300.dp
 
@@ -51,7 +53,44 @@ object GifboxEmbeds {
         val trimmed = content?.trim()?.removeSurrounding("<", ">") ?: return false
         if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() }) return false
         return embeds.orEmpty()
-            .any { isGifbox(it) && (it.originalURL == trimmed || it.url == trimmed) }
+            .any {
+                (isGifbox(it) || ProviderGifEmbeds.isProviderGif(it)) &&
+                    (it.originalURL == trimmed || it.url == trimmed)
+            }
+    }
+}
+
+object ProviderGifEmbeds {
+    private val providerHosts = setOf("tenor.com", "giphy.com")
+
+    private fun isProviderUrl(url: String?): Boolean {
+        if (url.isNullOrBlank()) return false
+        val parsed = runCatching { Url(url) }.getOrNull() ?: return false
+        if (parsed.protocol.name != "https") return false
+        return parsed.host.removePrefix("www.") in providerHosts
+    }
+
+    fun isProviderGif(embed: Embed): Boolean =
+        embed.type == "Website" &&
+            embed.video?.url != null &&
+            (isProviderUrl(embed.originalURL) || isProviderUrl(embed.url))
+
+    fun gifOf(embed: Embed): GifboxGif? {
+        val video = embed.video?.url ?: return null
+        val url = embed.originalURL ?: embed.url ?: return null
+        return GifboxGif(
+            id = "",
+            title = embed.title.orEmpty(),
+            url = url,
+            media = GifboxMediaSet(
+                mp4 = GifboxMedia(
+                    url = video,
+                    width = embed.video?.width?.toInt() ?: 0,
+                    height = embed.video?.height?.toInt() ?: 0,
+                ),
+                poster = embed.image?.url?.let { GifboxMedia(url = it) },
+            ),
+        )
     }
 }
 
@@ -64,7 +103,14 @@ fun GifboxEmbed(
     modifier: Modifier = Modifier,
 ) {
     val video = embed.video ?: return
-    val url = video.url ?: return
+    val rawUrl = video.url ?: return
+    val proxied = !GifboxEmbeds.isGifbox(embed)
+    val url = if (proxied) asJanuaryProxyUrl(rawUrl) else rawUrl
+    val posterUrl = if (proxied) {
+        embed.image?.url?.let(::asJanuaryProxyUrl)
+    } else {
+        embed.special?.posterURL
+    }
     val ratio = run {
         val w = video.width?.toFloat() ?: 0f
         val h = video.height?.toFloat() ?: 0f
@@ -78,7 +124,7 @@ fun GifboxEmbed(
 
         LoopingVideo(
             url = url,
-            posterUrl = embed.special?.posterURL,
+            posterUrl = posterUrl,
             modifier = Modifier
                 .size(width, height)
                 .clip(MaterialTheme.shapes.medium)

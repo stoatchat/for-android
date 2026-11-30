@@ -67,6 +67,7 @@ import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.generic.UserAvatarWidthPlaceholder
 import chat.stoat.composables.gifbox.GifboxEmbed
 import chat.stoat.composables.gifbox.GifboxEmbeds
+import chat.stoat.composables.gifbox.ProviderGifEmbeds
 import chat.stoat.composables.markdown.prose.ChatMarkdown
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
@@ -552,6 +553,24 @@ fun Message(
                                                 scope.launch { ActionChannel.send(Action.GifboxInfo(gif.id, gif)) }
                                             } else {
                                                 embed.originalURL?.let { openMessageLinkOrBrowser(it) }
+                                            }
+                                        },
+                                        onLongClick = onMessageContextMenu,
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    return@forEach
+                                }
+
+                                if (ProviderGifEmbeds.isProviderGif(embed)) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    GifboxEmbed(
+                                        embed = embed,
+                                        onClick = {
+                                            val gif = ProviderGifEmbeds.gifOf(embed)
+                                            if (gif != null) {
+                                                scope.launch { ActionChannel.send(Action.GifboxInfo(gif.id, gif)) }
+                                            } else {
+                                                (embed.originalURL ?: embed.url)?.let { openMessageLinkOrBrowser(it) }
                                             }
                                         },
                                         onLongClick = onMessageContextMenu,

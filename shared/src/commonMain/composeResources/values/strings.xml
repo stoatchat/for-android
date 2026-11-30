@@ -1483,6 +1483,7 @@
     <string name="gif_favourite">Favourite GIF</string>
     <string name="gif_unfavourite">Unfavourite GIF</string>
     <string name="gifbox_open">Open in Gifbox</string>
+    <string name="gif_open_link">Open link</string>
     <string name="gifbox_copy_link">Copy link to GIF</string>
     <string name="gifbox_report">Report GIF</string>
     <string name="gifbox_admin_panel">Gifbox Admin Panel</string>
