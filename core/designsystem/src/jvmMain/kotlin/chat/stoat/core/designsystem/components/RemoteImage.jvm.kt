@@ -16,6 +16,7 @@ internal actual fun PlatformRemoteImage(
     contentScale: ContentScale,
     allowAnimation: Boolean,
     blurred: Boolean,
+    onError: (() -> Unit)?,
 ) {
     AsyncImage(
         model = ImageRequest.Builder(LocalPlatformContext.current)
@@ -26,6 +27,7 @@ internal actual fun PlatformRemoteImage(
         contentDescription = description,
         contentScale = contentScale,
         modifier = modifier,
+        onError = onError?.let { { _ -> it() } },
     )
 }
 

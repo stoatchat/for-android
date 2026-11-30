@@ -18,7 +18,8 @@ fun RemoteImage(
     width: Int = 0,
     height: Int = 0,
     allowAnimation: Boolean = true,
-    blurred: Boolean = false
+    blurred: Boolean = false,
+    onError: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     PlatformRemoteImage(
@@ -29,6 +30,7 @@ fun RemoteImage(
         contentScale = contentScale,
         allowAnimation = allowAnimation,
         blurred = blurred,
+        onError = onError,
     )
 }
 
@@ -42,4 +44,5 @@ internal expect fun PlatformRemoteImage(
     contentScale: ContentScale,
     allowAnimation: Boolean,
     blurred: Boolean,
+    onError: (() -> Unit)?,
 )

@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import chat.stoat.composables.chat.fileSize
@@ -51,6 +56,7 @@ import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.internals.FileArgs
+import chat.stoat.screens.attachments.attachmentIcon
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.attachment_preview_close
 import chat.stoat.shared.resources.attachment_preview_remove
@@ -222,27 +228,23 @@ fun AttachmentManager(
         Row(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             attachments.forEach { attachment ->
-                Row(
-                    modifier = Modifier
-                        .padding(4.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable {
+                key(attachment.pickerIdentifier ?: attachment.file.previewUrl()) {
+                    AttachmentTile(
+                        attachment = attachment,
+                        canRemove = canRemove,
+                        onClick = {
                             if (canPreview) {
                                 previewingAttachment = attachment
                                 showPreviewSheet = true
                             }
-                        }
-                        .background(
-                            color = MaterialTheme.colorScheme.background,
-                            shape = MaterialTheme.shapes.small
-                        )
-                        .padding(8.dp)) {
-                    Text(attachment.filename, maxLines = 1)
+                        },
+                        onRemove = { onRemove(attachment) }
+                    )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
             }
         }
 
@@ -250,6 +252,83 @@ fun AttachmentManager(
             LinearProgressIndicator(
                 progress = { animatedProgress }, modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+}
+
+private val AttachmentTileSize = 88.dp
+
+@Composable
+private fun AttachmentTile(
+    attachment: FileArgs,
+    canRemove: Boolean,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val thumbnailable = attachment.contentType.startsWith("image/") ||
+            attachment.contentType.startsWith("video/")
+    var thumbnailFailed by remember(attachment.file) { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .size(AttachmentTileSize)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(onClick = onClick)
+    ) {
+        if (thumbnailable && !thumbnailFailed) {
+            RemoteImage(
+                url = attachment.file.previewUrl(),
+                description = attachment.filename,
+                contentScale = ContentScale.Crop,
+                blurred = attachment.spoiler,
+                allowAnimation = false,
+                onError = { thumbnailFailed = true },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    attachmentIcon(attachment.filename, attachment.contentType, null).painter(),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(28.dp)
+                )
+                Text(
+                    attachment.filename,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.MiddleEllipsis
+                )
+            }
+        }
+
+        if (canRemove) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.8f))
+                    .clickable(onClick = onRemove)
+            ) {
+                Icon(
+                    StoatIcons.Dismiss.painter(),
+                    contentDescription = stringResource(Res.string.attachment_preview_remove),
+                    tint = MaterialTheme.colorScheme.inverseOnSurface,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }
