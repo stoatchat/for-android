@@ -209,6 +209,7 @@ object StoatIcons {
     val ChatSettings = StoatIcon(Res.drawable.ic_chat_24dp)
     val ClearSearch = StoatIcon(Res.drawable.ic_close_24dp)
     val Click = StoatIcon(Res.drawable.ic_web_traffic_24dp)
+    val CloseDm = StoatIcon(Res.drawable.ic_close_24dp)
     val CloseSkinToneMenu = StoatIcon(Res.drawable.ic_keyboard_arrow_right_24dp)
     val CodeAttachment = StoatIcon(Res.drawable.ic_code_24dp)
     val Collapse = StoatIcon(Res.drawable.ic_keyboard_arrow_up_24dp)

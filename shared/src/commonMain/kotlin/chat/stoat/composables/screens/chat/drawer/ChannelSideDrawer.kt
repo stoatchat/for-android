@@ -319,11 +319,17 @@ fun ChannelSideDrawer(
                 channelContextSheetTarget = null
             }
         ) {
+            val targetChannelId = channelContextSheetTarget!!
             ChannelContextSheet(
-                channelId = channelContextSheetTarget!!,
+                channelId = targetChannelId,
                 onHideSheet = {
                     channelContextSheetState.hide()
                     channelContextSheetTarget = null
+                },
+                onDmClosed = {
+                    if ((currentDestination as? ChatRouterDestination.Channel)?.channelId == targetChannelId) {
+                        onDestinationChanged(ChatRouterDestination.Friends)
+                    }
                 }
             )
         }

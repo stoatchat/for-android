@@ -48,6 +48,7 @@ import chat.stoat.navigation.Route
 import chat.stoat.platform.LocalToaster
 import chat.stoat.platform.show
 import chat.stoat.screens.chat.ChatRouterDestination
+import chat.stoat.screens.chat.dialogs.CloseDMDialog
 import chat.stoat.screens.chat.dialogs.InviteDialog
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.channel_info_sheet_leave_group_confirm
@@ -60,6 +61,7 @@ import chat.stoat.shared.resources.channel_info_sheet_options_add
 import chat.stoat.shared.resources.channel_info_sheet_options_invite
 import chat.stoat.shared.resources.channel_info_sheet_options_leave_group
 import chat.stoat.shared.resources.channel_info_sheet_options_members
+import chat.stoat.shared.resources.close_dm
 import chat.stoat.shared.resources.pinned_messages_view
 import chat.stoat.shared.resources.settings
 import chat.stoat.shared.resources.unknown
@@ -75,6 +77,7 @@ fun ChannelInfoSheet(channelId: String, onHideSheet: suspend () -> Unit) {
     var memberListSheetShown by remember { mutableStateOf(false) }
     var inviteDialogShown by remember { mutableStateOf(false) }
     var leaveGroupDialogShown by remember { mutableStateOf(false) }
+    var closeDmDialogShown by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val permissions by rememberChannelPermissions(channelId)
 
@@ -119,6 +122,18 @@ fun ChannelInfoSheet(channelId: String, onHideSheet: suspend () -> Unit) {
             onDismiss = { leaveGroupDialogShown = false },
             onLeft = {
                 leaveGroupDialogShown = false
+                scope.launch { onHideSheet() }
+                scope.launch { ActionChannel.send(Action.ChatNavigate(ChatRouterDestination.Friends)) }
+            },
+        )
+    }
+
+    if (closeDmDialogShown) {
+        CloseDMDialog(
+            channelId = channelId,
+            onDismiss = { closeDmDialogShown = false },
+            onClosed = {
+                closeDmDialogShown = false
                 scope.launch { onHideSheet() }
                 scope.launch { ActionChannel.send(Action.ChatNavigate(ChatRouterDestination.Friends)) }
             },
@@ -319,6 +334,17 @@ fun ChannelInfoSheet(channelId: String, onHideSheet: suspend () -> Unit) {
             },
             dangerous = true,
             onClick = { leaveGroupDialogShown = true }
+        )
+    }
+
+    if (channel.channelType == ChannelType.DirectMessage) {
+        SheetButton(
+            headlineContent = { Text(text = stringResource(Res.string.close_dm)) },
+            leadingContent = {
+                Icon(painter = StoatIcons.CloseDm.painter(), contentDescription = null)
+            },
+            dangerous = true,
+            onClick = { closeDmDialogShown = true }
         )
     }
 }

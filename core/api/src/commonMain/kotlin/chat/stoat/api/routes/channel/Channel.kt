@@ -381,3 +381,11 @@ suspend fun searchChannel(
         )
     }
 }
+
+suspend fun closeDirectMessage(channelId: String) {
+    val response = StoatHttp.delete("/channels/$channelId".api())
+
+    if (!response.status.isSuccess()) {
+        throw Error(response.status.toString())
+    }
+}

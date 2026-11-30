@@ -448,6 +448,13 @@
     <string name="channel_info_sheet_leave_group_failed">Couldn't leave the group. Try again.</string>
     <string name="channel_info_sheet_options_notifications_manage">Manage notifications</string>
 
+    <string name="close_dm">Close DM</string>
+    <string name="close_dm_confirm">Close your DM with %1$s?</string>
+    <string name="close_dm_confirm_body">This removes the conversation from the DM list for both you and %1$s. Nothing is deleted from the server, so the full history comes back if either of you opens the DM again.</string>
+    <string name="close_dm_confirm_yes">Close DM</string>
+    <string name="close_dm_confirm_no">Cancel</string>
+    <string name="close_dm_failed">Couldn't close the DM. Try again.</string>
+
     <string name="invite_dialog_header">Invite to #%1$s</string>
     <string name="invite_dialog_description">Send this link to invite people to this channel.</string>
     <string name="invite_dialog_copy">Copy</string>
