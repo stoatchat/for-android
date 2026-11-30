@@ -57,8 +57,12 @@ data class MessageUpdateFrame(
     val type: String = "MessageUpdate",
     val id: String,
     val channel: String,
-    val data: JsonObject
+    val data: JsonObject,
+    val clear: List<String> = emptyList(),
 )
+
+fun Message.clearFields(fields: List<String>): Message =
+    if ("Pinned" in fields) copy(pinned = null) else this
 
 @Serializable
 data class Appendable(

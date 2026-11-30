@@ -40,6 +40,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import chat.stoat.api.StoatAPI
+import chat.stoat.api.realtime.frames.receivable.MessageDeleteFrame
+import chat.stoat.api.realtime.frames.receivable.MessageUpdateFrame
 import chat.stoat.api.routes.channel.searchChannel
 import chat.stoat.composables.chat.SystemMessage
 import chat.stoat.core.designsystem.icons.StoatIcons
@@ -53,6 +55,10 @@ import chat.stoat.shared.resources.pinned_messages
 import chat.stoat.shared.resources.pinned_messages_empty
 import chat.stoat.shared.resources.tap_to_retry
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -62,12 +68,64 @@ class ChannelPinsScreenViewModel : ViewModel() {
     var isLoading by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
 
+    private var channelId: String? = null
+    private var loadJob: Job? = null
+
+    init {
+        StoatAPI.wsFrameChannel.onEach { frame ->
+            val channelId = channelId ?: return@onEach
+            when (frame) {
+                is MessageUpdateFrame -> {
+                    if (frame.channel != channelId) return@onEach
+                    val updated = StoatAPI.messageCache[frame.id] ?: return@onEach
+                    if (updated.pinned == true) upsert(updated) else remove(frame.id)
+                }
+
+                is MessageDeleteFrame -> if (frame.channel == channelId) remove(frame.id)
+
+                is Message -> {
+                    if (frame.channel != channelId) return@onEach
+                    val targetId = frame.system?.id ?: return@onEach
+                    when (frame.system?.type) {
+                        "message_pinned" -> if (pinnedMessages.none { it.id == targetId }) {
+                            val cached = StoatAPI.messageCache[targetId]
+                            if (cached != null) upsert(cached.copy(pinned = true))
+                            else fetchPins(channelId)
+                        }
+
+                        "message_unpinned" -> remove(targetId)
+                    }
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun upsert(message: Message) {
+        val index = pinnedMessages.indexOfFirst { it.id == message.id }
+        if (index >= 0) {
+            pinnedMessages[index] = message
+            return
+        }
+        // Pins are listed newest first; ULIDs sort chronologically.
+        val insertAt = pinnedMessages.indexOfFirst { (it.id ?: "") < (message.id ?: "") }
+        if (insertAt < 0) pinnedMessages.add(message) else pinnedMessages.add(insertAt, message)
+    }
+
+    private fun remove(messageId: String) {
+        pinnedMessages.removeAll { it.id == messageId }
+    }
+
     fun loadPins(channelId: String) {
         pinnedMessages.clear()
         isLoading = true
         error = null
+        fetchPins(channelId)
+    }
 
-        viewModelScope.launch {
+    private fun fetchPins(channelId: String) {
+        this.channelId = channelId
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             try {
                 val response =
                     searchChannel(channelId, pinned = true, limit = 100, includeUsers = true)
@@ -86,7 +144,14 @@ class ChannelPinsScreenViewModel : ViewModel() {
                     }
                 }
 
-                pinnedMessages.addAll(response.messages ?: emptyList())
+                val messages = response.messages.orEmpty()
+                messages.forEach { message ->
+                    message.id?.let { StoatAPI.messageCache.getOrPut(it) { message } }
+                }
+                pinnedMessages.clear()
+                pinnedMessages.addAll(messages)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Logger.withTag("ChannelPinsScreen").e("Failed to load pinned messages", e)
                 error = e.message

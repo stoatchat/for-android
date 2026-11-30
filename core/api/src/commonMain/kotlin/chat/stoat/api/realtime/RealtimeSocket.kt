@@ -22,6 +22,7 @@ import chat.stoat.api.realtime.frames.receivable.MessageDeleteFrame
 import chat.stoat.api.realtime.frames.receivable.MessageFrame
 import chat.stoat.api.realtime.frames.receivable.MessageReactFrame
 import chat.stoat.api.realtime.frames.receivable.MessageUpdateFrame
+import chat.stoat.api.realtime.frames.receivable.clearFields
 import chat.stoat.api.realtime.frames.receivable.PongFrame
 import chat.stoat.api.realtime.frames.receivable.ReadyFrame
 import chat.stoat.api.realtime.frames.receivable.ServerCreateFrame
@@ -402,7 +403,7 @@ object RealtimeSocket {
                 }
 
                 StoatAPI.messageCache[messageUpdateFrame.id] =
-                    oldMessage.mergeWithPartial(rawMessage)
+                    oldMessage.mergeWithPartial(rawMessage).clearFields(messageUpdateFrame.clear)
 
                 messageUpdateFrame.channel.let {
                     if (StoatAPI.channelCache[it] == null) {

@@ -28,6 +28,7 @@ import chat.stoat.api.realtime.frames.receivable.MessageFrame
 import chat.stoat.api.realtime.frames.receivable.MessageReactFrame
 import chat.stoat.api.realtime.frames.receivable.MessageUnreactFrame
 import chat.stoat.api.realtime.frames.receivable.MessageUpdateFrame
+import chat.stoat.api.realtime.frames.receivable.clearFields
 import chat.stoat.api.routes.channel.SendMessageReply
 import chat.stoat.api.routes.channel.ackChannel
 import chat.stoat.api.routes.channel.editMessage
@@ -1042,7 +1043,7 @@ class ChannelScreenViewModel(
                             current.map { m ->
                                 if (m is ChannelScreenItem.RegularMessage && m.message.id == it.id) {
                                     ChannelScreenItem.RegularMessage(
-                                        m.message.mergeWithPartial(messageFrame),
+                                        m.message.mergeWithPartial(messageFrame).clearFields(it.clear),
                                         if (messageFrame.content != null) updatedAst else m.mdAst,
                                     )
                                 } else {

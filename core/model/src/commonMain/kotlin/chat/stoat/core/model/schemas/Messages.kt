@@ -44,6 +44,7 @@ data class Message(
             embeds = partial.embeds ?: embeds,
             mentions = partial.mentions ?: mentions,
             masquerade = partial.masquerade ?: masquerade,
+            pinned = partial.pinned ?: pinned,
             type = partial.type ?: type,
             tail = partial.tail ?: tail
         )

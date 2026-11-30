@@ -35,6 +35,10 @@ import chat.stoat.api.internals.PermissionBit
 import chat.stoat.api.internals.Roles
 import chat.stoat.api.internals.has
 import chat.stoat.api.routes.channel.deleteMessage
+import chat.stoat.api.routes.channel.pinMessage
+import chat.stoat.api.routes.channel.unpinMessage
+import chat.stoat.core.model.schemas.ChannelType
+import chat.stoat.internals.extensions.rememberChannelPermissions
 import chat.stoat.api.routes.channel.react
 import chat.stoat.callbacks.UiCallbacks
 import chat.stoat.composables.chat.Message
@@ -62,10 +66,15 @@ import chat.stoat.shared.resources.message_context_sheet_actions_delete_confirma
 import chat.stoat.shared.resources.message_context_sheet_actions_delete_confirmation_yes
 import chat.stoat.shared.resources.message_context_sheet_actions_edit
 import chat.stoat.shared.resources.message_context_sheet_actions_mark_unread
+import chat.stoat.shared.resources.message_context_sheet_actions_pin
+import chat.stoat.shared.resources.message_context_sheet_actions_pin_failed
+import chat.stoat.shared.resources.message_context_sheet_actions_unpin
+import chat.stoat.shared.resources.message_context_sheet_actions_unpin_failed
 import chat.stoat.shared.resources.message_context_sheet_actions_react
 import chat.stoat.shared.resources.message_context_sheet_actions_reply
 import chat.stoat.shared.resources.message_context_sheet_actions_report
 import chat.stoat.shared.resources.share
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -95,6 +104,11 @@ fun MessageContextSheet(
     }
 
     val toaster = LocalToaster.current
+    val channelPermissions by rememberChannelPermissions(message.channel.orEmpty())
+    val canPin = message.system == null && (
+        channelPermissions has PermissionBit.ManageMessages ||
+            StoatAPI.channelCache[message.channel]?.channelType == ChannelType.DirectMessage
+        )
     val clipboardManager = LocalClipboardManager.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -384,6 +398,45 @@ fun MessageContextSheet(
                 onClick = {
                     coroutineScope.launch {
                         UiCallbacks.editMessage(messageId)
+                        onHideSheet()
+                    }
+                }
+            )
+        }
+
+        if (canPin) {
+            val pinned = message.pinned == true
+            SheetButton(
+                leadingContent = {
+                    Icon(
+                        painter = (if (pinned) StoatIcons.Unpinned else StoatIcons.Pinned).painter(),
+                        contentDescription = null
+                    )
+                },
+                headlineContent = {
+                    Text(
+                        text = stringResource(
+                            if (pinned) Res.string.message_context_sheet_actions_unpin
+                            else Res.string.message_context_sheet_actions_pin
+                        ),
+                    )
+                },
+                onClick = {
+                    val channelId = message.channel ?: return@SheetButton
+                    coroutineScope.launch {
+                        try {
+                            if (pinned) unpinMessage(channelId, messageId)
+                            else pinMessage(channelId, messageId)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            toaster.show(
+                                getString(
+                                    if (pinned) Res.string.message_context_sheet_actions_unpin_failed
+                                    else Res.string.message_context_sheet_actions_pin_failed
+                                )
+                            )
+                        }
                         onHideSheet()
                     }
                 }

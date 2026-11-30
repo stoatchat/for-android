@@ -488,6 +488,10 @@
     <string name="message_context_sheet_actions_react">React</string>
     <string name="message_context_sheet_actions_report">Report</string>
     <string name="message_context_sheet_actions_mark_unread">Mark as unread</string>
+    <string name="message_context_sheet_actions_pin">Pin message</string>
+    <string name="message_context_sheet_actions_unpin">Unpin message</string>
+    <string name="message_context_sheet_actions_pin_failed">Couldn't pin the message. Try again.</string>
+    <string name="message_context_sheet_actions_unpin_failed">Couldn't unpin the message. Try again.</string>
 
     <string name="message_context_sheet_actions_delete_confirmation_title">Delete message?</string>
     <string name="message_context_sheet_actions_delete_confirmation_body">It will be gone forever (a long time!)</string>
