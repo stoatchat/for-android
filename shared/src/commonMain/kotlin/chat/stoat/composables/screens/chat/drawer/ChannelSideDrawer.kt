@@ -55,7 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,11 +68,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -98,6 +102,7 @@ import chat.stoat.composables.generic.GroupIcon
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.generic.presenceFromStatus
 import chat.stoat.composables.screens.chat.ChannelIcon
+import chat.stoat.core.designsystem.theme.LocalThemeIsDark
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
@@ -170,6 +175,35 @@ fun ChannelSideDrawer(
     }
     val channelListState = rememberLazyListState()
 
+    val hasBanner = server?.banner != null
+    val themeIsDark = LocalThemeIsDark.current
+    val bannerCollapseRange = with(LocalDensity.current) {
+        (ExpandedBannerHeight - CollapsedBannerHeight).toPx()
+    }
+    val bannerCollapse = remember(currentServer) { mutableFloatStateOf(0f) }
+    val bannerScrollConnection = remember(bannerCollapse, bannerCollapseRange) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y >= 0f) return Offset.Zero
+                val previous = bannerCollapse.floatValue
+                bannerCollapse.floatValue =
+                    (previous - available.y).coerceAtMost(bannerCollapseRange)
+                return Offset(0f, previous - bannerCollapse.floatValue)
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                if (available.y <= 0f) return Offset.Zero
+                val previous = bannerCollapse.floatValue
+                bannerCollapse.floatValue = (previous - available.y).coerceAtLeast(0f)
+                return Offset(0f, previous - bannerCollapse.floatValue)
+            }
+        }
+    }
+
     LaunchedEffect(currentDestination) {
         if (currentDestination is ChatRouterDestination.Channel && currentServer != null) {
             val channelIndex = categorisedChannels?.indexOfFirst {
@@ -181,6 +215,7 @@ fun ChannelSideDrawer(
             val firstVisibleIndex = kotlin.math.max(0, channelIndex - 2)
 
             // Add an offset to the scroll position so it is obvious to the user that they are not at the top.
+            if (firstVisibleIndex > 0) bannerCollapse.floatValue = bannerCollapseRange
             channelListState.animateScrollToItem(
                 firstVisibleIndex,
                 if (firstVisibleIndex == 0) 0 else 85
@@ -188,20 +223,11 @@ fun ChannelSideDrawer(
         }
     }
 
-    val isAtFirst by remember { derivedStateOf { channelListState.firstVisibleItemIndex == 0 } }
-    val serverBannerHeight by animateDpAsState(
-        targetValue = if (server?.banner == null) {
-            76.dp // Magic number deducted by trial and error
-        } else if (isAtFirst) {
-            192.dp
-        } else {
-            128.dp
-        },
-        animationSpec = tween(
-            durationMillis = 300,
-            delayMillis = 0
-        ), label = "Server banner height"
-    )
+    val serverBannerHeight = if (hasBanner) {
+        ExpandedBannerHeight - with(LocalDensity.current) { bannerCollapse.floatValue.toDp() }
+    } else {
+        76.dp // Magic number deducted by trial and error
+    }
 
     val serverInfoOffset by animateDpAsState(
         if (LocalIsConnected.current)
@@ -612,6 +638,7 @@ fun ChannelSideDrawer(
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .weight(1f)
                 .fillMaxHeight()
+                .then(if (hasBanner) Modifier.nestedScroll(bannerScrollConnection) else Modifier)
         ) {
             Box(
                 Modifier
@@ -636,11 +663,14 @@ fun ChannelSideDrawer(
                             .fillMaxSize()
                     )
 
-                    with(MaterialTheme.colorScheme) {
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .drawBehind {
+                    val lightScrim = MaterialTheme.colorScheme.surfaceContainer
+                    val statusBarHeight =
+                        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .drawBehind {
+                                if (themeIsDark) {
                                     drawRect(
                                         Brush.linearGradient(
                                             listOf(
@@ -651,8 +681,18 @@ fun ChannelSideDrawer(
                                             Offset.Infinite.copy(x = 0f)
                                         ),
                                     )
-                                })
-                    }
+                                } else {
+                                    val solidUntil = (statusBarHeight + 40.dp).toPx() / size.height
+                                    val clearFrom = (statusBarHeight + 96.dp).toPx() / size.height
+                                    drawRect(
+                                        Brush.verticalGradient(
+                                            0f to lightScrim,
+                                            solidUntil.coerceIn(0f, 1f) to lightScrim,
+                                            clearFrom.coerceIn(0f, 1f) to Color.Transparent,
+                                        ),
+                                    )
+                                }
+                            })
                 }
 
                 Row(
@@ -663,7 +703,7 @@ fun ChannelSideDrawer(
                 ) {
                     CompositionLocalProvider(
                         LocalContentColor provides
-                                if (server?.banner != null) Color.White
+                                if (server?.banner != null && themeIsDark) Color.White
                                 else LocalContentColor.current
                     ) {
                         Row(
@@ -1171,6 +1211,8 @@ fun ChannelItem(
 }
 
 private const val MAX_VISIBLE_VOICE_PARTICIPANTS = 5
+private val ExpandedBannerHeight = 192.dp
+private val CollapsedBannerHeight = 128.dp
 
 @Composable
 private fun VoiceChannelParticipantPreview(
