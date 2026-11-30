@@ -293,7 +293,6 @@ private fun ProfileBanner(
             MaterialTheme.colorScheme.tertiaryContainer,
         )
     )
-    val decoration = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f)
 
     Box(
         modifier = modifier
@@ -310,15 +309,6 @@ private fun ProfileBanner(
                 }
             )
     ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 56.dp, y = (-64).dp)
-                .size(220.dp)
-                .graphicsLayer { rotationZ = 18f }
-                .background(decoration, MaterialShapes.Flower.toShape())
-        )
-
         AnimatedVisibility(
             visible = url != null,
             enter = fadeIn(MaterialTheme.motionScheme.slowEffectsSpec()),
