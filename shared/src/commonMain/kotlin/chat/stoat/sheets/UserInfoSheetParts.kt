@@ -6,10 +6,18 @@
 
 package chat.stoat.sheets
 
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.geometry.Size
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -111,6 +119,7 @@ import chat.stoat.core.model.schemas.Server
 import chat.stoat.core.model.schemas.User
 import chat.stoat.core.model.schemas.UserBadges
 import chat.stoat.core.model.schemas.has
+import chat.stoat.internals.text.stripPUAChars
 import chat.stoat.internals.resolveTimestamp
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.badge_bot_alt
@@ -170,7 +179,8 @@ private class HeroMetrics(
     val avatarSize: Dp,
     val backdropSize: Dp,
 ) {
-    fun clusterSize(hasBackdrop: Boolean) = if (hasBackdrop) backdropSize else avatarSize + AvatarRingWidth * 2
+    fun clusterSize(hasBackdrop: Boolean) =
+        if (hasBackdrop) backdropSize else avatarSize + AvatarRingWidth * 2
 }
 
 private fun heroMetrics(presentation: UserInfoPresentation) = when (presentation) {
@@ -472,7 +482,12 @@ internal fun ProfileIdentity(
 
                 Pill(
                     text = stringResource(
-                        presenceDescription(presenceFromStatus(user.status?.presence, user.online ?: false))
+                        presenceDescription(
+                            presenceFromStatus(
+                                user.status?.presence,
+                                user.online ?: false
+                            )
+                        )
                     ),
                     container = MaterialTheme.colorScheme.surfaceContainerHigh,
                     content = MaterialTheme.colorScheme.onSurface,
@@ -512,7 +527,12 @@ internal fun ProfileIdentity(
 @Composable
 private fun StatusBubble(text: String, selectable: Boolean, modifier: Modifier = Modifier) {
     Surface(
-        shape = RoundedCornerShape(topStart = 4.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 24.dp),
+        shape = RoundedCornerShape(
+            topStart = 4.dp,
+            topEnd = 24.dp,
+            bottomEnd = 24.dp,
+            bottomStart = 24.dp
+        ),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = modifier,
@@ -641,16 +661,21 @@ private fun MutualGroup(title: String, entries: List<MutualEntry>) {
         targetValue = if (expanded) 180f else 0f,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
     )
-    val count = 1 + if (expanded) entries.size else 0
+    val joined by animateFloatAsState(
+        targetValue = if (expanded) 1f else 0f,
+        animationSpec = if (expanded) {
+            MaterialTheme.motionScheme.defaultSpatialSpec()
+        } else {
+            MaterialTheme.motionScheme.fastSpatialSpec()
+        },
+    )
+    val count = 1 + entries.size
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-        modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
-    ) {
+    Column {
         SegmentedListItem(
             colors = userInfoListColors(),
             onClick = { expanded = !expanded },
-            shapes = ListItemDefaults.segmentedShapes(0, count),
+            shapes = joinedHeaderShapes(joined),
             leadingContent = { AvatarStack(entries) },
             supportingContent = {
                 Text(
@@ -670,16 +695,27 @@ private fun MutualGroup(title: String, entries: List<MutualEntry>) {
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
 
-        if (expanded) {
-            entries.forEachIndexed { index, entry ->
-                key(entry.key) {
-                    SegmentedListItem(
-                        colors = userInfoListColors(),
-                        shapes = ListItemDefaults.segmentedShapes(index + 1, count),
-                        leadingContent = { entry.icon(40.dp) },
-                        supportingContent = entry.supporting?.let { { Text(it) } },
-                    ) {
-                        Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                    fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
+                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                modifier = Modifier.padding(top = ListItemDefaults.SegmentedGap),
+            ) {
+                entries.forEachIndexed { index, entry ->
+                    key(entry.key) {
+                        SegmentedListItem(
+                            colors = userInfoListColors(),
+                            shapes = ListItemDefaults.segmentedShapes(index + 1, count),
+                            leadingContent = { entry.icon(40.dp) },
+                            supportingContent = entry.supporting?.let { { Text(it) } },
+                        ) {
+                            Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -687,12 +723,56 @@ private fun MutualGroup(title: String, entries: List<MutualEntry>) {
     }
 }
 
+/**
+ * Blends the header between a standalone item ([joined] = 0) and the first item of a group ([joined] = 1).
+ */
+@Composable
+private fun joinedHeaderShapes(joined: Float): ListItemShapes {
+    val single = ListItemDefaults.segmentedShapes(0, 1)
+    val first = ListItemDefaults.segmentedShapes(0, 2)
+    if (joined <= 0f) return single
+    if (joined >= 1f) return first
+
+    fun blend(from: Shape, to: Shape): Shape {
+        if (from !is CornerBasedShape || to !is CornerBasedShape) return if (joined < 0.5f) from else to
+        return from.copy(
+            topStart = LerpCornerSize(from.topStart, to.topStart, joined),
+            topEnd = LerpCornerSize(from.topEnd, to.topEnd, joined),
+            bottomEnd = LerpCornerSize(from.bottomEnd, to.bottomEnd, joined),
+            bottomStart = LerpCornerSize(from.bottomStart, to.bottomStart, joined),
+        )
+    }
+
+    return ListItemShapes(
+        shape = blend(single.shape, first.shape),
+        selectedShape = blend(single.selectedShape, first.selectedShape),
+        pressedShape = blend(single.pressedShape, first.pressedShape),
+        focusedShape = blend(single.focusedShape, first.focusedShape),
+        hoveredShape = blend(single.hoveredShape, first.hoveredShape),
+        draggedShape = blend(single.draggedShape, first.draggedShape),
+    )
+}
+
+private class LerpCornerSize(
+    private val from: CornerSize,
+    private val to: CornerSize,
+    private val fraction: Float,
+) : CornerSize {
+    override fun toPx(shapeSize: Size, density: Density): Float =
+        lerp(from.toPx(shapeSize, density), to.toPx(shapeSize, density), fraction)
+}
+
 @Composable
 private fun relativeAge(epochSeconds: Long): String {
     val days = (Clock.System.now().epochSeconds - epochSeconds).coerceAtLeast(0) / 86_400
     return when {
         days < 1 -> stringResource(Res.string.user_info_sheet_joined_today)
-        days < 30 -> pluralStringResource(Res.plurals.user_info_sheet_joined_days_ago, days.toInt(), days)
+        days < 30 -> pluralStringResource(
+            Res.plurals.user_info_sheet_joined_days_ago,
+            days.toInt(),
+            days
+        )
+
         days < 365 -> (days / 30).let {
             pluralStringResource(Res.plurals.user_info_sheet_joined_months_ago, it.toInt(), it)
         }
@@ -711,7 +791,8 @@ private fun JoinedTiles(tiles: List<Pair<String, Long>>) {
     val scheme = MaterialTheme.colorScheme
     val tones = listOf(
         scheme.secondaryContainer to scheme.onSecondaryContainer,
-        scheme.tertiary.copy(alpha = 0.18f).compositeOver(scheme.surfaceContainerLow) to scheme.onSurface,
+        scheme.tertiary.copy(alpha = 0.18f)
+            .compositeOver(scheme.surfaceContainerLow) to scheme.onSurface,
     )
     Row(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -775,7 +856,7 @@ internal fun LazyListScope.profileSections(
     onToggleRole: (String, Boolean) -> Unit,
     presentation: UserInfoPresentation,
 ) {
-    val bio = profile?.content?.takeIf { it.isNotBlank() }
+    val bio = profile?.content?.stripPUAChars()?.takeIf { it.isNotBlank() }
     if (bio != null || profileLoading) {
         item(key = "bio") {
             val enterSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -863,7 +944,8 @@ internal fun LazyListScope.profileSections(
                                     entries = mutualServers.map { mutualServer ->
                                         MutualEntry(
                                             key = mutualServer.id.orEmpty(),
-                                            name = mutualServer.name ?: stringResource(Res.string.unknown),
+                                            name = mutualServer.name
+                                                ?: stringResource(Res.string.unknown),
                                             supporting = null,
                                         ) { size ->
                                             ServerIconImage(mutualServer, Modifier.size(size))
@@ -921,7 +1003,10 @@ internal fun LazyListScope.profileSections(
                                     colors = userInfoListColors(),
                                     checked = entry.assigned,
                                     onCheckedChange = { onToggleRole(entry.id, it) },
-                                    shapes = ListItemDefaults.segmentedShapes(index, roles.available.size)
+                                    shapes = ListItemDefaults.segmentedShapes(
+                                        index,
+                                        roles.available.size
+                                    )
                                         .let { it.copy(selectedShape = it.shape) },
                                     enabled = entry.enabled,
                                     leadingContent = {
@@ -941,7 +1026,8 @@ internal fun LazyListScope.profileSections(
                                     },
                                 ) {
                                     Text(
-                                        text = entry.role.name ?: stringResource(Res.string.unknown),
+                                        text = entry.role.name
+                                            ?: stringResource(Res.string.unknown),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -1061,6 +1147,7 @@ private fun UserIdRow(userId: String) {
         }
     }
 }
+
 @Composable
 private fun BadgeIcon(badge: UserBadges) {
     val label = userBadgeLabel(badge)

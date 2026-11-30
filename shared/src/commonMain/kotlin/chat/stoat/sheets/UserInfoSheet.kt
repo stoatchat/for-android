@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -143,6 +144,7 @@ fun UserInfoSheet(
                 ModalBottomSheet(
                     sheetState = sheetState,
                     onDismissRequest = onDismissRequest,
+                    modifier = Modifier.statusBarsPadding(),
                 ) {
                     UserInfoSheetContent(
                         userId = userId,
@@ -315,7 +317,12 @@ internal fun UserInfoSheetContent(
 
     val isSelf = userId == StoatAPI.selfId
     val expectMutualServers = remember(userId, serverId) {
-        !isSelf && (serverId != null || StoatAPI.serverCache.keys.any { StoatAPI.members.hasMember(it, userId) })
+        !isSelf && (serverId != null || StoatAPI.serverCache.keys.any {
+            StoatAPI.members.hasMember(
+                it,
+                userId
+            )
+        })
     }
     var mutual by remember(userId) { mutableStateOf<MutualResponse?>(null) }
     var mutualLoading by remember(userId) { mutableStateOf(!isSelf) }
