@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 
 sealed interface GifFilter {
     data object Featured : GifFilter
+    data object Favourites : GifFilter
     data class Search(val query: String) : GifFilter
 }
 
@@ -79,12 +80,14 @@ class GifPickerState internal constructor(private val scope: CoroutineScope) {
 
     fun loadMore() {
         val current = filter ?: return
+        if (current == GifFilter.Favourites) return
         if (endReached || resultsState == LoadState.Loading) return
         resultsState = LoadState.Loading
         pageJob = scope.launch {
             try {
                 val page = when (current) {
                     GifFilter.Featured -> GifboxApi.featured(cursor)
+                    GifFilter.Favourites -> return@launch
                     is GifFilter.Search -> GifboxApi.search(current.query, cursor)
                 }
                 val known = results.mapTo(HashSet()) { it.id }

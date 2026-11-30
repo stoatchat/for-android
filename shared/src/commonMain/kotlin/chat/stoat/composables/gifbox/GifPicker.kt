@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -35,6 +36,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -48,6 +51,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +62,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -70,17 +78,21 @@ import chat.stoat.composables.media.LoopingVideo
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
+import chat.stoat.internals.GifFavourites
 import chat.stoat.navigation.BackHandler
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.emoji_picker_clear_search
 import chat.stoat.shared.resources.gif_picker_back_to_categories
 import chat.stoat.shared.resources.gif_picker_end_of_results
 import chat.stoat.shared.resources.gif_picker_error
+import chat.stoat.shared.resources.gif_picker_favourites
+import chat.stoat.shared.resources.gif_picker_favourites_hint
 import chat.stoat.shared.resources.gif_picker_no_results_body
 import chat.stoat.shared.resources.gif_picker_no_results_title
 import chat.stoat.shared.resources.gif_picker_search_placeholder
 import chat.stoat.shared.resources.gif_picker_trending
 import chat.stoat.shared.resources.gif_picker_upload
+import chat.stoat.shared.resources.gif_unfavourite
 import chat.stoat.shared.resources.retry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -134,13 +146,25 @@ fun GifPicker(
         AnimatedContent(
             targetState = state.filter,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
-            contentKey = { it == null },
+            contentKey = {
+                when (it) {
+                    null -> 0
+                    GifFilter.Favourites -> 1
+                    else -> 2
+                }
+            },
             modifier = Modifier.fillMaxSize(),
             label = "gifPickerContent",
         ) { filter ->
             if (filter == null) {
                 GifCategories(
                     state = state,
+                    bottomInset = bottomInset,
+                )
+            } else if (filter == GifFilter.Favourites) {
+                GifFavouritesGrid(
+                    onGifSelected = onGifSelected,
+                    onGifLongPress = onGifLongPress,
                     bottomInset = bottomInset,
                 )
             } else {
@@ -255,6 +279,15 @@ private fun GifCategories(state: GifPickerState, bottomInset: Dp) {
         contentPadding = PaddingValues(bottom = 8.dp + bottomInset),
         modifier = Modifier.fillMaxSize(),
     ) {
+        GifFavourites.mostRecent()?.let { mostRecent ->
+            item(key = "favourites") {
+                CategoryTile(
+                    label = stringResource(Res.string.gif_picker_favourites),
+                    preview = GifFavourites.asGifboxGif(mostRecent).media,
+                    onClick = { state.open(GifFilter.Favourites) },
+                )
+            }
+        }
         item(key = "featured") {
             CategoryTile(
                 label = stringResource(Res.string.gif_picker_trending),
@@ -428,6 +461,75 @@ private fun GifResults(
                     body = stringResource(Res.string.gif_picker_end_of_results),
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun GifFavouritesGrid(
+    onGifSelected: (GifboxGif) -> Unit,
+    onGifLongPress: (GifboxGif) -> Unit,
+    bottomInset: Dp,
+) {
+    val haptics = LocalHapticFeedback.current
+    val favourites = GifFavourites.gifs().distinctBy { it.url }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = 8.dp + bottomInset),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        items(favourites, key = { it.url }) { favourite ->
+            val gif = GifFavourites.asGifboxGif(favourite)
+            var menuOpen by remember { mutableStateOf(false) }
+
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .combinedClickable(
+                        onClick = { onGifSelected(gif) },
+                        onLongClick = {
+                            if (gif.id.isNotEmpty()) {
+                                onGifLongPress(gif)
+                            } else {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                menuOpen = true
+                            }
+                        },
+                    )
+            ) {
+                GifMedia(gif.media, Modifier.fillMaxSize())
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.gif_unfavourite)) },
+                        leadingIcon = {
+                            Icon(StoatIcons.Unfavourite.painter(), contentDescription = null)
+                        },
+                        onClick = {
+                            menuOpen = false
+                            GifFavourites.remove(favourite.url)
+                        },
+                    )
+                }
+            }
+        }
+
+        item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                text = stringResource(Res.string.gif_picker_favourites_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+            )
         }
     }
 }

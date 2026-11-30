@@ -3,11 +3,13 @@ package chat.stoat.api.settings
 import chat.stoat.core.model.schemas.EmojiUsage
 import chat.stoat.core.model.schemas.FavouriteEmoji
 import chat.stoat.core.model.schemas.FavouriteEmojis
+import chat.stoat.core.model.schemas.FavouriteGif
 import chat.stoat.core.model.schemas.FavouritesSettings
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlin.math.pow
 import kotlin.time.Clock
@@ -30,6 +32,17 @@ private val JsonElement?.stringOrNull: String?
 internal fun cleanFavourites(input: JsonElement): FavouritesSettings {
     val obj = input as? JsonObject ?: throw IllegalArgumentException("favourites is not an object")
     val now = Clock.System.now()
+
+    val gifs = (obj["gifs"] as? JsonArray).orEmpty().mapNotNull { entry ->
+        val gif = entry as? JsonObject ?: return@mapNotNull null
+        val url = gif["url"].stringOrNull?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        val name = gif["name"].stringOrNull?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        val preview = gif["preview"].stringOrNull?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        val at = gif["favouritedAt"].stringOrNull?.takeIf { parseJsDate(it) != null }
+            ?: return@mapNotNull null
+        val image = (gif["image"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
+        FavouriteGif(url, name, preview, at, image)
+    }
 
     val emojis = obj["emojis"] as? JsonObject
 
@@ -58,7 +71,7 @@ internal fun cleanFavourites(input: JsonElement): FavouritesSettings {
     }.toMap()
 
     return FavouritesSettings(
-        gifs = obj["gifs"] as? JsonArray ?: JsonArray(emptyList()),
+        gifs = gifs,
         emojis = FavouriteEmojis(favourites, usageMap),
     )
 }

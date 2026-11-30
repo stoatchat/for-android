@@ -35,7 +35,7 @@ object GifboxEmbeds {
         return GifboxGif(
             id = id,
             title = embed.title.orEmpty(),
-            url = GifboxLinks.viewUrl(id),
+            url = embed.originalURL ?: GifboxLinks.viewUrl(id),
             media = GifboxMediaSet(
                 mp4 = GifboxMedia(
                     url = video,

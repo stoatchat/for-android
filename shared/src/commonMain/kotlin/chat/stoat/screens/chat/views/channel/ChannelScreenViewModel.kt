@@ -521,6 +521,7 @@ class ChannelScreenViewModel(
             attachmentsOverride = emptyList(),
             keepDraftContent = true,
         )
+        if (gif.id.isEmpty()) return true
         viewModelScope.launch {
             try {
                 GifboxApi.share(gif.id)

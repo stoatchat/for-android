@@ -34,12 +34,15 @@ import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.components.SheetButton
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
+import chat.stoat.internals.GifFavourites
 import chat.stoat.internals.Platform
 import chat.stoat.platform.LocalToaster
 import chat.stoat.platform.plainTextClipEntry
 import chat.stoat.platform.show
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.copied
+import chat.stoat.shared.resources.gif_favourite
+import chat.stoat.shared.resources.gif_unfavourite
 import chat.stoat.shared.resources.gifbox_admin_panel
 import chat.stoat.shared.resources.gifbox_copy_link
 import chat.stoat.shared.resources.gifbox_open
@@ -75,6 +78,25 @@ fun GifboxSheet(id: String, onDismiss: () -> Unit, gif: GifboxGif? = null) {
     }
 
     details?.let { GifboxSheetHeader(it) }
+
+    details?.takeIf(GifFavourites::canFavourite)?.let { favouritable ->
+        val favourited = GifFavourites.isFavourite(favouritable.url)
+        SheetButton(
+            headlineContent = {
+                Text(stringResource(if (favourited) Res.string.gif_unfavourite else Res.string.gif_favourite))
+            },
+            leadingContent = {
+                Icon(
+                    (if (favourited) StoatIcons.Unfavourite else StoatIcons.Favourite).painter(),
+                    contentDescription = null
+                )
+            },
+            onClick = {
+                GifFavourites.toggle(favouritable)
+                onDismiss()
+            },
+        )
+    }
 
     SheetButton(
         headlineContent = { Text(stringResource(Res.string.gifbox_open)) },

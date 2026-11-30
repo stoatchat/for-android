@@ -5,20 +5,11 @@ import chat.stoat.api.settings.SyncedSettings
 import chat.stoat.api.settings.decayedEmojiScore
 import chat.stoat.core.model.schemas.EmojiUsage
 import chat.stoat.core.model.schemas.FavouriteEmoji
-import chat.stoat.core.model.schemas.FavouritesSettings
 import chat.stoat.shared.resources.Res
-import co.touchlab.kermit.Logger
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 private class WebEmojiMapping(entries: List<List<String>>) {
@@ -52,11 +43,6 @@ sealed interface StoredEmoji {
 }
 
 object EmojiFavourites {
-    private const val PUSH_DELAY_MS = 1000L
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var pendingPush: Job? = null
-
     private val ULID_REGEX = Regex("^[0-9A-HJKMNP-TV-Z]{26}$")
 
     fun isCustomEmoji(id: String): Boolean =
@@ -98,9 +84,9 @@ object EmojiFavourites {
         val updated = if (favourites.any { it.id == id }) {
             favourites.filterNot { it.id == id }
         } else {
-            favourites + FavouriteEmoji(id, nowIso())
+            favourites + FavouriteEmoji(id, FavouritesSync.nowIso())
         }
-        stage(current.copy(emojis = current.emojis.copy(favourites = updated)))
+        FavouritesSync.stage(current.copy(emojis = current.emojis.copy(favourites = updated)))
     }
 
     fun recordUse(emoji: String) {
@@ -113,8 +99,8 @@ object EmojiFavourites {
             val lastUsed = runCatching { Instant.parse(usage.lastUsed) }.getOrNull() ?: now
             decayedEmojiScore(usage.score, (now - lastUsed).inWholeMilliseconds)
         } ?: 0.0
-        val entry = EmojiUsage(lastUsed = toIso(now), score = previousScore + 1)
-        stage(current.copy(emojis = current.emojis.copy(usageMap = usageMap + (id to entry))))
+        val entry = EmojiUsage(lastUsed = FavouritesSync.toIso(now), score = previousScore + 1)
+        FavouritesSync.stage(current.copy(emojis = current.emojis.copy(usageMap = usageMap + (id to entry))))
     }
 
     fun topEmoji(count: Int): List<String> {
@@ -129,23 +115,4 @@ object EmojiFavourites {
             .take(count)
             .map { it.first }
     }
-
-    private fun stage(value: FavouritesSettings) {
-        SyncedSettings.stageFavourites(value)
-        pendingPush?.cancel()
-        pendingPush = scope.launch {
-            delay(PUSH_DELAY_MS.milliseconds)
-            try {
-                SyncedSettings.pushFavourites()
-            } catch (e: Exception) {
-                Logger.e(e) { "Failed to sync favourites" }
-            }
-        }
-    }
-
-    private fun nowIso(): String = toIso(Clock.System.now())
-
-    // Millisecond precision, like JavaScript's Date#toISOString
-    private fun toIso(instant: Instant): String =
-        Instant.fromEpochMilliseconds(instant.toEpochMilliseconds()).toString()
 }

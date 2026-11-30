@@ -1467,6 +1467,10 @@
     <string name="gif_picker_end_of_results">Got a better GIF? Share it with everyone on Gifbox.</string>
     <string name="gif_picker_upload">Upload to Gifbox</string>
     <string name="gif_picker_error">Couldn't load GIFs</string>
+    <string name="gif_picker_favourites">Favourites</string>
+    <string name="gif_picker_favourites_hint">Favourite GIFs from their menu to stash them here.</string>
+    <string name="gif_favourite">Favourite GIF</string>
+    <string name="gif_unfavourite">Unfavourite GIF</string>
     <string name="gifbox_open">Open in Gifbox</string>
     <string name="gifbox_copy_link">Copy link to GIF</string>
     <string name="gifbox_report">Report GIF</string>

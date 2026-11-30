@@ -2,7 +2,6 @@ package chat.stoat.core.model.schemas
 
 import chat.stoat.core.model.data.OverridableColourScheme
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
@@ -33,9 +32,20 @@ data class ServerFoldersSettings(
  */
 @Serializable
 data class FavouritesSettings(
-    // Not used on Android yet; carried through so writes don't drop Web's favourite GIFs
-    val gifs: JsonArray = JsonArray(emptyList()),
+    val gifs: List<FavouriteGif> = emptyList(),
     val emojis: FavouriteEmojis = FavouriteEmojis(),
+)
+
+/**
+ * [url] is what gets sent and identifies the GIF; [preview] is a video, or an image if [image] is true.
+ */
+@Serializable
+data class FavouriteGif(
+    val url: String,
+    val name: String,
+    val preview: String,
+    val favouritedAt: String,
+    val image: Boolean? = null,
 )
 
 @Serializable
