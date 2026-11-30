@@ -51,6 +51,7 @@ import chat.stoat.shared.resources.settings_chat_hint_poorly_formed_settings_key
 import chat.stoat.shared.resources.settings_chat_hint_poorly_formed_settings_keys_key_ordering
 import chat.stoat.shared.resources.settings_chat_hint_poorly_formed_settings_keys_key_release_notes
 import chat.stoat.shared.resources.settings_chat_hint_poorly_formed_settings_keys_key_server_folders
+import chat.stoat.shared.resources.settings_chat_hint_poorly_formed_settings_keys_key_favourites
 import chat.stoat.shared.resources.settings_chat_hint_poorly_formed_settings_keys_key_unknown
 import chat.stoat.shared.resources.settings_chat_hint_poorly_formed_settings_keys_reset
 import chat.stoat.shared.resources.settings_chat_interactive_embeds
@@ -149,6 +150,7 @@ fun ChatSettingsScreen(
                                     "notifications" -> stringResource(Res.string.settings_chat_hint_poorly_formed_settings_keys_key_notifications)
                                     "release-notes" -> stringResource(Res.string.settings_chat_hint_poorly_formed_settings_keys_key_release_notes)
                                     "server-folders" -> stringResource(Res.string.settings_chat_hint_poorly_formed_settings_keys_key_server_folders)
+                                    "favourites" -> stringResource(Res.string.settings_chat_hint_poorly_formed_settings_keys_key_favourites)
                                     else -> stringResource(
                                         Res.string.settings_chat_hint_poorly_formed_settings_keys_key_unknown,
                                         key
@@ -168,7 +170,8 @@ fun ChatSettingsScreen(
                                     "android",
                                     "notifications",
                                     "release-notes",
-                                    "server-folders"
+                                    "server-folders",
+                                    "favourites"
                                 )
                             }) {
                                 TextButton(
@@ -180,6 +183,7 @@ fun ChatSettingsScreen(
                                                 "notifications" -> SyncedSettings.resetNotifications()
                                                 "release-notes" -> SyncedSettings.resetReleaseNotes()
                                                 "server-folders" -> SyncedSettings.resetServerFolders()
+                                                "favourites" -> SyncedSettings.resetFavourites()
                                             }
                                             LoadedSettings.poorlyFormedSettingsKeys -= key
                                         }
@@ -194,6 +198,7 @@ fun ChatSettingsScreen(
                                                 "notifications" -> stringResource(Res.string.settings_chat_hint_poorly_formed_settings_keys_key_notifications)
                                                 "release-notes" -> stringResource(Res.string.settings_chat_hint_poorly_formed_settings_keys_key_release_notes)
                                                 "server-folders" -> stringResource(Res.string.settings_chat_hint_poorly_formed_settings_keys_key_server_folders)
+                                                "favourites" -> stringResource(Res.string.settings_chat_hint_poorly_formed_settings_keys_key_favourites)
                                                 else -> key
                                             }
                                         )

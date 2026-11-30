@@ -2,6 +2,7 @@ package chat.stoat.core.model.schemas
 
 import chat.stoat.core.model.data.OverridableColourScheme
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
@@ -24,6 +25,36 @@ data class ServerFoldersSettings(
     val folders: List<ServerFolder> = emptyList()
 )
 
+
+/**
+ * Shared with Stoat for Web under the `favourites` key.
+ * Unicode emoji are keyed by Web's first shorthand, custom emoji by their ID.
+ * Timestamps are ISO-8601 strings as written by JavaScript's `Date`.
+ */
+@Serializable
+data class FavouritesSettings(
+    // Not used on Android yet; carried through so writes don't drop Web's favourite GIFs
+    val gifs: JsonArray = JsonArray(emptyList()),
+    val emojis: FavouriteEmojis = FavouriteEmojis(),
+)
+
+@Serializable
+data class FavouriteEmojis(
+    val favourites: List<FavouriteEmoji> = emptyList(),
+    val usageMap: Map<String, EmojiUsage> = emptyMap(),
+)
+
+@Serializable
+data class FavouriteEmoji(
+    val id: String,
+    val favouritedAt: String,
+)
+
+@Serializable
+data class EmojiUsage(
+    val lastUsed: String,
+    val score: Double,
+)
 
 @Serializable
 data class NotificationSettings(

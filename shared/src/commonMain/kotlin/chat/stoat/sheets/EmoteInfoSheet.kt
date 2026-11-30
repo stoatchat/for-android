@@ -35,12 +35,15 @@ import chat.stoat.core.model.schemas.Emoji
 import chat.stoat.core.model.schemas.Server
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.model.data.STOAT_FILES
+import chat.stoat.internals.EmojiFavourites
 import chat.stoat.internals.Platform
 import chat.stoat.platform.LocalToaster
 import chat.stoat.platform.show
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.copied
 import chat.stoat.shared.resources.copy
+import chat.stoat.shared.resources.emoji_favourite
+import chat.stoat.shared.resources.emoji_unfavourite
 import chat.stoat.shared.resources.emote_info_from_server
 import chat.stoat.shared.resources.emote_info_from_server_unknown
 import kotlinx.coroutines.launch
@@ -128,5 +131,24 @@ fun EmoteInfoSheet(id: String, onDismiss: () -> Unit) {
         }
     )
 
-
+    val favourited = EmojiFavourites.isFavourite(id)
+    SheetButton(
+        headlineContent = {
+            Text(
+                text = stringResource(
+                    if (favourited) Res.string.emoji_unfavourite else Res.string.emoji_favourite
+                )
+            )
+        },
+        leadingContent = {
+            Icon(
+                painter = (if (favourited) StoatIcons.Unfavourite else StoatIcons.Favourite).painter(),
+                contentDescription = null
+            )
+        },
+        onClick = {
+            EmojiFavourites.toggleFavourite(id)
+            onDismiss()
+        }
+    )
 }

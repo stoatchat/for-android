@@ -17,6 +17,7 @@ fun ReactSheet(messageId: String, onSelect: (String?) -> Unit) {
 
     EmojiPicker(
         restrictToServer = emoteServerRestriction(message.channel),
+        currentServer = message.channel?.let { StoatAPI.channelCache[it]?.server },
         noticeHorizontalPadding = 8.dp,
     ) {
         onSelect(it.removeSurrounding(":"))

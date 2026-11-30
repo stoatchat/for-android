@@ -7,6 +7,7 @@ import chat.stoat.api.routes.sync.SyncedSetting
 import chat.stoat.api.routes.sync.getKeys
 import chat.stoat.api.routes.sync.setKey
 import chat.stoat.core.model.schemas.AndroidSpecificSettings
+import chat.stoat.core.model.schemas.FavouritesSettings
 import chat.stoat.core.model.schemas.NotificationSettings
 import chat.stoat.core.model.schemas.OrderingSettings
 import chat.stoat.core.model.schemas.ReleaseNotesSettings
@@ -32,7 +33,14 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 @OptIn(ExperimentalAtomicApi::class)
 object SyncedSettings {
     private val KEYS =
-        arrayOf("ordering", "android", "notifications", "release-notes", "server-folders")
+        arrayOf(
+            "ordering",
+            "android",
+            "notifications",
+            "release-notes",
+            "server-folders",
+            "favourites"
+        )
 
     private val _fetchCompleted = CompletableDeferred<Unit>()
 
@@ -50,6 +58,7 @@ object SyncedSettings {
     private val _notifications = mutableStateOf(NotificationSettings())
     private val _releaseNotes = mutableStateOf(ReleaseNotesSettings())
     private val _serverFolders = mutableStateOf(ServerFoldersSettings())
+    private val _favourites = mutableStateOf(FavouritesSettings())
     private val revisions = AtomicReference(emptyMap<String, Long>())
     private val writeLock = Mutex()
 
@@ -63,6 +72,8 @@ object SyncedSettings {
         get() = _releaseNotes.value
     val serverFolders: ServerFoldersSettings
         get() = _serverFolders.value
+    val favourites: FavouritesSettings
+        get() = _favourites.value
 
     suspend fun fetch(apiToken: String = StoatAPI.sessionToken) {
         try {
@@ -112,6 +123,10 @@ object SyncedSettings {
 
             "server-folders" -> parseOrLogPoorlyFormed(key) {
                 _serverFolders.value = cleanServerFolders(StoatJson.parseToJsonElement(value))
+            }
+
+            "favourites" -> parseOrLogPoorlyFormed(key) {
+                _favourites.value = cleanFavourites(StoatJson.parseToJsonElement(value))
             }
         }
     }
@@ -189,6 +204,25 @@ object SyncedSettings {
     suspend fun updateServerFolders(value: ServerFoldersSettings) {
         _serverFolders.value = value
         write("server-folders", StoatJson.encodeToString(ServerFoldersSettings.serializer(), value))
+    }
+
+    /**
+     * Applies [value] locally and claims the revision now, so remote updates older than this
+     * change are ignored until [pushFavourites] sends it.
+     */
+    fun stageFavourites(value: FavouritesSettings) {
+        _favourites.value = value
+        setRevision("favourites", Clock.System.now().toEpochMilliseconds())
+    }
+
+    suspend fun pushFavourites() {
+        write("favourites", StoatJson.encodeToString(FavouritesSettings.serializer(), _favourites.value))
+    }
+
+    suspend fun resetFavourites() {
+        val default = FavouritesSettings()
+        _favourites.value = default
+        write("favourites", StoatJson.encodeToString(FavouritesSettings.serializer(), default))
     }
 
     suspend fun resetServerFolders() {

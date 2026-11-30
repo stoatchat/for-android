@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -64,18 +66,25 @@ import chat.stoat.callbacks.ActionChannel
 import chat.stoat.composables.generic.InfoNotice
 import chat.stoat.core.designsystem.components.IconPlaceholder
 import chat.stoat.core.designsystem.components.RemoteImage
+import chat.stoat.core.designsystem.icons.StoatIcon
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.StoatTweenFloat
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.internals.Category
+import chat.stoat.internals.EmojiFavourites
 import chat.stoat.internals.EmojiImpl
 import chat.stoat.internals.EmojiPickerItem
 import chat.stoat.internals.FitzpatrickSkinTone
 import chat.stoat.internals.UnicodeEmojiSection
 import chat.stoat.internals.allowedUnder
 import chat.stoat.shared.resources.Res
+import chat.stoat.shared.resources.emoji_favourite
+import chat.stoat.shared.resources.emoji_info
 import chat.stoat.shared.resources.emoji_picker_clear_search
+import chat.stoat.shared.resources.emoji_picker_favourites
+import chat.stoat.shared.resources.emoji_picker_frequently_used
+import chat.stoat.shared.resources.emoji_unfavourite
 import chat.stoat.shared.resources.emoji_picker_close_skin_tone_menu
 import chat.stoat.shared.resources.emoji_picker_external_emoji_notice
 import chat.stoat.shared.resources.emoji_picker_search_results_header
@@ -87,6 +96,9 @@ import chat.stoat.shared.resources.emoji_picker_skin_tone_fitzpatrick_6
 import chat.stoat.shared.resources.emoji_picker_skin_tone_none
 import chat.stoat.shared.resources.unknown
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -94,6 +106,7 @@ fun EmojiPicker(
     onSearchFocus: (Boolean) -> Unit = {},
     bottomInset: Dp = 0.dp,
     restrictToServer: String? = null,
+    currentServer: String? = null,
     noticeHorizontalPadding: Dp = 0.dp,
     onEmojiSelected: (String) -> Unit,
 ) {
@@ -101,13 +114,20 @@ fun EmojiPicker(
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
 
-    val emojiImpl = remember(restrictToServer) { EmojiImpl(restrictToServer) }
+    val emojiImpl = remember(restrictToServer, currentServer) {
+        EmojiImpl(restrictToServer, currentServer)
+    }
     val showExternalEmojiNotice = remember(restrictToServer) {
         restrictToServer != null && StoatAPI.emojiCache.values.any { !it.allowedUnder(restrictToServer) }
     }
     // grid items placed before pickerList
     val leadingItems = if (showExternalEmojiNotice) 1 else 0
-    val pickerList = remember(emojiImpl) { emojiImpl.flatPickerList() }
+    val favouriteIds = EmojiFavourites.favourites()
+    // Snapshot so the section doesn't reshuffle while picking several emoji in a row
+    val frequentIds = remember(emojiImpl) { EmojiFavourites.topEmoji(FREQUENTLY_USED_COUNT) }
+    val pickerList = remember(emojiImpl, favouriteIds) {
+        emojiImpl.flatPickerList(favouriteIds, frequentIds)
+    }
     val servers = remember(emojiImpl) { emojiImpl.serversWithEmotes() }
     val categorySpans = remember(pickerList) { emojiImpl.categorySpans(pickerList) }
 
@@ -182,7 +202,6 @@ fun EmojiPicker(
     }
 
     val onServerEmoteInfo: (String) -> Unit = {
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         scope.launch {
             ActionChannel.send(
                 Action.EmoteInfo(
@@ -191,17 +210,41 @@ fun EmojiPicker(
             )
         }
     }
+    // Repeated taps on the same emoji within a second count as one use, like on Web
+    val lastPickAt = remember { mutableMapOf<String, TimeMark>() }
+    val recordPick: (String) -> Unit = { id ->
+        val previous = lastPickAt[id]
+        lastPickAt[id] = TimeSource.Monotonic.markNow()
+        if (previous == null || previous.elapsedNow() > 1.seconds) {
+            EmojiFavourites.recordUse(id)
+        }
+    }
+
     val onEmojiClick: (EmojiPickerItem) -> Unit = {
         haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
         when (it) {
-            is EmojiPickerItem.UnicodeEmoji -> onEmojiSelected(
-                emojiImpl.applyFitzpatrickSkinTone(
-                    it,
-                    currentSkinTone
+            is EmojiPickerItem.UnicodeEmoji -> {
+                onEmojiSelected(
+                    emojiImpl.applyFitzpatrickSkinTone(
+                        it,
+                        currentSkinTone
+                    )
                 )
-            )
+                recordPick(it.character)
+            }
 
-            is EmojiPickerItem.ServerEmote -> onEmojiSelected(":${it.emote.id}:")
+            is EmojiPickerItem.ServerEmote -> it.emote.id?.let { id ->
+                onEmojiSelected(":$id:")
+                recordPick(id)
+            }
+
+            else -> {}
+        }
+    }
+    val onToggleFavourite: (EmojiPickerItem) -> Unit = {
+        when (it) {
+            is EmojiPickerItem.UnicodeEmoji -> EmojiFavourites.toggleFavourite(it.character)
+            is EmojiPickerItem.ServerEmote -> it.emote.id?.let(EmojiFavourites::toggleFavourite)
             else -> {}
         }
     }
@@ -382,6 +425,24 @@ fun EmojiPicker(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                listOf(
+                    Category.Favourites to StoatIcons.EmojiFavourites,
+                    Category.FrequentlyUsed to StoatIcons.EmojiFrequentlyUsed,
+                ).filter { (category, _) -> category in categorySpans }.forEach { (category, icon) ->
+                    CategoryIcon(
+                        icon = icon,
+                        selected = currentCategory.value == category,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+                            scope.launch {
+                                val index = pickerList.indexOfFirst {
+                                    it is EmojiPickerItem.Section && it.category == category
+                                }
+                                gridState.scrollToItem(index + leadingItems)
+                            }
+                        }
+                    )
+                }
                 servers.forEach { server ->
                     Column(
                         modifier = Modifier
@@ -543,6 +604,7 @@ fun EmojiPicker(
                     item = searchResults[index],
                     skinToneFactory = { emojiImpl.applyFitzpatrickSkinTone(it, currentSkinTone) },
                     onClick = onEmojiClick,
+                    onToggleFavourite = onToggleFavourite,
                     onServerEmoteInfo = onServerEmoteInfo,
                     lesserHeaders = true
                 )
@@ -574,6 +636,7 @@ fun EmojiPicker(
                     item = pickerList[index],
                     skinToneFactory = { emojiImpl.applyFitzpatrickSkinTone(it, currentSkinTone) },
                     onClick = onEmojiClick,
+                    onToggleFavourite = onToggleFavourite,
                     onServerEmoteInfo = onServerEmoteInfo
                 )
             }
@@ -590,25 +653,111 @@ fun EmojiPicker(
     }
 }
 
+private const val FREQUENTLY_USED_COUNT = 27
+
+@Composable
+private fun CategoryIcon(
+    icon: StoatIcon,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .then(
+                if (selected) {
+                    Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+                } else {
+                    Modifier
+                }
+            )
+            .aspectRatio(1f)
+            .padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            painter = icon.painter(),
+            contentDescription = null,
+            tint = if (selected) MaterialTheme.colorScheme.primary else LocalContentColor.current
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ColumnScope.PickerItem(
     item: EmojiPickerItem,
     skinToneFactory: (EmojiPickerItem.UnicodeEmoji) -> String,
     onClick: (EmojiPickerItem) -> Unit,
+    onToggleFavourite: (EmojiPickerItem) -> Unit,
     onServerEmoteInfo: (String) -> Unit,
     lesserHeaders: Boolean = false
 ) {
+    val haptics = LocalHapticFeedback.current
+    var menuOpen by remember { mutableStateOf(false) }
+    val emojiId = when (item) {
+        is EmojiPickerItem.UnicodeEmoji -> item.character
+        is EmojiPickerItem.ServerEmote -> item.emote.id
+        is EmojiPickerItem.Section -> null
+    }
+
+    val itemModifier = Modifier
+        .clip(CircleShape)
+        .combinedClickable(
+            onClick = { onClick(item) },
+            onLongClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                menuOpen = true
+            }
+        )
+        .aspectRatio(1f)
+        .weight(1f)
+
+    val menu: @Composable () -> Unit = {
+        if (emojiId != null) {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                val favourited = EmojiFavourites.isFavourite(emojiId)
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (favourited) Res.string.emoji_unfavourite else Res.string.emoji_favourite
+                            )
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = (if (favourited) StoatIcons.Unfavourite else StoatIcons.Favourite).painter(),
+                            contentDescription = null
+                        )
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onToggleFavourite(item)
+                    }
+                )
+                if (item is EmojiPickerItem.ServerEmote) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.emoji_info)) },
+                        leadingIcon = {
+                            Icon(painter = StoatIcons.About.painter(), contentDescription = null)
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onServerEmoteInfo(emojiId)
+                        }
+                    )
+                }
+            }
+        }
+    }
+
     when (item) {
         is EmojiPickerItem.UnicodeEmoji -> {
             Column(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable {
-                        onClick(item)
-                    }
-                    .aspectRatio(1f)
-                    .weight(1f),
+                modifier = itemModifier,
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -616,19 +765,13 @@ fun ColumnScope.PickerItem(
                     text = skinToneFactory(item),
                     style = LocalTextStyle.current.copy(fontSize = 20.sp)
                 )
+                menu()
             }
         }
 
         is EmojiPickerItem.ServerEmote -> {
             Column(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .combinedClickable(
-                        onClick = { onClick(item) },
-                        onLongClick = { item.emote.id?.let { onServerEmoteInfo(it) } }
-                    )
-                    .aspectRatio(1f)
-                    .weight(1f),
+                modifier = itemModifier,
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -640,6 +783,7 @@ fun ColumnScope.PickerItem(
                         .fillMaxSize()
                         .padding(8.dp)
                 )
+                menu()
             }
         }
 
@@ -653,6 +797,9 @@ fun ColumnScope.PickerItem(
                     is Category.ServerEmoteCategory ->
                         category.server.name
                             ?: stringResource(Res.string.unknown)
+
+                    Category.Favourites -> stringResource(Res.string.emoji_picker_favourites)
+                    Category.FrequentlyUsed -> stringResource(Res.string.emoji_picker_frequently_used)
                 },
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier

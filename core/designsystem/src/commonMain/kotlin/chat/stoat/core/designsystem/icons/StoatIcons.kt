@@ -77,6 +77,7 @@ import chat.stoat.core.designsystem.resources.ic_headset_off_24dp
 import chat.stoat.core.designsystem.resources.ic_id_card_24dp
 import chat.stoat.core.designsystem.resources.ic_identifier_copy_24dp
 import chat.stoat.core.designsystem.resources.ic_inbox_24dp
+import chat.stoat.core.designsystem.resources.ic_history_24dp
 import chat.stoat.core.designsystem.resources.ic_info_24dp
 import chat.stoat.core.designsystem.resources.ic_ink_highlighter_move_24dp
 import chat.stoat.core.designsystem.resources.ic_ios_share_24dp
@@ -135,6 +136,8 @@ import chat.stoat.core.designsystem.resources.ic_south_24dp
 import chat.stoat.core.designsystem.resources.ic_sports_and_outdoors_24dp
 import chat.stoat.core.designsystem.resources.ic_sports_bar_24dp
 import chat.stoat.core.designsystem.resources.ic_sprint_24dp
+import chat.stoat.core.designsystem.resources.ic_star_24dp
+import chat.stoat.core.designsystem.resources.ic_star_24dp__fill
 import chat.stoat.core.designsystem.resources.ic_star_shine_24dp
 import chat.stoat.core.designsystem.resources.ic_star_shine_24dp__fill
 import chat.stoat.core.designsystem.resources.ic_tag_24dp
@@ -230,7 +233,9 @@ object StoatIcons {
     val Editing = StoatIcon(Res.drawable.ic_edit_24dp)
     val Emoji = StoatIcon(Res.drawable.ic_mood_24dp)
     val EmojiActivities = StoatIcon(Res.drawable.ic_sports_and_outdoors_24dp)
+    val EmojiFavourites = StoatIcon(Res.drawable.ic_star_24dp__fill)
     val EmojiFlags = StoatIcon(Res.drawable.ic_flag_24dp)
+    val EmojiFrequentlyUsed = StoatIcon(Res.drawable.ic_history_24dp)
     val EmojiFood = StoatIcon(Res.drawable.ic_sports_bar_24dp)
     val EmojiNature = StoatIcon(Res.drawable.ic_emoji_nature_24dp)
     val EmojiObjects = StoatIcon(Res.drawable.ic_emoji_objects_24dp)
@@ -240,6 +245,7 @@ object StoatIcons {
     val EmojiTravel = StoatIcon(Res.drawable.ic_bus_railway_24dp)
     val Emojis = StoatIcon(Res.drawable.ic_mood_24dp)
     val ExternalEmojiRestricted = StoatIcon(Res.drawable.ic_sentiment_stressed_24dp)
+    val Favourite = StoatIcon(Res.drawable.ic_star_24dp)
     val EnterFullscreen = StoatIcon(Res.drawable.ic_fullscreen_24dp)
     val Error = StoatIcon(Res.drawable.ic_error_24dp)
     val ExitFullscreen = StoatIcon(Res.drawable.ic_fullscreen_exit_24dp)
@@ -355,6 +361,7 @@ object StoatIcons {
     val TextAttachment = StoatIcon(Res.drawable.ic_description_24dp)
     val TextChannel = StoatIcon(Res.drawable.ic_grid_3x3_24dp)
     val Timeout = StoatIcon(Res.drawable.ic_timer_24dp)
+    val Unfavourite = StoatIcon(Res.drawable.ic_star_24dp__fill)
     val Unpinned = StoatIcon(Res.drawable.ic_keep_off_24dp)
     val Upload = StoatIcon(Res.drawable.ic_upload_24dp)
     val UserAdded = StoatIcon(Res.drawable.ic_group_add_24dp)

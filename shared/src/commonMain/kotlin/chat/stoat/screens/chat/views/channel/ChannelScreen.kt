@@ -1784,6 +1784,7 @@ fun ChannelScreen(
                                                             ComposerPicker(
                                                                 onEmojiSelected = viewModel::putAtCursorPosition,
                                                                 restrictToServer = emoteServerRestriction,
+                                                                currentServer = viewModel.channel?.server,
                                                                 onGifSelected = sendGif,
                                                                 onGifLongPress = showGifboxSheet,
                                                                 showGifs = viewModel.pickerShowsGifs,
@@ -1863,6 +1864,7 @@ fun ChannelScreen(
                                                 ComposerPicker(
                                                     onEmojiSelected = viewModel::putAtCursorPosition,
                                                     restrictToServer = emoteServerRestriction,
+                                                    currentServer = viewModel.channel?.server,
                                                     onGifSelected = sendGif,
                                                     onGifLongPress = showGifboxSheet,
                                                     showGifs = viewModel.pickerShowsGifs,

@@ -114,6 +114,7 @@ import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.ChannelType
 import chat.stoat.core.model.schemas.Member
 import chat.stoat.internals.Autocomplete
+import chat.stoat.internals.EmojiFavourites
 import chat.stoat.internals.emoteServerRestriction
 import chat.stoat.media.Recording
 import chat.stoat.media.VoiceRecorder
@@ -728,6 +729,7 @@ fun MessageField(
                                             item.shortcode + " "
                                         )
                                     }
+                                    (item.custom?.id ?: item.unicode)?.let(EmojiFavourites::recordUse)
                                 },
                                 label = {
                                     if (item.custom != null) {

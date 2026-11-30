@@ -2,6 +2,10 @@ package chat.stoat.internals
 
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.StoatJson
+import chat.stoat.api.settings.ServerFolders
+import chat.stoat.api.settings.ServerSidebarEntry
+import chat.stoat.api.settings.SyncedSettings
+import chat.stoat.api.settings.resolveServerSidebar
 import chat.stoat.core.model.schemas.Server
 import chat.stoat.internals.text.codepointToString
 import chat.stoat.shared.resources.Res
@@ -56,6 +60,8 @@ enum class UnicodeEmojiSection(val googleName: String, val nameResource: StringR
 }
 
 sealed class Category {
+    data object Favourites : Category()
+    data object FrequentlyUsed : Category()
     data class UnicodeEmojiCategory(val definition: UnicodeEmojiSection) : Category()
     data class ServerEmoteCategory(val server: Server) : Category()
 }
@@ -76,22 +82,36 @@ private val emojiMetadata: List<EmojiGroup> by lazy {
     StoatJson.decodeFromString(ListSerializer(EmojiGroup.serializer()), json)
 }
 
-class EmojiImpl(private val restrictToServer: String? = null) {
+class EmojiImpl(
+    private val restrictToServer: String? = null,
+    private val currentServer: String? = null,
+) {
     private val metadata: List<EmojiGroup> get() = emojiMetadata
 
     fun serversWithEmotes(): List<Server> {
-        return StoatAPI
+        val withEmotes = StoatAPI
             .emojiCache
             .values
             .asSequence()
-            .map { it.parent }
-            .filterNotNull()
+            .mapNotNull { it.parent }
             .filter { it.type == "Server" }
             .map { it.id }
             .filter { restrictToServer == null || it == restrictToServer }
-            .distinct()
-            .mapNotNull { StoatAPI.serverCache[it] }
-            .toList()
+            .toSet()
+
+        val ordered = resolveServerSidebar(
+            StoatAPI.serverCache,
+            SyncedSettings.ordering,
+            ServerFolders.folders
+        ).flatMap { entry ->
+            when (entry) {
+                is ServerSidebarEntry.Single -> listOf(entry.server)
+                is ServerSidebarEntry.Folder -> entry.servers
+            }
+        }.filter { it.id in withEmotes }
+
+        val current = ordered.firstOrNull { it.id == currentServer } ?: return ordered
+        return listOf(current) + (ordered - current)
     }
 
     fun serverEmoteList(server: Server): List<EmojiPickerItem> {
@@ -104,8 +124,23 @@ class EmojiImpl(private val restrictToServer: String? = null) {
         return list
     }
 
-    fun flatPickerList(): List<EmojiPickerItem> {
+    fun flatPickerList(
+        favourites: List<String> = emptyList(),
+        frequentlyUsed: List<String> = emptyList(),
+    ): List<EmojiPickerItem> {
         val list = mutableListOf<EmojiPickerItem>()
+
+        val favouriteItems = storedEmojiItems(favourites)
+        if (favouriteItems.isNotEmpty()) {
+            list.add(EmojiPickerItem.Section(Category.Favourites))
+            list.addAll(favouriteItems)
+        }
+
+        val frequentItems = storedEmojiItems(frequentlyUsed)
+        if (frequentItems.isNotEmpty()) {
+            list.add(EmojiPickerItem.Section(Category.FrequentlyUsed))
+            list.addAll(frequentItems)
+        }
 
         for (server in serversWithEmotes()) {
             list.addAll(serverEmoteList(server))
@@ -120,6 +155,27 @@ class EmojiImpl(private val restrictToServer: String? = null) {
 
         return list
     }
+
+    private val unicodeItemsByCharacter: Map<String, EmojiPickerItem.UnicodeEmoji> by lazy {
+        metadata.asSequence()
+            .flatMap { group -> group.emoji.asSequence() }
+            .flatMap { emojiToPickerItems(it) }
+            .associateBy { it.character }
+    }
+
+    private fun storedEmojiItems(ids: List<String>): List<EmojiPickerItem> =
+        ids.mapNotNull { id ->
+            when (val stored = EmojiFavourites.resolve(id)) {
+                is StoredEmoji.Custom -> StoatAPI.emojiCache[stored.id]
+                    ?.takeIf { it.allowedUnder(restrictToServer) }
+                    ?.let { EmojiPickerItem.ServerEmote(it) }
+
+                is StoredEmoji.Unicode -> unicodeItemsByCharacter[stored.character]
+                    ?: EmojiPickerItem.UnicodeEmoji(stored.character, false, emptyList())
+
+                null -> null
+            }
+        }
 
     private fun emojiToPickerItems(emoji: Emoji): List<EmojiPickerItem.UnicodeEmoji> {
         val items = mutableListOf<EmojiPickerItem.UnicodeEmoji>()
@@ -157,53 +213,15 @@ class EmojiImpl(private val restrictToServer: String? = null) {
         return items
     }
 
-    /**
-     * Returns a map of category to start and end index of the category in the flat picker list
-     * Impl
-     * ====
-     * 1. Iterate through servers that have emotes. Get the index of the server emote category.
-     * 2. Get all emotes in that server. Add the size of that list to the index of the server emote category.
-     * 3. Push Pair(index, index + size) to the map.
-     * 4. Iterate through all unicode emoji categories. Get the index of the category.
-     * Unless it's the last category {
-     * 5.1. Get the index of the next category. Subtract 1 from that index.
-     * 5.2. Push Pair(index, lastIndex) to the map.
-     * } Otherwise {
-     * 5. Push Pair(index, Int.MAX_VALUE) to the map.
-     * }
-     * 6. Return the map.
-     */
     fun categorySpans(flatPickerList: List<EmojiPickerItem>): Map<Category, Pair<Int, Int>> {
-        val output = mutableMapOf<Category, Pair<Int, Int>>()
+        val sections = flatPickerList.withIndex()
+            .mapNotNull { (index, item) -> (item as? EmojiPickerItem.Section)?.let { index to it.category } }
 
-        for (server in serversWithEmotes()) {
-            val index =
-                flatPickerList.indexOfFirst {
-                    it is EmojiPickerItem.Section && it.category is Category.ServerEmoteCategory && it.category.server == server
-                }
-            val allEmotesInThatServer =
-                StoatAPI.emojiCache.values.filter { it.parent?.id == server.id }
-            val lastIndex = index + allEmotesInThatServer.size
-
-            output[Category.ServerEmoteCategory(server)] = Pair(index, lastIndex)
+        return sections.withIndex().associate { (i, section) ->
+            val (index, category) = section
+            val lastIndex = sections.getOrNull(i + 1)?.first?.minus(1) ?: Int.MAX_VALUE
+            category to Pair(index, lastIndex)
         }
-        for (section in UnicodeEmojiSection.entries) {
-            val index =
-                flatPickerList.indexOfFirst {
-                    it is EmojiPickerItem.Section && it.category is Category.UnicodeEmojiCategory && it.category.definition == section
-                }
-            val lastIndex = if (section == UnicodeEmojiSection.entries.last()) {
-                Int.MAX_VALUE
-            } else {
-                val nextSection = UnicodeEmojiSection.entries[section.ordinal + 1]
-                flatPickerList.indexOfFirst {
-                    it is EmojiPickerItem.Section && it.category is Category.UnicodeEmojiCategory && it.category.definition == nextSection
-                } - 1
-            }
-            output[Category.UnicodeEmojiCategory(section)] = Pair(index, lastIndex)
-        }
-
-        return output
     }
 
     /**

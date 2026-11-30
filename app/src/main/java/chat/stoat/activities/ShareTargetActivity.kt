@@ -459,7 +459,8 @@ fun ShareTargetScreen(
                                     .padding(4.dp)
                             ) {
                                 EmojiPicker(
-                                    restrictToServer = emoteServerRestriction(selectedChannel)
+                                    restrictToServer = emoteServerRestriction(selectedChannel),
+                                    currentServer = selectedChannel?.let { StoatAPI.channelCache[it]?.server }
                                 ) {
                                     viewModel.messageContent += " $it"
                                 }

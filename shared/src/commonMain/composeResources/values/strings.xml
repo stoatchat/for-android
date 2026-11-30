@@ -741,6 +741,11 @@
     <string name="emoji_picker_search_results_header">Search results</string>
     <string name="emoji_picker_external_emoji_notice">You don't have permission to use emoji from other servers in this channel.</string>
     <string name="emoji_picker_clear_search">Clear search</string>
+    <string name="emoji_picker_favourites">Favourites</string>
+    <string name="emoji_picker_frequently_used">Frequently used</string>
+    <string name="emoji_favourite">Favourite emoji</string>
+    <string name="emoji_unfavourite">Unfavourite emoji</string>
+    <string name="emoji_info">Emoji info</string>
 
     <string name="voice_join_offering">Join the voice channel</string>
     <string name="voice_join_offering_description_zero">Start the call</string>
@@ -1009,6 +1014,7 @@
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_android">Stoat for Android</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_release_notes">Release Notes</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_server_folders">Server Folders</string>
+    <string name="settings_chat_hint_poorly_formed_settings_keys_key_favourites">Favourites</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_unknown">%1$s (unknown)</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_reset">Reset %1$s settings</string>
 
