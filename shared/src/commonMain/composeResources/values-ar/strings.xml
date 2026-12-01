@@ -91,7 +91,7 @@
     <string name="badge_platform_moderation_alt">اعتدال المنصة</string>
     <string name="settings_sessions_log_out_other_confirm_yes">تسجيل خروج</string>
     <string name="notification_channel_group_conversations">المحادثات</string>
-    <string name="share_target_heading">مشاركة الى Revolt</string>
+    <string name="share_target_heading">مشاركة الى Stoat</string>
     <string name="no_connection_message">انت غير متصل بي الانترنت يرجى التحقق من اتصالك ثم حاول مره اخرا</string>
     <string name="settings_sessions_log_out_other_confirm_no">ابقي تسجيل الدخول</string>
     <string name="status_online">متصل</string>

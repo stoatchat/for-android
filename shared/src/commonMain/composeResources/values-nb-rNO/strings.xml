@@ -201,7 +201,7 @@
     <string name="no_connection_message">Du er ikke tilkoblet Internett. Sjekk tilkoblingen din og prøv på nytt.</string>
     <string name="message_context_sheet_actions_copy_failed_empty">Melding er tom, det er ingenting til å kopiere</string>
     <string name="report_message_bridge_notice">NB: Denne meldingen kan ha blitt sendt fra en annen tjeneste. Det er anbefalt at du rapporterer meldingen på tjenesten den ble sendt fra i tillegg.</string>
-    <string name="report_submit_thanks">Tusen takk for at du hjelper å holde Revolt trygt. Vi vil se igjennom rapporten din så snart som mulig.</string>
+    <string name="report_submit_thanks">Tusen takk for at du hjelper å holde Stoat trygt. Vi vil se igjennom rapporten din så snart som mulig.</string>
     <string name="invite_error_no_invite">Ingen invitasjonskode ble gitt.</string>
     <string name="media_viewer_save_failed_audio">Kunne ikke lagre lyd</string>
     <string name="hide_password">Skjul Passord</string>
@@ -446,7 +446,7 @@
     <string name="spark_keyboard_shortcuts">Bruker du tastatur?</string>
     <string name="spark_notifications_rationale_dismiss">Ikke nå</string>
     <string name="spark_early_access_description_1">Du er en av de første som prøver vår nye Android-app. Vi er glade for å ha deg her!</string>
-    <string name="spark_keyboard_shortcuts_description">Revolt har hurtigtaster! Trykk %1$s for å se dem.</string>
+    <string name="spark_keyboard_shortcuts_description">Stoat har hurtigtaster! Trykk %1$s for å se dem.</string>
     <string name="spark_keyboard_shortcuts_dismiss">Greit</string>
     <string name="spark_early_access">Velkommen til forhåndsutgivelsen! 🚀</string>
     <string name="spark_keyboard_shortcuts_cta">Åpne hurtigtaster</string>
@@ -515,7 +515,7 @@
     <string name="settings_chat_hint_poorly_formed_settings_keys">Hint</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_notifications">Varsler</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_ordering">Serverrekkefølge</string>
-    <string name="settings_chat_hint_poorly_formed_settings_keys_key_android">Revolt for Android</string>
+    <string name="settings_chat_hint_poorly_formed_settings_keys_key_android">Stoat for Android</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_unknown">%1$s (ukjent)</string>
     <string name="settings_language">Språk</string>
     <string name="settings_language_auto">Systemstandard</string>
@@ -532,7 +532,7 @@
     <string name="channel_settings_overview_nsfw_undo_confirm_yes">Fjern markering som NSFW</string>
     <string name="channel_settings_overview_nsfw_undo_confirm_no">Beholdes som det er</string>
     <string name="channel_settings_overview_save">Lagre</string>
-    <string name="share_target_login_first">Vennligst logg inn før du deler til Revolt.</string>
+    <string name="share_target_login_first">Vennligst logg inn før du deler til Stoat.</string>
     <string name="notification_channel_friend_requests_description">Innkommende venneforespørsler, samt aksepterte forespørsler du har sendt.</string>
     <string name="keyboard_shortcut_messaging">Meldinger</string>
     <string name="keyboard_shortcut_messaging_new_line">Ny linje</string>
@@ -543,11 +543,11 @@
     <string name="channel_settings_delete_confirm_no">Behold</string>
     <string name="geogate_header">Ikke tilgjengelig i din region</string>
     <string name="geogate_channel_icon_alt">Utilgjengelig kanal</string>
-    <string name="geogate_description">Revolt kan blokkere innhold i visse jurisdiksjoner som svar på lovgivning eller rettslige krav.</string>
+    <string name="geogate_description">Stoat kan blokkere innhold i visse jurisdiksjoner som svar på lovgivning eller rettslige krav.</string>
     <string name="geogate_acknowledge">Anerkjenn</string>
     <string name="settings_appearance_colour_overrides_outline">Kontur</string>
     <string name="settings_chat_quick_reply_double_tap">Dobbeltrykk for å svare</string>
-    <string name="share_target_attachment_too_large">Dette vedlegget er for stort for Revolt (maks. $1$s).</string>
+    <string name="share_target_attachment_too_large">Dette vedlegget er for stort for Stoat (maks. $1$s).</string>
     <string name="share_target_search_channels">Søk i kanaler</string>
     <string name="share_target_select_channel">Velg en kanal å dele til</string>
     <string name="notification_channel_group_conversations">Samtaler</string>

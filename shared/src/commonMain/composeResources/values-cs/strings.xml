@@ -26,7 +26,7 @@
     <string name="login_onboarding_heading">Najděte svou komunitu, spojte se se světem.</string>
     <string name="resend_verification">Znovu poslat ověřovací e-mail</string>
     <string name="register_image_alt">Používejte Stoat k chatování o čemkoli.</string>
-    <string name="register_instructions">Revolt je místo, kde se můžete scházet, setkávat a povídat si o čemkoli. A to nejlepší? Je to na internetu.</string>
+    <string name="register_instructions">Stoat je místo, kde se můžete scházet, setkávat a povídat si o čemkoli. A to nejlepší? Je to na internetu.</string>
     <string name="register_form_heading">Pojďme vás připravit.</string>
     <string name="register_data">Vaše údaje jsou u nás v bezpečí. Neprodáváme je a nepoužíváme je ani k zobrazování reklam.</string>
     <string name="register_email">E-mail</string>
@@ -186,7 +186,7 @@
     <string name="status_focus">Soustředěný</string>
     <string name="status_focus_explainer">Nebudete dostávat žádná oznámení o zprávách, ale budete dostávat oznámení o @zmínkách.</string>
     <string name="status_dnd_explainer">Nebudete dostávat žádná oznámení, včetně zpráv a @zmínek.</string>
-    <string name="status_invisible_explainer">Revolt budete moci používat jako obvykle, ale pro ostatní lidi se budete vypadat offline.</string>
+    <string name="status_invisible_explainer">Stoat budete moci používat jako obvykle, ale pro ostatní lidi se budete vypadat offline.</string>
     <string name="channel_link_invalid">Tento kanál nelze zobrazit</string>
     <string name="channel_info_sheet_options_notifications_manage">Správa oznámení</string>
     <string name="friends_new_group">Nová skupina</string>
@@ -210,7 +210,7 @@
     <string name="user_badge_founder">Zakladatel</string>
     <string name="user_badge_platform_moderation">Moderátor platformy</string>
     <string name="user_badge_active_supporter">Aktivní podporovatel</string>
-    <string name="discover">Prozkoumejte Revolt</string>
+    <string name="discover">Prozkoumejte Stoat</string>
     <string name="report">Nahlásit</string>
     <string name="report_cancel">Zrušit</string>
     <string name="report_message_preview">Vybraná zpráva:</string>
@@ -278,9 +278,9 @@
     <string name="settings_appearance_colour_overrides_import">Import</string>
     <string name="settings_appearance_colour_overrides_import_error">Tento soubor není platným souborem přepsání barev.</string>
     <string name="settings_feedback">Zpětná vazba</string>
-    <string name="settings_feedback_description">Připojte se k serveru Revoltu pro udělení zpětné vazby nebo nápadů a nahlášení chyb.</string>
-    <string name="share_target_heading">Sdílet na Revoltu</string>
-    <string name="share_target_attachment_too_large">Tato příloha je pro Revolt příliš velká (max. $1$s).</string>
+    <string name="settings_feedback_description">Připojte se k serveru Stoatu pro udělení zpětné vazby nebo nápadů a nahlášení chyb.</string>
+    <string name="share_target_heading">Sdílet na Stoatu</string>
+    <string name="share_target_attachment_too_large">Tato příloha je pro Stoat příliš velká (max. $1$s).</string>
     <string name="share_target_search_channels">Prohledat kanály</string>
     <string name="create_group_action">Vytvořit</string>
     <string name="channel_age_gate_description">Pro zobrazení tohoto kanálu vám musí být alespoň 18 let.</string>
@@ -306,7 +306,7 @@
     <string name="notice_platform_mod_dm_description">Od našeho týmu moderátorů jste obdrželi důležité informace ohledně vašeho účtu. Pečlivě si je prosím přečtěte.</string>
     <string name="settings_appearance_theme_m3dynamic_unsupported">Material You (nepodporovaný)</string>
     <string name="settings_appearance_colour_overrides_on_error_container">Na kontejneru chyby</string>
-    <string name="share_target_login_first">Před sdílením na Revoltu se prosím přihlaste.</string>
+    <string name="share_target_login_first">Před sdílením na Stoatu se prosím přihlaste.</string>
     <string name="share_target_invalid_intent">Toto není platný intent sdílení.</string>
     <string name="share_target_select_channel">Vyberte kanál, do kterého chcete sdílet.</string>
     <string name="media_viewer_open">Otevřít</string>
@@ -371,7 +371,7 @@
     <string name="report_reason_additional_hint">Jakékoli další informace, které by nám mohly pomoci při vyšetřování. Nepovinné.</string>
     <string name="report_submitting">Nahlašování…</string>
     <string name="report_submit_success">Nahlášeno</string>
-    <string name="report_submit_thanks">Děkujeme, že pomáháte s udržením bezpečnosti na Revoltu. Vaše nahlášení co nejdříve prověříme.</string>
+    <string name="report_submit_thanks">Děkujeme, že pomáháte s udržením bezpečnosti na Stoatu. Vaše nahlášení co nejdříve prověříme.</string>
     <string name="report_submit_error_header">Chyba</string>
     <string name="report_submit_error">Při odesílání vašeho nahlášení došlo k chybě. Zkuste to prosím znovu později.</string>
     <string name="report_submit_close">Zavřít</string>

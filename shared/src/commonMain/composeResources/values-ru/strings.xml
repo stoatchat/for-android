@@ -185,7 +185,7 @@
     <string name="report_reason_user_spam_abuse">Спам или подобное злоупотребление платформой</string>
     <string name="report_reason_user_underage">Недостаточный возраст для использования платформы</string>
     <string name="report_reason_additional_hint">Любая дополнительная информация которая могла бы помочь в нашем расследовании. Не обязательно.</string>
-    <string name="report_submit_thanks">Спасибо за то, что помогаете поддерживать Revolt в безопасности. Мы рассмотрим вашу жалобу как можно скорее.</string>
+    <string name="report_submit_thanks">Спасибо за то, что помогаете поддерживать Stoat в безопасности. Мы рассмотрим вашу жалобу как можно скорее.</string>
     <string name="report_submit_error_header">Ошибка</string>
     <string name="report_submit_error">Возникла ошибка при получении вашей жалобы. Пожалуйста, попробуйте ещё раз позже.</string>
     <string name="invite_message">Вас пригласили вступить в данный сервер. Вы хотите присоединиться?</string>
@@ -363,7 +363,7 @@
     <string name="report_reason_content_extreme_violence">Чрезмерное насилие, кровавые сцены или жестокое обращение с животными</string>
     <string name="report_message_heading">Расскажите нам, что не так с этим сообщением</string>
     <string name="discover_alt">Исследуйте</string>
-    <string name="discover">Исследовать Revolt</string>
+    <string name="discover">Исследовать Stoat</string>
     <string name="report_reason_content_illegal_goods">Наркотики или другие нелегальные товары</string>
     <string name="report_reason_content_illegal_extortion">Вымогательство или шантаж</string>
     <string name="report_reason_content_illegal_pornography">Порноместь или порнография с участием несовершеннолетних</string>
@@ -413,7 +413,7 @@
     <string name="message_context_sheet_actions_delete_confirmation_body">Оно исчезнет навсегда (это надолго!)</string>
     <string name="message_context_sheet_actions_delete_confirmation_yes">Удалить</string>
     <string name="message_context_sheet_actions_delete_confirmation_no">Оставить</string>
-    <string name="settings_feedback_description">Присоединяйтесь к серверу Revolt, чтобы оставлять отзывы и предложения и сообщать об ошибках.</string>
+    <string name="settings_feedback_description">Присоединяйтесь к серверу Stoat, чтобы оставлять отзывы и предложения и сообщать об ошибках.</string>
     <string name="friends_new_group">Новая группа</string>
     <string name="create_group_description">Соберите свою команду в групповом чате. Вы можете добавить до %1$d человек.</string>
     <string name="user_info_sheet_user_is_bot">Это бот.</string>
@@ -560,7 +560,7 @@
     <string name="spark_early_access_description_3">Мы очень рады видеть вас в команде. Давайте вместе создадим нечто великое!</string>
     <string name="spark_early_access_cta">Понятно</string>
     <string name="hint_provide_feedback">Мы любим обратную связь!</string>
-    <string name="hint_provide_feedback_description">Если у вас есть обратная связь, предложения или отчеты об ошибках, пожалуйста, дайте нам знать. Мы всегда стремимся улучшить Revolt.</string>
+    <string name="hint_provide_feedback_description">Если у вас есть обратная связь, предложения или отчеты об ошибках, пожалуйста, дайте нам знать. Мы всегда стремимся улучшить Stoat.</string>
     <string name="hint_provide_feedback_cta">Оценить в Google Play</string>
     <string name="hint_provide_feedback_join_server">Присоединиться к серверу тестировщиков</string>
     <string name="hint_provide_feedback_dismiss">Готово</string>
@@ -570,10 +570,10 @@
     <string name="spark_early_access">Добро пожаловать в Ранний Доступ! 🚀</string>
     <string name="spark_early_access_description_1">Вы один из первых, кто попробовал наше Android приложение. Мы рады видеть Вас здесь!</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_ordering">Порядок серверов</string>
-    <string name="spark_early_access_description_2">Поскольку это ранний доступ, все может быть не совсем идеально. Вы можете столкнуться со случайными ошибками, сбоями или странными причудами. Ваша обратная связь поможет нам сгладить неровности и сделать Revolt еще лучше.</string>
+    <string name="spark_early_access_description_2">Поскольку это ранний доступ, все может быть не совсем идеально. Вы можете столкнуться со случайными ошибками, сбоями или странными причудами. Ваша обратная связь поможет нам сгладить неровности и сделать Stoat еще лучше.</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys">Подсказка</string>
-    <string name="settings_chat_hint_poorly_formed_settings_keys_description">Некоторые из ваших настройек Revolt повреждены. Это может быть связано с использованием сторонних клиентов. К затронутым настройкам относятся:</string>
-    <string name="settings_chat_hint_poorly_formed_settings_keys_key_android">Revolt для Android</string>
+    <string name="settings_chat_hint_poorly_formed_settings_keys_description">Некоторые из ваших настройек Stoat повреждены. Это может быть связано с использованием сторонних клиентов. К затронутым настройкам относятся:</string>
+    <string name="settings_chat_hint_poorly_formed_settings_keys_key_android">Stoat для Android</string>
     <string name="main_tab_communities">Сообщества</string>
     <string name="main_tab_conversations">Разговоры</string>
     <string name="main_tab_overview">Ты</string>

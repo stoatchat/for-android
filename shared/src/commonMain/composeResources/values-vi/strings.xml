@@ -464,7 +464,7 @@
     <string name="voice_error_no_nodes">Các nút kênh thoại hiện không có sẵn. Hãy thử lại sau.</string>
     <string name="voice_error_generic">Có lỗi xảy ra. Hãy thử lại sau.</string>
     <string name="spark_keyboard_shortcuts">Đang nghịch bàn phím hả?</string>
-    <string name="spark_keyboard_shortcuts_description">Revolt hỗ trợ tổ hợp phím đấy! Hãy bấm %1$s để xem.</string>
+    <string name="spark_keyboard_shortcuts_description">Stoat hỗ trợ tổ hợp phím đấy! Hãy bấm %1$s để xem.</string>
     <string name="spark_keyboard_shortcuts_cta">Mở tổ hợp phím</string>
     <string name="spark_keyboard_shortcuts_dismiss">Được rồi</string>
     <string name="spark_early_access">Chào mừng đến Truy cập sớm! 🚀</string>
@@ -476,7 +476,7 @@
     <string name="spark_swipe_to_reply_cta">Hiểu rồi</string>
     <string name="spark_swipe_to_reply_customise">Tùy chỉnh Trả lời nhanh</string>
     <string name="hint_provide_feedback">Chúng tôi luôn lắng nghe!</string>
-    <string name="hint_provide_feedback_description">Nếu bạn có phản hồi, góp ý, hoặc báo cáo lỗi, hãy cho chúng tôi biết. Chúng tôi sẵn sàng tiếp nhận để cải thiện Revolt.</string>
+    <string name="hint_provide_feedback_description">Nếu bạn có phản hồi, góp ý, hoặc báo cáo lỗi, hãy cho chúng tôi biết. Chúng tôi sẵn sàng tiếp nhận để cải thiện Stoat.</string>
     <string name="hint_provide_feedback_cta">Đánh giá trên Cửa hàng Play</string>
     <string name="hint_provide_feedback_join_server">Tham gia máy chủ tester</string>
     <string name="hint_provide_feedback_dismiss">Xong</string>
@@ -535,7 +535,7 @@
     <string name="emoji_picker_clear_search">Xóa từ tìm kiếm</string>
     <string name="voice_join_permission_rationale_heading">Chúng tôi cần bạn cấp quyền</string>
     <string name="voice_join_permission_rationale_permission_camera">Camera của bạn, để mọi người có thể nhìn bạn nếu bạn mở video</string>
-    <string name="spark_early_access_description_2">Vì đây là bản Truy cập sớm, mọi thứ cũng chưa thật sự hoàn chỉnh. Thi thoảng sẽ có những lỗi vặt, văng app, hoặc những điều kì lạ xảy ra. Những phản hồi của bạn sẽ giúp chúng tôi điều chỉnh và cải thiện Revolt hơn nữa.</string>
+    <string name="spark_early_access_description_2">Vì đây là bản Truy cập sớm, mọi thứ cũng chưa thật sự hoàn chỉnh. Thi thoảng sẽ có những lỗi vặt, văng app, hoặc những điều kì lạ xảy ra. Những phản hồi của bạn sẽ giúp chúng tôi điều chỉnh và cải thiện Stoat hơn nữa.</string>
     <string name="notice_platform_mod_dm_title">Thông báo quan trọng về tài khoản của bạn</string>
     <string name="notice_platform_mod_dm_description">Bạn đã nhận được thông báo quan trọng về tài khoản của bạn từ đội ngũ quản trị của chúng tôi. Hãy đọc thật kĩ.</string>
     <string name="settings_profile_save">Lưu</string>

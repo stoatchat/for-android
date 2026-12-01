@@ -808,7 +808,7 @@
     <string name="settings_appearance_typeface">Fonte</string>
     <string name="geogate_header">Não disponível na sua região</string>
     <string name="geogate_channel_icon_alt">Canal indisponível</string>
-    <string name="geogate_description">A Revolt pode bloquear conteúdo em determinadas jurisdições em resposta a legislação ou avisos legais</string>
+    <string name="geogate_description">A Stoat pode bloquear conteúdo em determinadas jurisdições em resposta a legislação ou avisos legais</string>
     <string name="changelog_header">Novidades</string>
     <string name="changelog_load_error">Ocorreu um erro ao carregar as novidades.</string>
     <string name="changelog_retry">Tentar novamente</string>
