@@ -82,7 +82,8 @@ data class Image(
     val url: String? = null,
     val width: Long? = null,
     val height: Long? = null,
-    val size: String? = null
+    val size: String? = null,
+    val animated: Boolean = false,
 )
 
 @Serializable
@@ -90,6 +91,10 @@ data class Special(
     val type: String? = null,
     val id: String? = null,
     val timestamp: String? = null,
+    @SerialName("creator_name")
+    val creatorName: String? = null,
+    @SerialName("creator_url")
+    val creatorURL: String? = null,
     @SerialName("content_type")
     val contentType: String? = null,
     @SerialName("album_id")
@@ -98,6 +103,31 @@ data class Special(
     val trackID: String? = null,
     @SerialName("poster_url")
     val posterURL: String? = null,
+    val text: String? = null,
+    @SerialName("author_name")
+    val authorName: String? = null,
+    @SerialName("author_handle")
+    val authorHandle: String? = null,
+    @SerialName("author_url")
+    val authorURL: String? = null,
+    @SerialName("author_avatar_url")
+    val authorAvatarURL: String? = null,
+    @SerialName("created_timestamp")
+    val createdTimestamp: Long? = null,
+    @SerialName("quote_id")
+    val quoteID: String? = null,
+    @SerialName("quote_text")
+    val quoteText: String? = null,
+    @SerialName("quote_author_name")
+    val quoteAuthorName: String? = null,
+    @SerialName("quote_author_handle")
+    val quoteAuthorHandle: String? = null,
+    @SerialName("quote_author_url")
+    val quoteAuthorURL: String? = null,
+    val replies: Long? = null,
+    val reposts: Long? = null,
+    val likes: Long? = null,
+    val views: Long? = null,
 )
 
 @Serializable

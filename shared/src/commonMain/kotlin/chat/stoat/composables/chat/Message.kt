@@ -582,7 +582,12 @@ fun Message(
                                 when (embed.type) {
                                     "Website", "Text" -> {
                                         val embedIsEmpty =
-                                            embed.title == null && embed.description == null && embed.iconURL == null && embed.image == null
+                                            embed.title == null &&
+                                                embed.description == null &&
+                                                embed.iconURL == null &&
+                                                embed.image == null &&
+                                                embed.special == null &&
+                                                embed.video == null
 
                                         if (embedIsEmpty) {
                                             // if we do not emit anything, compose will cause an internal error.

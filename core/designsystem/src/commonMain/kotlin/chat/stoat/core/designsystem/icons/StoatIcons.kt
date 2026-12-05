@@ -16,6 +16,7 @@ import chat.stoat.core.designsystem.resources.ic_arrow_forward_24dp
 import chat.stoat.core.designsystem.resources.ic_article_24dp
 import chat.stoat.core.designsystem.resources.ic_attach_file_24dp
 import chat.stoat.core.designsystem.resources.ic_attach_file_off_24dp
+import chat.stoat.core.designsystem.resources.ic_bar_chart_24dp
 import chat.stoat.core.designsystem.resources.ic_bedtime_24dp
 import chat.stoat.core.designsystem.resources.ic_block_24dp
 import chat.stoat.core.designsystem.resources.ic_brightness_alert_24dp
@@ -51,6 +52,7 @@ import chat.stoat.core.designsystem.resources.ic_emoji_people_24dp
 import chat.stoat.core.designsystem.resources.ic_emoji_symbols_24dp
 import chat.stoat.core.designsystem.resources.ic_error_24dp
 import chat.stoat.core.designsystem.resources.ic_explore_24dp
+import chat.stoat.core.designsystem.resources.ic_favorite_24dp
 import chat.stoat.core.designsystem.resources.ic_feedback_24dp
 import chat.stoat.core.designsystem.resources.ic_file_export_24dp
 import chat.stoat.core.designsystem.resources.ic_file_open_24dp
@@ -100,6 +102,7 @@ import chat.stoat.core.designsystem.resources.ic_menu_24dp
 import chat.stoat.core.designsystem.resources.ic_mic_24dp
 import chat.stoat.core.designsystem.resources.ic_mic_off_24dp
 import chat.stoat.core.designsystem.resources.ic_mobile_share_24px
+import chat.stoat.core.designsystem.resources.ic_mode_comment_24dp
 import chat.stoat.core.designsystem.resources.ic_mood_24dp
 import chat.stoat.core.designsystem.resources.ic_more_vert_24dp
 import chat.stoat.core.designsystem.resources.ic_move_to_inbox_24dp
@@ -121,6 +124,7 @@ import chat.stoat.core.designsystem.resources.ic_plumbing_24dp
 import chat.stoat.core.designsystem.resources.ic_qr_code_scanner_24dp
 import chat.stoat.core.designsystem.resources.ic_refresh_24dp
 import chat.stoat.core.designsystem.resources.ic_remove_24dp
+import chat.stoat.core.designsystem.resources.ic_repeat_24dp
 import chat.stoat.core.designsystem.resources.ic_replay_5_24dp
 import chat.stoat.core.designsystem.resources.ic_reply_24dp
 import chat.stoat.core.designsystem.resources.ic_report_24dp
@@ -232,6 +236,10 @@ object StoatIcons {
     val Edit = StoatIcon(Res.drawable.ic_edit_24dp)
     val EditedIndicator = StoatIcon(Res.drawable.ic_edit_24dp)
     val Editing = StoatIcon(Res.drawable.ic_edit_24dp)
+    val EmbedLikes = StoatIcon(Res.drawable.ic_favorite_24dp)
+    val EmbedReplies = StoatIcon(Res.drawable.ic_mode_comment_24dp)
+    val EmbedReposts = StoatIcon(Res.drawable.ic_repeat_24dp)
+    val EmbedViews = StoatIcon(Res.drawable.ic_bar_chart_24dp)
     val Emoji = StoatIcon(Res.drawable.ic_mood_24dp)
     val EmojiActivities = StoatIcon(Res.drawable.ic_sports_and_outdoors_24dp)
     val EmojiFavourites = StoatIcon(Res.drawable.ic_star_24dp__fill)

@@ -300,6 +300,12 @@
     <string name="message_not_supported_with_context">Message cannot be displayed (%1$s).</string>
 
     <string name="message_embed_special_youtube_switch_alt">Tap to play video from YouTube</string>
+    <string name="message_embed_special_twitch_switch_alt">Tap to play video from Twitch</string>
+    <string name="message_embed_special_streamable_switch_alt">Tap to play video from Streamable</string>
+    <string name="message_embed_special_xdotcom_replies_alt">Replies</string>
+    <string name="message_embed_special_xdotcom_reposts_alt">Reposts</string>
+    <string name="message_embed_special_xdotcom_likes_alt">Likes</string>
+    <string name="message_embed_special_xdotcom_views_alt">Views</string>
 
     <string name="system_message_ownership_changed_alt">Ownership changed</string>
     <string name="system_message_channel_icon_changed_alt">Channel icon changed</string>
@@ -1018,6 +1024,11 @@
     <string name="settings_chat_interactive_embeds_description">Interactive Embeds allow you to interact with some types of links directly inside chat. For example, you can play YouTube videos or preview albums from Apple Music.</string>
     <string name="settings_chat_interactive_embeds_youtube">YouTube</string>
     <string name="settings_chat_interactive_embeds_apple_music">Apple Music</string>
+    <string name="settings_chat_interactive_embeds_spotify">Spotify</string>
+    <string name="settings_chat_interactive_embeds_soundcloud">SoundCloud</string>
+    <string name="settings_chat_interactive_embeds_bandcamp">Bandcamp</string>
+    <string name="settings_chat_interactive_embeds_twitch">Twitch</string>
+    <string name="settings_chat_interactive_embeds_streamable">Streamable</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys">Hint</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_description">Some of your Stoat settings are corrupted. This may be due to the use of third-party clients. The affected settings are:</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_notifications">Notifications</string>
