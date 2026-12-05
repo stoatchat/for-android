@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
@@ -84,8 +85,7 @@ fun RegularEmbed(
 
                 RemoteImage(
                     url = asJanuaryProxyUrl(it),
-                    width = 48,
-                    height = 48,
+                    modifier = Modifier.size(16.dp),
                     contentScale = ContentScale.Crop,
                     description = null // decorative
                 )
