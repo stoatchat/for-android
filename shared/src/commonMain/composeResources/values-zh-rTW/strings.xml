@@ -30,8 +30,8 @@
     <string name="password_manager_hint">使用密碼管理器？</string>
     <string name="password_forgot_heading">忘記密碼？</string>
     <string name="password_forgot_instructions">輸入你的電子郵件，我們將會寄一封電子郵件引導您如何重設密碼。</string>
-    <string name="register_heading">歡迎來到Revolt</string>
-    <string name="register_image_alt">使用Revolt聊天。</string>
+    <string name="register_heading">歡迎來到Stoat</string>
+    <string name="register_image_alt">使用Stoat聊天。</string>
     <string name="register_form_heading">讓我們來設定吧。</string>
     <string name="register_data">您的資料在我們這是安全的。我們不會販賣您的資料，也不會用它向您展示廣告。</string>
     <string name="register_password_rules">需要使用八位以上，請不要使用常見密碼。建議使用符號和數字。</string>

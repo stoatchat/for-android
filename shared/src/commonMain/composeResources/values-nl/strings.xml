@@ -75,8 +75,8 @@
     <string name="mfa_password_header">Voer je wachtwoord in</string>
     <string name="mfa_password_lead">Voer je wachtwoord in om door te gaan.</string>
     <string name="about">Over</string>
-    <string name="about_full_name">Revolt op Android</string>
-    <string name="about_brought_to_you_by">Met ❤️ aan je gebracht door de Revolt team.</string>
+    <string name="about_full_name">Stoat op Android</string>
+    <string name="about_brought_to_you_by">Met ❤️ aan je gebracht door de Stoat team.</string>
     <string name="mfa_totp_code">Code</string>
     <string name="mfa_recovery_code">Code</string>
     <string name="oss_attribution">Toeschrijving van OSS</string>
@@ -103,7 +103,7 @@
     <string name="badge_bot_alt">Bot</string>
     <string name="badge_masquerade_alt">Van gelinkte kanaal</string>
     <string name="badge_platform_moderation_alt">Platformmoderatie</string>
-    <string name="badge_team_member_alt">Revolt teamlid</string>
+    <string name="badge_team_member_alt">Stoat teamlid</string>
     <string name="unknown">Onbekend</string>
     <string name="menu">Menu</string>
     <string name="logout">Uitloggen</string>
@@ -115,12 +115,12 @@
     <string name="overview_screen_share_profile">Profiel delen</string>
     <string name="overview_screen_share_profile_description">Bekijk je profielkaart en ontvang een speciale link om te delen</string>
     <string name="overview_screen_changelog">Wijzigingslogboek</string>
-    <string name="overview_screen_changelog_description">Revolt slaapt nooit, kijk wat er aan gewerkt is</string>
+    <string name="overview_screen_changelog_description">Stoat slaapt nooit, kijk wat er aan gewerkt is</string>
     <string name="user_card_tap_to_copy">Tik om te kopiëren</string>
     <string name="user_card_error_sharing">Er is een fout opgetreden tijdens het delen van je gebruikerskaart.</string>
     <string name="user_card_data_point_display_name">%1$d.Naam</string>
     <string name="user_card_data_point_username">%1$d.Gebruikersnaam</string>
-    <string name="user_card_data_point_join_date">%1$d.Op Revolt Sinds</string>
+    <string name="user_card_data_point_join_date">%1$d.Op Stoat Sinds</string>
     <string name="user_card_data_point_qrcode">%1$d.QR Code</string>
     <string name="user_card_data_point_photo">%1$d.Foto</string>
     <string name="friends">Vrienden</string>
@@ -227,7 +227,7 @@
     <string name="x_days_ago">%1$d dagen terug</string>
     <string name="edited">(bewerkt)</string>
     <string name="status_focus_explainer">Je zult geen meldingen ontvangen voor berichten, maar je ontvangt wel meldingen voor @vermeldingen.</string>
-    <string name="status_invisible_explainer">Je kunt Revolt zoals gewoonlijk gebruiken, maar je zult niet als online verschijnen voor andere mensen.</string>
+    <string name="status_invisible_explainer">Je kunt Stoat zoals gewoonlijk gebruiken, maar je zult niet als online verschijnen voor andere mensen.</string>
     <string name="settings">Instellingen</string>
     <string name="copied">Gekopieerd naar klembord</string>
     <string name="copy">Kopiëren</string>
