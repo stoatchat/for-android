@@ -117,15 +117,10 @@
     <string name="overview_screen_settings">Отворете настройките</string>
     <string name="overview_screen_error_description">Моля опитайте отново после.</string>
     <string name="friends_all">Всички</string>
-    <string name="user_card_data_point_display_name">%1$d.Име</string>
-    <string name="user_card_data_point_username">%1$d.Потребително име</string>
-    <string name="user_card_data_point_join_date">%1$d.На Revolt от</string>
-    <string name="user_card_data_point_photo">%1$d.Снимка</string>
     <string name="notification_channel_group_conversations">Разговори</string>
     <string name="main_tab_conversations">Разговори</string>
     <string name="main_tab_communities">Общности</string>
     <string name="create_group_name">Име на групата</string>
-    <string name="user_card_tap_to_copy">Натискане за копиране</string>
     <string name="overview_screen_changelog">Списък с промени</string>
     <string name="create_group">Създаване на нова група</string>
     <string name="friends_incoming_requests">Входящи заявки</string>

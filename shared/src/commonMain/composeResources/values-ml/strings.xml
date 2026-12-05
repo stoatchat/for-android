@@ -157,13 +157,6 @@
     <string name="overview_screen_catch_up_none_description">നിങ്ങളുടെ അവസാന സന്ദർശനത്തിനു ശേഷമുള്ള എല്ലാ പുതിയ സന്ദേശങ്ങളും നിങ്ങൾ കണ്ടു.</string>
     <string name="overview_screen_catch_up_amount_badge_loading">…</string>
     <string name="catch_up">പിന്നീട് കാണുക</string>
-    <string name="user_card_tap_to_copy">പകർത്താൻ ടാപ്പ് ചെയ്യുക</string>
-    <string name="user_card_error_sharing">നിങ്ങളുടെ ഉപയോക്തൃ കാർഡ് പങ്കിടുമ്പോൾ ഒരു പിശക് സംഭവിച്ചു.</string>
-    <string name="user_card_data_point_display_name">%1$d.പേര്</string>
-    <string name="user_card_data_point_username">%1$d.ഉപയോക്തൃനാമം</string>
-    <string name="user_card_data_point_join_date">%1$d. മുതൽ സ്റ്റോട്ട് ഉപയോഗിക്കുന്നു</string>
-    <string name="user_card_data_point_qrcode">%1$d.QR കോഡ്</string>
-    <string name="user_card_data_point_photo">%1$d.ഫോട്ടോ</string>
     <string name="friends">സുഹൃത്തുക്കൾ</string>
     <string name="friends_incoming_requests">ഇൻകമിംഗ് അഭ്യർത്ഥനകൾ</string>
     <string name="friends_outgoing_requests">ഔട്ട്ഗോയിംഗ് അഭ്യർത്ഥനകൾ</string>
@@ -197,7 +190,7 @@
     <string name="system_message_message_unpinned">%1$s ഈ ചാനലിൽ നിന്ന് ഒരു സന്ദേശം അൺപിൻ ചെയ്‌തു</string>
     <plurals name="system_message_call_duration_hours">
         <item quantity="one">%1$d മണിക്കൂർ</item>
-        <item quantity="other"></item>
+        <item quantity="other"/>
     </plurals>
     <string name="tap_to_reconnect">വീണ്ടും കണക്റ്റുചെയ്യാൻ ടാപ്പ് ചെയ്യുക</string>
     <string name="reconnecting">വീണ്ടും ബന്ധിപ്പിക്കുന്നു…</string>
@@ -277,7 +270,7 @@
     <string name="system_message_call_duration_few_seconds">കുറച്ച് സെക്കൻ്റുകൾ</string>
     <plurals name="system_message_call_duration_minutes">
         <item quantity="one">%1$d മിനിറ്റ്</item>
-        <item quantity="other"></item>
+        <item quantity="other"/>
     </plurals>
     <string name="yesterday">ഇന്നലെ</string>
     <string name="edited">(എഡിറ്റഡ്)</string>

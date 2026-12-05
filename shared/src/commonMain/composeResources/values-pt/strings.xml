@@ -145,7 +145,6 @@
     <string name="settings_category_miscellaneous">Variadas</string>
     <string name="settings_appearance">Aparência</string>
     <string name="settings_appearance_theme">Tema</string>
-    <string name="settings_appearance_theme_none">Sistema</string>
     <string name="settings_appearance_theme_light">Claro</string>
     <string name="settings_appearance_theme_amoled">Preto puro</string>
     <string name="settings_appearance_theme_m3dynamic">Material você</string>
@@ -365,7 +364,6 @@
     <string name="user_info_sheet_category_bio">Biografia</string>
     <string name="user_info_sheet_bio_empty">Este usuário ainda não definiu uma biografia.</string>
     <string name="user_info_sheet_category_joined">Entrou</string>
-    <string name="user_info_sheet_category_badges">Insígnias</string>
     <string name="user_info_sheet_add_friend">Adicionar amigo</string>
     <string name="user_info_sheet_send_message">Enviar Mensagem</string>
     <string name="user_info_sheet_remove_friend">Remover Amigo</string>
@@ -377,8 +375,6 @@
     <string name="user_info_sheet_edit_profile">Editar Perfil</string>
     <string name="user_info_sheet_report">Relatório</string>
     <string name="user_info_sheet_copy_id">Copiar ID</string>
-    <string name="user_info_sheet_user_is_bot">Este é um bot.</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">Este é um bot. Tem um plano.</string>
     <string name="user_badge_developer">Desenvolvedor</string>
     <string name="user_badge_translator">Tradutor</string>
     <string name="user_badge_supporter">Apoiador</string>
@@ -456,7 +452,6 @@
     <string name="member_context_sheet_open">Abrir opções de membro</string>
     <string name="member_context_sheet_remove_from_channel">Remover de %1$s</string>
     <string name="user_info_sheet_category_owner">Dono</string>
-    <string name="user_info_sheet_owner_not_found">Não foi possível obter informações do proprietário</string>
     <string name="link_type_no_intent">Nenhum aplicativo encontrado para abrir este link</string>
     <string name="link_open">Abrir</string>
     <string name="file_picker_chip_camera_none_installed">Nenhum aplicativo de câmera instalado</string>
@@ -490,12 +485,6 @@
     <string name="overview_screen_share_profile_description">Dê uma olhada no seu cartão e obtenha um link especial para compartilhar</string>
     <string name="overview_screen_changelog">Registro de Mudanças</string>
     <string name="overview_screen_changelog_description">O Stoat nunca para, veja o que esteve sendo trabalhado</string>
-    <string name="user_card_tap_to_copy">Toque para copiar</string>
-    <string name="user_card_error_sharing">Um erro ocorreu ao compartilhar seu cartão.</string>
-    <string name="user_card_data_point_display_name">%1$d.Nome</string>
-    <string name="user_card_data_point_username">%1$d.Nome de Usuário</string>
-    <string name="user_card_data_point_join_date">%1$d.No Stoat Desde</string>
-    <string name="user_card_data_point_photo">%1$d.Foto</string>
     <string name="message_failed_to_send">Falha ao enviar, segure um toque para opções</string>
     <string name="message_embed_special_youtube_switch_alt">Toque para tocar o video do YouTube</string>
     <string name="status_text">Texto do status</string>
@@ -506,7 +495,6 @@
     <string name="programming_language_snippet_default">[Snippet de código]</string>
     <string name="user_info_sheet_webhook">Você encontrou um Webhook!</string>
     <string name="user_info_sheet_webhook_learn_more">Saiba mais</string>
-    <string name="user_info_sheet_category_status">Status</string>
     <string name="colour_picker_mode_sliders">Deslizadores</string>
     <string name="colour_picker_mode_palette">Paleta</string>
     <string name="badge_webhook_alt">webhook</string>
@@ -526,7 +514,6 @@
     <string name="colour_picker_apply">Aplicar</string>
     <string name="spark_early_access">Bem-vindo ao Acesso Antecipado! 🚀</string>
     <string name="spark_early_access_description_1">Você é um dos primeiros a experimentar nosso novo aplicativo para Android. Estamos felizes em ter você aqui!</string>
-    <string name="spark_early_access_description_3">Estamos entusiasmados por ter você a bordo. Vamos fazer algo incrível juntos!</string>
     <string name="spark_early_access_cta">Entendi</string>
     <string name="hint_provide_feedback">Adoramos feedback!</string>
     <string name="hint_provide_feedback_cta">Avalie no Google Play</string>
@@ -556,7 +543,6 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_chat_interactive_embeds_apple_music">Música da Apple</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_description">Algumas das configurações do Revolt estão corrompidas. Isso pode ser devido ao uso de clientes de terceiros. As configurações afetadas são:</string>
-    <string name="user_card_data_point_qrcode">%1$d.Código QR</string>
     <string name="file_picker_chip_photo_picker">Selecionar fotos</string>
     <string name="file_picker_chip_camera_failed">Falha ao abrir a câmera</string>
     <string name="corner_radius_picker_sharp">Afiado</string>
@@ -672,4 +658,68 @@
     <string name="about_section_debug_information">Informações de depuração</string>
     <string name="about_section_debug_information_description">Se você estiver enfrentando problemas com o aplicativo, pode ser útil incluir essas informações ao entrar em contato com o suporte ou ao enviar um relatório de bug.</string>
     <string name="message_jump_failed">Não foi possível carregar essa mensagem</string>
+    <string name="voice_message_start_recording">Grave uma mensagem de voz</string>
+    <string name="voice_message_slide_to_cancel">Deslize para cancelar</string>
+    <string name="voice_message_release_to_cancel">Liberar para fechar</string>
+    <string name="voice_message_finishing">Acabamento…</string>
+    <string name="voice_message_temp_review_title">Tá bom pra você?</string>
+    <string name="voice_message_temp_review_description">%1$s de áudio gravado; enviar?</string>
+    <string name="voice_message_discard">Não envie</string>
+    <string name="voice_message_silent">Nenhum áudio foi captado. Verifique seu microfone e tente novamente.</string>
+    <string name="voice_message_recording_failed">Não foi possível gravar a mensagem de voz.</string>
+    <string name="voice_message_microphone_permission_denied">É necessária permissão de acesso ao microfone para gravar uma mensagem de voz.</string>
+    <string name="message_not_supported_with_context">A mensagem não pode ser exibida (%1$s).</string>
+    <string name="system_message_message_pinned_alt">Mensagem fixada</string>
+    <string name="system_message_message_unpinned_alt">Mensagem desfixada</string>
+    <string name="system_message_call_started_alt">Chamada iniciada</string>
+    <string name="system_message_message_pinned">%1$s fixou uma mensagem neste canal</string>
+    <string name="system_message_message_unpinned">%1$s removeu uma mensagem fixada deste canal</string>
+    <string name="system_message_call_started">%1$s iniciou uma chamada</string>
+    <string name="system_message_call_started_with_finished_at">%1$s iniciou uma chamada que durou %2$s</string>
+    <string name="system_message_call_duration_few_seconds">a poucos segundos</string>
+    <plurals name="system_message_call_duration_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d minutos</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <plurals name="system_message_call_duration_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d horas</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <plurals name="system_message_call_duration_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="many">%1$d dias</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+    <plurals name="system_message_call_duration_months">
+        <item quantity="one">%1$d mês</item>
+        <item quantity="many">%1$d meses</item>
+        <item quantity="other">%1$d meses</item>
+    </plurals>
+    <plurals name="system_message_call_duration_years">
+        <item quantity="one">%1$d ano</item>
+        <item quantity="many">%1$d anos</item>
+        <item quantity="other">%1$d anos</item>
+    </plurals>
+    <string name="status_rate_limited_title">Não tão rápido</string>
+    <string name="status_rate_limited_description">Você alterou seu status algumas vezes em um curto período. Aguarde um pouco: você poderá defini-lo novamente em cerca de %1$s.</string>
+    <string name="status_rate_limited_description_unknown">Você alterou seu status algumas vezes em um curto período. Aguarde um pouco e tente novamente.</string>
+    <plurals name="status_rate_limited_seconds">
+        <item quantity="one">%1$d segundo</item>
+        <item quantity="many">%1$d segundos</item>
+        <item quantity="other">%1$d segundos</item>
+    </plurals>
+    <string name="pinned_messages">Mensagens fixadas</string>
+    <string name="pinned_messages_view">Ver mensagens fixadas</string>
+    <string name="pinned_messages_empty">Ainda não há mensagens fixadas; talvez você deva fixar uma?</string>
+    <string name="channel_search">Pesquisar mensagens</string>
+    <string name="channel_search_hint">Pesquisar mensagens</string>
+    <string name="channel_search_prompt">Digite para pesquisar mensagens neste canal.</string>
+    <string name="channel_search_empty">Nenhuma mensagem encontrada para “%1$s”.</string>
+    <string name="channel_search_clear">Limpar pesquisa</string>
+    <string name="channel_search_sort_relevance">Relevância</string>
+    <string name="channel_search_sort_latest">Mais recente</string>
+    <string name="channel_search_sort_oldest">Mais antigo</string>
+    <string name="user_info_sheet_role_update_failed">Não foi possível atualizar as funções deste membro.</string>
 </resources>

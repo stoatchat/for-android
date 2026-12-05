@@ -27,7 +27,6 @@
     <string name="user_info_sheet_accept_request">Aotren</string>
     <string name="friends_add_by_tag_sheet_add">Ouzhpennañ</string>
     <string name="settings_appearance">Neuz</string>
-    <string name="user_info_sheet_category_badges">Ardamezoù</string>
     <string name="friends_blocked">Berzet</string>
     <string name="badge_bot_alt">Robot</string>
     <string name="channel_settings_overview_description">Deskrivadur ar c'hanol</string>
@@ -43,8 +42,6 @@
     <string name="emoji_category_activities">Obererezhioù</string>
     <string name="overview_screen_settings">Digeriñ an arventennoù</string>
     <string name="overview_screen_changelog">Petra nevez ?</string>
-    <string name="user_card_data_point_display_name">%1$d.Anv</string>
-    <string name="user_card_data_point_username">%1$d.Anv implijer</string>
     <string name="friends_add_by_tag_sheet_username">Anv implijer</string>
     <string name="create_group_action">Krouiñ</string>
     <string name="channel_age_gate_dob_month">Miz</string>
@@ -68,7 +65,6 @@
     <string name="server_context_sheet_actions_leave_confirm_yes">Kuitaat</string>
     <string name="user_badge_developer">Diorroer</string>
     <string name="user_badge_translator">Troer</string>
-    <string name="user_info_sheet_category_status">Statud</string>
     <string name="user_info_sheet_webhook_learn_more">Gouzout hiroc'h</string>
     <string name="add_server_sheet_step_1c_create">Krouiñ</string>
     <string name="add_server_sheet_step_1c_name_placeholder">Ma servijer</string>
@@ -166,4 +162,108 @@
     <string name="server_settings_role_delete_title">Dilemel %1$s ?</string>
     <string name="server_folder_edit_save">Enrollañ</string>
     <string name="server_folder_edit_name">Anv</string>
+    <plurals name="server_settings_bans_count">
+        <item quantity="one">%1$d ezel forbannet</item>
+        <item quantity="two">%1$d ezel forbannet</item>
+        <item quantity="few">%1$d ezel forbannet</item>
+        <item quantity="many">%1$d a izili forbannet</item>
+        <item quantity="other">%1$d ezel forbannet</item>
+    </plurals>
+    <plurals name="duration_days">
+        <item quantity="one">%1$d devezh</item>
+        <item quantity="two">%1$d zevezh</item>
+        <item quantity="few">%1$d devezh</item>
+        <item quantity="many">%1$d a zevezhioù</item>
+        <item quantity="other">%1$d devezh</item>
+    </plurals>
+    <plurals name="duration_hours">
+        <item quantity="one">%1$d eurvezh</item>
+        <item quantity="two">%1$d eurvezh</item>
+        <item quantity="few">%1$d eurvezh</item>
+        <item quantity="many">%1$d a eurvezhioù</item>
+        <item quantity="other">%1$d eurvezh</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%1$d munutenn</item>
+        <item quantity="two">%1$d vunutenn</item>
+        <item quantity="few">%1$d munutenn</item>
+        <item quantity="many">%1$d a munutennoù</item>
+        <item quantity="other">%1$d munutenn</item>
+    </plurals>
+    <plurals name="server_settings_channels_category_count">
+        <item quantity="one">%1$d chadenn</item>
+        <item quantity="two">%1$d chadenn</item>
+        <item quantity="few">%1$d chadenn</item>
+        <item quantity="many">%1$d a chadennoù</item>
+        <item quantity="other">%1$d chadenn</item>
+    </plurals>
+    <plurals name="system_message_call_duration_years">
+        <item quantity="one">%1$d bloavezh</item>
+        <item quantity="two">%1$d vloavezh</item>
+        <item quantity="few">%1$d bloavezh</item>
+        <item quantity="many">%1$d a vloavezhioù</item>
+        <item quantity="other">%1$d bloavezh</item>
+    </plurals>
+    <plurals name="system_message_call_duration_months">
+        <item quantity="one">%1$d mizvezh</item>
+        <item quantity="two">%1$d vizvezh</item>
+        <item quantity="few">%1$d mizvezh</item>
+        <item quantity="many">%1$d a vizvezhioù</item>
+        <item quantity="other">%1$d mizvezh</item>
+    </plurals>
+    <plurals name="system_message_call_duration_days">
+        <item quantity="one">%1$d devezh</item>
+        <item quantity="two">%1$d zevezh</item>
+        <item quantity="few">%1$d devezh</item>
+        <item quantity="many">%1$d a zevezhioù</item>
+        <item quantity="other">%1$d devezh</item>
+    </plurals>
+    <string name="gif_open_link">Digeriñ al liamm</string>
+    <plurals name="user_info_sheet_mutual_servers">
+        <item quantity="one">%1$d servijer</item>
+        <item quantity="two">%1$d servijer</item>
+        <item quantity="few">%1$d servijer</item>
+        <item quantity="many">%1$d a servijerien</item>
+        <item quantity="other">%1$d servijer</item>
+    </plurals>
+    <string name="add_group_members_action">Ouzhpennañ</string>
+    <string name="close_dm_confirm_no">Nullañ</string>
+    <string name="user_info_sheet_close">Serriñ</string>
+    <string name="user_info_sheet_joined_today">hiziv</string>
+    <plurals name="user_info_sheet_mutual_friends">
+        <item quantity="one">%1$d mignon</item>
+        <item quantity="two">%1$d vignon</item>
+        <item quantity="few">%1$d mignon</item>
+        <item quantity="many">%1$d a mignoned</item>
+        <item quantity="other">%1$d mignon</item>
+    </plurals>
+    <plurals name="user_info_sheet_joined_months_ago">
+        <item quantity="one">%1$d miz zo</item>
+        <item quantity="two">%1$d viz zo</item>
+        <item quantity="few">%1$d miz zo</item>
+        <item quantity="many">%1$d a vizioù zo</item>
+        <item quantity="other">%1$d miz zo</item>
+    </plurals>
+    <plurals name="user_info_sheet_joined_years_ago">
+        <item quantity="one">%1$d bloaz zo</item>
+        <item quantity="two">%1$d vloaz zo</item>
+        <item quantity="few">%1$d bloaz zo</item>
+        <item quantity="many">%1$d a vloazioù zo</item>
+        <item quantity="other">%1$d a vloavezhioù zo</item>
+    </plurals>
+    <string name="voice_audio_settings_volume_percent">%1$d %</string>
+    <string name="settings_account_username">Anv implijer</string>
+    <string name="settings_account_username_edit_new_username">Anv implijer nevez</string>
+    <string name="settings_account_removal_busy">Gortozit mar plij…</string>
+    <string name="settings_account_removal_sign_out">Digevreañ</string>
+    <string name="composer_picker_tab_emoji">Emoji</string>
+    <string name="composer_picker_tab_gifs">GIFoù</string>
+    <string name="gif_picker_search_placeholder">Klask GIFoù…</string>
+    <string name="gifbox_open">Digeriñ e Gifbox</string>
+    <string name="gifbox_report">Danevellañ ar GIF</string>
+    <string name="text_preview_subtitle">%1$s · %2$s</string>
+    <string name="markdown_preview_mode_rendered">Alberz</string>
+    <string name="text_preview_download">Pellgargañ</string>
+    <string name="markdown_link_confirm_title">Digeriñ al liamm ?</string>
+    <string name="markdown_link_confirm_open">Digeriñ</string>
 </resources>
