@@ -14,7 +14,6 @@
     <string name="invite_already_member">Ви вже учасник цього серверу.</string>
     <string name="invite_error_invalid_invite">Не вдалося знайти запрошення з таким кодом.</string>
     <string name="media_viewer_share_image">Поділитися зображенням</string>
-    <string name="settings_appearance_theme_none">Системна</string>
     <string name="settings_appearance_theme_m3dynamic_unsupported">Material You (непідтримувана)</string>
     <string name="login_onboarding_heading">Знайди свою спільноту, поєднуйся зі світом.</string>
     <string name="onboarding_others">Інші будуть знаходити, впізнавати та згадувати вас по цьому імені.</string>
@@ -391,8 +390,6 @@
     <string name="channel_settings_delete">Видалити канал</string>
     <string name="friends_all">Усі</string>
     <string name="user_info_sheet_category_owner">Власник</string>
-    <string name="user_info_sheet_owner_not_found">Не вдалося отримати інформацію про власника</string>
-    <string name="user_info_sheet_user_is_bot">Це бот.</string>
     <string name="user_badge_developer">Розробник</string>
     <string name="user_badge_translator">Перекладач</string>
     <string name="user_badge_founder">Засновник</string>
@@ -418,7 +415,6 @@
     <string name="settings_chat">Чат</string>
     <string name="emote_info_from_unicode">Смайлик за замовчуванням, який можна використовувати будь-де</string>
     <string name="invite_dialog_description">Надішліть це посилання, щоб запросити людей до цього каналу.</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">Це бот. У нього є план.</string>
     <string name="link_type_no_intent">Не знайдено програми для роботи з цим посиланням</string>
     <string name="file_picker_chip_camera_none_installed">Не встановлено додаток для камери</string>
     <string name="settings_chat_quick_reply_none">Немає швидкої відповіді</string>
@@ -452,7 +448,6 @@
     <string name="message_context_sheet_actions_delete_confirmation_yes">Видалити</string>
     <string name="message_context_sheet_actions_delete_confirmation_no">Залишити</string>
     <string name="user_info_sheet_category_joined">Приєднався</string>
-    <string name="user_info_sheet_category_badges">Значки</string>
     <string name="share_target_heading">Поділіться на Revolt</string>
     <string name="share_target_login_first">Будь ласка, авторизуйтесь, перш ніж ділитися на Revolt.</string>
     <string name="share_target_invalid_intent">Це не є дійсним наміром поділитися.</string>
@@ -465,7 +460,6 @@
     <string name="status_text_explainer">Текст вашого статусу буде видимим для всіх. Будьте короткими та приємними.</string>
     <string name="status_text_error_other">Під час оновлення тексту статусу сталася помилка. Спробуйте пізніше.</string>
     <string name="user_info_sheet_webhook">Ви знайшли вебхук!</string>
-    <string name="user_info_sheet_category_status">Статус</string>
     <string name="channel_context_sheet_open">Відкрити дії каналу</string>
     <string name="corner_radius_picker_rounded">Округлі</string>
     <string name="settings_appearance_avatar_shape">Форма зображення профілю</string>
@@ -507,13 +501,6 @@
     <string name="overview_screen_share_profile_description">Подивіться на свою картку користувача та отримайте спеціальне посилання, щоб поділитися</string>
     <string name="overview_screen_changelog">Журнал змін</string>
     <string name="overview_screen_changelog_description">Revolt ніколи не спить, погляньте на те, що було в розробці</string>
-    <string name="user_card_tap_to_copy">Торкніться, щоб скопіювати</string>
-    <string name="user_card_error_sharing">Під час надання доступу до вашої картки користувача сталася помилка.</string>
-    <string name="user_card_data_point_display_name">%1$d.Ім'я</string>
-    <string name="user_card_data_point_username">%1$d.Ім'я користувача</string>
-    <string name="user_card_data_point_join_date">%1$d.У Revolt з</string>
-    <string name="user_card_data_point_qrcode">%1$d.QR-код</string>
-    <string name="user_card_data_point_photo">%1$d.Фото</string>
     <string name="main_tab_conversations">Розмови</string>
     <string name="main_tab_overview">Ви</string>
     <string name="message_field_editing_message_cancel_alt">Скасувати редагування</string>
@@ -554,7 +541,6 @@
     <string name="spark_notifications_rationale_dismiss">Не зараз</string>
     <string name="spark_keyboard_shortcuts_cta">Відкрити ярлики</string>
     <string name="spark_keyboard_shortcuts_dismiss">Добре</string>
-    <string name="spark_early_access_description_3">Ми дуже раді, що ви на борту. Давайте зробимо щось чудове разом!</string>
     <string name="spark_early_access_cta">Зрозумів</string>
     <string name="hint_provide_feedback">Ми любимо відгуки!</string>
     <string name="hint_provide_feedback_description">Якщо у вас є відгук, пропозиції чи звіти про помилки, повідомте нас. Ми завжди прагнемо покращити Revolt.</string>

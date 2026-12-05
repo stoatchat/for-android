@@ -111,7 +111,6 @@
     <string name="spark_notifications_rationale_cta">تشغيل الإشعارات</string>
     <string name="spark_notifications_rationale_dismiss">ليس الآن</string>
     <string name="settings_sessions_this_device">هذا الجهاز</string>
-    <string name="settings_appearance_theme_none">النظام</string>
     <string name="settings_appearance_theme_light">ضوء</string>
     <string name="notification_channel_friend_requests">طلبات الصداقة</string>
     <string name="settings_profile_save">حفظ</string>
@@ -190,7 +189,6 @@
     <string name="user_info_sheet_edit_profile">تعديل ملف التعريف</string>
     <string name="user_info_sheet_report">إبلاغ</string>
     <string name="user_info_sheet_copy_id">انسخ الID</string>
-    <string name="user_info_sheet_user_is_bot">هذا روبوت.</string>
     <string name="member_context_sheet_remove_from_channel">إزالة من %1$s</string>
     <string name="user_badge_translator">مترجم</string>
     <string name="user_badge_founder">المؤسس</string>
@@ -261,12 +259,7 @@
     <string name="overview_screen_share_profile">مشاركة الملف الشخصي</string>
     <string name="overview_screen_share_profile_description">ألقِ نظرة على بطاقة المستخدم الخاصة بك واحصل على رابط خاص لمشاركته</string>
     <string name="overview_screen_changelog">ما الجديد؟</string>
-    <string name="user_card_data_point_display_name">%1$d اسم</string>
-    <string name="user_card_data_point_username">%1$d اسم المستخدم</string>
-    <string name="user_card_data_point_join_date">عن "ستوت" (Stoat) منذ...%1$d</string>
     <string name="badge_webhook_alt">ويب هوك</string>
-    <string name="user_card_data_point_qrcode">%1$dQR Code</string>
-    <string name="user_card_data_point_photo">%1$d.صورة</string>
     <string name="no_channels_heading">محرجا بعض الشيء.</string>
     <string name="no_channels_body">لا توجد أية قنوات في هذا الخادم. ولا حتى قناة ترحيب. كيف وقحا.</string>
     <string name="no_active_channel">أنت لست في قناة الآن.</string>
@@ -355,8 +348,6 @@
     <string name="emoji_picker_skin_tone_fitzpatrick_1_2">لون البشرة الفاتح</string>
     <string name="emoji_picker_clear_search">مسح البحث</string>
     <string name="channel_info_sheet_options_add">إضافة أعضاء</string>
-    <string name="user_card_tap_to_copy">انقر للنسخ</string>
-    <string name="user_card_error_sharing">حدث خطأ أثناء مشاركة بطاقة المستخدم الخاصة بك.</string>
     <string name="system_message_user_added">%1$sوأضاف%2$s</string>
     <string name="system_message_user_banned">%1$s تم حظره</string>
     <string name="status_idle">خامل</string>
@@ -403,7 +394,7 @@
     <string name="server_flag_official">خادم رسمي</string>
     <string name="server_flag_verified">خادم موثق</string>
     <string name="channel_settings_delete_confirm">هل انت متاكد انك تريد حذف هذه القناة؟</string>
-    <string name="spark_early_access_description_1">أنت من أوائل من جرّب تطبيقنا الجديد على أندرويد. يسعدنا وجودك هنا!</string>
+    <string name="spark_early_access_description_1">لا يزال تطبيقنا المخصص للهواتف المحمولة قيد التطوير، لذا قد تواجه بعض الأخطاء البرمجية، أو تلاحظ غياب بعض الميزات، أو تجد جوانب لم تكتمل بعد.</string>
     <string name="spark_early_access_cta">فهمت ذلك</string>
     <string name="hint_provide_feedback_cta">قيمنا على جوجل بلاي</string>
     <string name="settings_appearance_colour_overrides_surface">السطح</string>
@@ -430,9 +421,6 @@
     <string name="user_info_sheet_webhook">لقد عثرت على ويب هوك!</string>
     <string name="user_info_sheet_webhook_learn_more">عرض المزيد</string>
     <string name="user_info_sheet_category_joined">انضم</string>
-    <string name="user_info_sheet_category_badges">شارات</string>
-    <string name="user_info_sheet_owner_not_found">لم يتمكن من جلب معلومات المالك</string>
-    <string name="user_info_sheet_category_status">الحالة</string>
     <string name="member_context_sheet_open">عرض خيارات العضو</string>
     <string name="user_badge_supporter">داعم</string>
     <string name="discover">اكتشف حيوان القاقم</string>
@@ -474,7 +462,6 @@
     <string name="link_open">فتح</string>
     <string name="user_info_sheet_category_owner">المالك</string>
     <string name="link_type_no_intent">لا تطبيق للتعامل مع هذا الرابط</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">هذا بوت. لديه خطة.</string>
     <string name="programming_language_snippet_default">[مقتطف برمجي]</string>
     <string name="programming_language_snippet">[اقتباس %1$s]</string>
     <string name="swipe_to_reply_keep_swiping">ردّ</string>
@@ -527,9 +514,8 @@
     <string name="spark_keyboard_shortcuts_description">يحتوي Stoat على اختصارات لوحة المفاتيح! اضغط على %1$s لعرضها.</string>
     <string name="settings_sessions_log_out_other">تسجيل الخروج من الحصص الأخرى</string>
     <string name="user_badge_responsible_disclosure">افشاء مسؤول</string>
-    <string name="spark_early_access">مرحبًا بكم في مرحلة الوصول المبكر! 🚀</string>
-    <string name="spark_early_access_description_2">بما أن هذه النسخة في مرحلة "الوصول المبكر"، فقد لا تكون الأمور مثالية تماماً بعد؛ إذ قد تواجه بعض الأخطاء التقنية العرضية، أو حالات توقف مفاجئ للبرنامج، أو سلوكيات غير معتادة. وتساعدنا ملاحظاتك وآراؤك في معالجة هذه الجوانب وتحسين Stoat وجعله أفضل.</string>
-    <string name="spark_early_access_description_3">يسعدنا جداً انضمامك إلينا. دعنا نصنع شيئاً رائعاً معاً!</string>
+    <string name="spark_early_access">أنت تستخدم إصداراً أولياً</string>
+    <string name="spark_early_access_description_2">بما أن هذه النسخة في مرحلة الوصول المبكر، فقد لا تكون الأمور مثالية تماماً بعد؛ إذ قد تواجه بعض الأخطاء التقنية العرضية، أو حالات توقف مفاجئ للبرنامج، أو سلوكيات غير معتادة. وتساعدنا ملاحظاتك وآراؤك في معالجة هذه الجوانب وتحسين Stoat وجعله أفضل.</string>
     <string name="hint_provide_feedback">نُحب تلقّي آرائكم وملاحظاتكم!</string>
     <string name="hint_provide_feedback_description">إذا كانت لديك أي ملاحظات أو اقتراحات أو بلاغات عن أخطاء برمجية، فيرجى إعلامنا بذلك؛ فنحن نسعى دائمًا لتحسين Stoat.</string>
     <string name="hint_provide_feedback_join_server">انضم إلى خادم المختبرين</string>
