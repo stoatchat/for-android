@@ -130,7 +130,6 @@
     <string name="settings_category_general">一般</string>
     <string name="settings_category_miscellaneous">いろいろな</string>
     <string name="settings_appearance_theme">テーマ</string>
-    <string name="settings_appearance_theme_none">システム</string>
     <string name="settings_appearance_theme_m3dynamic">マテリアル ユー</string>
     <string name="settings_feedback">フィードバック</string>
     <string name="community_guidelines">コミュニティガイドライン</string>
@@ -252,12 +251,6 @@
     <string name="overview_screen_share_profile_description">自分のユーザーカードを見て共有ために独自のリンクを受ける</string>
     <string name="overview_screen_changelog">変更履歴</string>
     <string name="overview_screen_changelog_description">Revoltは決して眠れない、取り組んでいたことのために見てみてください</string>
-    <string name="user_card_tap_to_copy">コピーのためにタップ</string>
-    <string name="user_card_error_sharing">ユーザーカードを共有しながらエラーが起こりました。</string>
-    <string name="user_card_data_point_display_name">%1$d.名前</string>
-    <string name="user_card_data_point_username">%1$d.ユーザー名</string>
-    <string name="user_card_data_point_qrcode">%1$d.QRコード</string>
-    <string name="user_card_data_point_photo">%1$d.画像</string>
     <string name="friends_incoming_requests">来たリクエスト</string>
     <string name="friends_outgoing_requests">行ったリクエスト</string>
     <string name="friends_all">すべて</string>
@@ -283,7 +276,6 @@
     <string name="message_field_decoration_trusted_moderation_bot">ベリファイさせたモデレーションのボット</string>
     <string name="message_field_denied_generic">このチャンネルでメッセージを送れません。</string>
     <string name="message_field_denied_platform_moderation">これはモデレーションチームからの通知用の信頼できるチャンネルです。ここではメッセージを送れません。</string>
-    <string name="user_card_data_point_join_date">%1$d.Revoltにいるようになった日付</string>
     <string name="swipe_to_reply_keep_swiping">返信</string>
     <string name="status_invisible_explainer">普段通りRevoltを使えますが、他の人にはオンラインとして表示されません。</string>
     <string name="status_focus_explainer">メッセージの通知は受け取れませんが、@メンションの通知は受け取れます。</string>

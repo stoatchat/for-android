@@ -228,9 +228,7 @@
     <string name="friends_outgoing_requests">Elirantaj Petoj</string>
     <string name="friends_incoming_requests">Alvenintaj Petoj</string>
     <string name="friends_deny_all_incoming">Forigi ĉiojn alvenintajn petojn</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">Tiu estas roboto. Ĝi havas projekton.</string>
     <string name="user_badge_translator">Tradukisto</string>
-    <string name="user_info_sheet_user_is_bot">Tiu estas roboto.</string>
     <string name="report_reason_content_illegal_goods">Drogoj aŭ alia neleĝa komercaĵo</string>
     <string name="report_reason_content_illegal_pornography">Venĝo aŭ neplenkreskula pornografio</string>
     <string name="user_info_sheet_copy_id">Kopii Identigilo</string>
@@ -271,5 +269,4 @@
     <string name="overview_screen_changelog">Ŝanĝregistro</string>
     <string name="overview_screen_share_profile_description">Rigardu vian uzantkarton kaj ricevu specialan ligilon por dissendi</string>
     <string name="overview_screen_changelog_description">Revolt neniam dormas, rigardu kio estas en procezo</string>
-    <string name="user_card_tap_to_copy">Tuŝi por kopii</string>
 </resources>

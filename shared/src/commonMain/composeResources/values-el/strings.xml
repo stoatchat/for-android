@@ -171,8 +171,6 @@
     <string name="user_badge_translator">Ματαφραστής</string>
     <string name="user_badge_supporter">Υποστηρικτής</string>
     <string name="user_info_sheet_cancel_request">Ακύρωση αιτήματος</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">Αυτό είναι bot. Έχει κάποιο σχέδιο.</string>
-    <string name="user_info_sheet_category_status">Κατάσταση</string>
     <string name="user_badge_responsible_disclosure">Υπεύθυνη Γνωστοποίηση</string>
     <string name="user_badge_platform_moderation">Εποπτεία πλατφόρμας</string>
     <string name="discover">Discover Revolt</string>
@@ -248,7 +246,6 @@
     <string name="settings_sessions_log_out_other_confirm_no">Μείνετε συνδεδεμένοι</string>
     <string name="settings_appearance">Εμφάνιση</string>
     <string name="settings_appearance_theme">Θέμα</string>
-    <string name="settings_appearance_theme_none">Σύστημα</string>
     <string name="settings_appearance_theme_light">Ανοικτόχρωμο</string>
     <string name="settings_appearance_theme_amoled">Καθαρό Μαύρο</string>
     <string name="settings_appearance_theme_m3dynamic_unsupported_toast">Το Material You δεν υποστηρίζεται σε αυτή τη συσκευή.</string>
@@ -401,7 +398,6 @@
     <string name="settings_appearance_colour_overrides_on_tertiary_container">Στο Τριτογενές Δοχείο</string>
     <string name="settings_appearance_colour_overrides_tertiary_container">Τριτογενές Δοχείο</string>
     <string name="user_info_sheet_category_joined">Μέλη</string>
-    <string name="user_info_sheet_category_badges">Εμβλήματα</string>
     <string name="user_info_sheet_failed_to_open_dm">Δεν ήταν δυνατό το άνοιγμα ΠΜ με αυτόν το χρήστη.</string>
     <string name="user_info_sheet_category_roles">Ρόλοι</string>
     <string name="emote_info_from_unicode">Ένα προεπιλεγμένο emoji που μπορείτε να χρησιμοποιήσετε οπουδήποτε</string>
@@ -481,7 +477,6 @@
     <string name="settings_appearance_theme_m3dynamic_unsupported">Material You (δεν υποστηρίζεται)</string>
     <string name="settings_appearance_avatar_shape">Σχήμα Εικόνας Προφίλ</string>
     <string name="settings_appearance_avatar_shape_description">Επιλέξτε τον βαθμό στρογγυλοποίησης για εικόνες προφίλ, συμπεριλαμβανομένης της συνομιλίας και των προφίλ. Αυτό ισχύει για όλους τους χρήστες.</string>
-    <string name="user_info_sheet_owner_not_found">Δεν ήταν δυνατή η λήψη πληροφοριών ιδιοκτήτη</string>
     <string name="settings_appearance_colour_overrides_on_primary">Στο Πρωτεύον</string>
     <string name="settings_appearance_colour_overrides_on_secondary_container">Στο Δευτερεύων Δοχείο</string>
     <string name="settings_appearance_colour_overrides_on_tertiary">Στο Τριτογενές</string>
@@ -495,7 +490,6 @@
     <string name="channel_settings_overview_nsfw_undo_confirm_no">Κρατήστε ως έχει</string>
     <string name="channel_settings_delete_confirm_description">Όλα τα μηνύματα και οι ρυθμίσεις για αυτό το κανάλι θα εξαφανιστούν για πάντα (πολύ καιρό!)</string>
     <string name="share_target_attachment_too_large">Αυτή η επισύναψη είναι πολύ μεγάλη για το Revolt (μέγιστο $1$s).</string>
-    <string name="user_info_sheet_user_is_bot">Αυτό είναι bot.</string>
     <string name="report_reason_content_other">Άλλο</string>
     <string name="report_submit_success">Αναφέρθηκε</string>
     <string name="report_submit_thanks">Σας ευχαριστούμε που βοηθήσατε να κρατήσουμε το Revolt ασφαλές. Θα εξετάσουμε την αναφορά σας το συντομότερο δυνατό.</string>

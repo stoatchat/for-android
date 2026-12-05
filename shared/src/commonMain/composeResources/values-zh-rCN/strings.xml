@@ -155,7 +155,6 @@
     <string name="settings_category_general">常规</string>
     <string name="settings_category_miscellaneous">杂项</string>
     <string name="settings_appearance_theme">主题</string>
-    <string name="settings_appearance_theme_none">系统</string>
     <string name="settings_appearance_theme_light">明亮</string>
     <string name="settings_appearance_theme_amoled">纯黑</string>
     <string name="settings_appearance_theme_m3dynamic_unsupported">Material You（不支持）</string>
@@ -375,7 +374,6 @@
     <string name="report_reason_content_raid">垃圾信息刷屏攻击</string>
     <string name="report_reason_content_scams_fraud">诈骗或欺诈</string>
     <string name="user_info_sheet_category_joined">加入时间</string>
-    <string name="user_info_sheet_category_badges">徽章</string>
     <string name="user_badge_developer">开发者</string>
     <string name="user_badge_translator">翻译者</string>
     <string name="user_badge_supporter">支持者</string>
@@ -416,8 +414,6 @@
     <string name="settings_feedback_description">加入 Revolt 服务器来提出反馈建议和报告错误。</string>
     <string name="friends_new_group">新群组</string>
     <string name="create_group">创建新群组</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">这是个机器人。它很有主见。</string>
-    <string name="user_info_sheet_user_is_bot">这是个机器人。</string>
     <string name="create_group_description">在群组聊天中集结您的团队。您最多可以添加 %1$d 人。</string>
     <string name="create_group_name">群组名</string>
     <string name="create_group_search">搜索好友</string>
@@ -452,7 +448,6 @@
     <string name="channel_settings_overview_nsfw_undo_confirm_description">用户在加入此频道之前将不再需要确认年龄。请确保内容适合所有年龄段。</string>
     <string name="channel_settings_overview_nsfw_undo_confirm_yes">取消标记为少儿不宜</string>
     <string name="channel_settings_delete_confirm_description">此频道的所有消息和设置将会永远消失（非常远！）</string>
-    <string name="user_info_sheet_owner_not_found">无法获取所有者信息</string>
     <string name="link_type_no_intent">没有找到处理此链接的应用</string>
     <string name="user_info_sheet_category_owner">所有者</string>
     <string name="file_picker_chip_camera_none_installed">未安装相机应用</string>
@@ -517,7 +512,6 @@
     <string name="user_info_sheet_open">打开用户信息</string>
     <string name="status_text_none">在做什么？</string>
     <string name="status_text_explainer">您的状态文本对所有人可见。请保持简短和礼貌。</string>
-    <string name="user_info_sheet_category_status">状态</string>
     <string name="status_text">状态文本</string>
     <string name="status_text_placeholder">告诉全世界您在做什么</string>
     <string name="status_text_error_too_long">状态文本太长。请保证长度少于 %1$d 个字符。</string>
@@ -537,13 +531,6 @@
     <string name="user_info_sheet_webhook_body">Webhooks 是来自互联网上其他服务的自动广播。它们无法回复，但您仍然可以看到它们所发布的内容。</string>
     <string name="settings_language">语言</string>
     <string name="settings_language_auto">系统默认</string>
-    <string name="user_card_tap_to_copy">点击以复制</string>
-    <string name="user_card_error_sharing">分享您的用户卡片时发生了一个错误。</string>
-    <string name="user_card_data_point_display_name">%1$d.名称</string>
-    <string name="user_card_data_point_username">%1$d.用户名</string>
-    <string name="user_card_data_point_join_date">%1$d.加入 Revolt 时间</string>
-    <string name="user_card_data_point_qrcode">%1$d.二维码</string>
-    <string name="user_card_data_point_photo">%1$d.照片</string>
     <string name="could_not_log_in_heading">在您登录时出现了问题</string>
     <string name="could_not_log_in_body">您可能已经在另一个设备上登出，或者您的互联网连接已断开。</string>
     <string name="programming_language_snippet">[%1$s 片段]</string>
@@ -560,7 +547,6 @@
     <string name="spark_early_access">欢迎参与抢先体验！🚀</string>
     <string name="spark_early_access_description_1">您是第一批试用我们全新 Android 应用程序的用户。很高兴有您的参与！</string>
     <string name="spark_early_access_description_2">因为是抢先体验，所以一些功能还不完善。您可能会偶尔遇到错误、崩溃或奇怪的行为。您的反馈能帮助我们打磨 Revolt，让它变得更好。</string>
-    <string name="spark_early_access_description_3">我们很荣幸有您的加入。我们可以一起取得成就！</string>
     <string name="spark_early_access_cta">了解</string>
     <string name="hint_provide_feedback">我们热爱反馈！</string>
     <string name="hint_provide_feedback_description">如果您有任何反馈、建议或错误报告，请告诉我们。我们始终致力于改进 Revolt。</string>
@@ -610,4 +596,43 @@
     <string name="main_tab_communities">社群</string>
     <string name="main_tab_conversations">對話</string>
     <string name="main_tab_overview">你</string>
+    <string name="_new">新建</string>
+    <string name="retry">重试</string>
+    <string name="mfa_prompt_title">确认是您本人</string>
+    <string name="channel_search_clear">清除搜索栏</string>
+    <string name="channel_search_sort_latest">最新</string>
+    <string name="channel_search_sort_oldest">最旧</string>
+    <string name="user_info_sheet_close">关闭</string>
+    <string name="user_info_sheet_manage_roles">管理</string>
+    <string name="user_info_sheet_manage_roles_done">完成</string>
+    <string name="user_info_sheet_no_roles">无身份</string>
+    <string name="user_info_sheet_user_id">用户ID</string>
+    <string name="user_info_sheet_more_actions">更多操作</string>
+    <string name="user_info_sheet_joined_today">今天</string>
+    <string name="user_info_sheet_view_avatar">查看头像</string>
+    <string name="user_info_sheet_view_banner">查看横幅</string>
+    <plurals name="user_info_sheet_mutual_friends">
+        <item quantity="other">%1$d朋友</item>
+    </plurals>
+    <plurals name="user_info_sheet_mutual_servers">
+        <item quantity="other">%1$d服务器</item>
+    </plurals>
+    <plurals name="user_info_sheet_joined_days_ago">
+        <item quantity="other">%1$d天前</item>
+    </plurals>
+    <plurals name="user_info_sheet_joined_months_ago">
+        <item quantity="other">%1$d月前</item>
+    </plurals>
+    <plurals name="user_info_sheet_joined_years_ago">
+        <item quantity="other">%1$d年前</item>
+    </plurals>
+    <string name="add_server_sheet_step_1c_error">创建您的服务器时发生了错误。请稍候重试。</string>
+    <string name="media_viewer_fullscreen">进入全屏</string>
+    <string name="media_viewer_exit_fullscreen">退出全屏</string>
+    <string name="media_viewer_playback_error">视频播放错误</string>
+    <string name="emoji_picker_favourites">收藏</string>
+    <string name="emoji_picker_frequently_used">常用</string>
+    <string name="emoji_favourite">收藏表情符号</string>
+    <string name="voice_join_offering">加入语音频道</string>
+    <string name="voice_join_offering_description_zero">开始通话</string>
 </resources>

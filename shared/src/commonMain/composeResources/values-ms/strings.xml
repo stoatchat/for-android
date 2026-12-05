@@ -1,2 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="back">← Sebelumnya</string>
+    <string name="next">Kemudian →</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Batalkan</string>
+    <string name="lets_go">Jom</string>
+    <string name="terms_of_service">Terma Perkhidmatan</string>
+    <string name="privacy_policy">Polisi Privasi</string>
+    <string name="community_guidelines">Garis Panduan Komuniti</string>
+    <string name="email">E-mel</string>
+    <string name="password">Kata laluan</string>
+    <string name="hide_password">Sembunyikan kata laluan</string>
+    <string name="show_password">Lihat kata laluan</string>
+    <string name="login">Log masuk</string>
+    <string name="resend">Hantar sekali lagi</string>
+    <string name="send_email">Hantar e-mel</string>
+    <string name="service_health_alert_body_default">Kami sedang menghadapi masalah dengan perkhidmatan kami. Sila lihat laman status untuk maklumat lanjut.</string>
+    <string name="could_not_log_in_body">Anda mungkin telah log keluar dari peranti lain, atau sambungan internet anda mungkin bermasalah.</string>
+    <string name="could_not_log_in_cta_try_again">Cuba sekali lagi</string>
+    <string name="could_not_log_in_cta_logout">Log keluar</string>
+    <string name="password_forgot">Lupa kata laluan?</string>
+    <string name="resend_verification">Hantar e-mel pengesahan sekali lagi</string>
+    <string name="register_heading">Selamat datang ke Stoat</string>
+    <string name="register_data">Data anda selamat dengan kami. Kami tidak akan menjualnya, dan kami tidak akan menggunakannya untuk tujuan pengiklanan.</string>
+    <string name="register_email">E-mel</string>
+    <string name="register_email_verification_hint">Kami akan menghantar e-mel pengesahan untuk mengesahkan akaun anda.</string>
+    <string name="register_password">Kata laluan</string>
+    <string name="register_password_rules">Lapan atau lebih aksara, perkataan am tidak digalakkan. Menggunakan simbol dan nombor digalakkan.</string>
+    <string name="check_mail">Lihat peti e-mel anda!</string>
+    <string name="instructions_at_mail">Kami telah menghantar arahan dan maklumat lanjut kepada %1$s.</string>
+    <string name="open_mail_app">Buka aplikasi e-mel</string>
+    <string name="onboarding_welcome">Selamat datang!</string>
+    <string name="onboarding_lead">Jom kita tetapkan nama pengguna!</string>
+    <string name="onboarding_changeable">Tetapi jika anda berubah fikiran, anda boleh tukar nama pengguna pada bila-bila masa di Tetapan Pengguna.</string>
+    <string name="onboarding_username">Nama pengguna</string>
+    <string name="token_invalid_toast">Anda telah log keluar. Sila log masuk semula.</string>
+    <string name="mfa_interstitial_header">Satu lagi perkara</string>
+    <string name="mfa_interstitial_lead">Anda mempunyai 2FA (pengesahan dua faktor) untuk pastikan akaun anda lebih selamat.</string>
+</resources>

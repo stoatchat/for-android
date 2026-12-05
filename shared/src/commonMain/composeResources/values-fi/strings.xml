@@ -192,7 +192,6 @@
     <string name="scroll_to_bottom">Siirry alas</string>
     <string name="report_message">Kiitoksia että raportoit tämän viestin. Anna syy viestin raportoinnille.</string>
     <string name="report_reason_content_promotes_harm">Yllyttää itsetuhoisuuteen</string>
-    <string name="settings_appearance_theme_none">Järjestelmä</string>
     <string name="settings_appearance_theme_amoled">Musta</string>
     <string name="report_message_bridge_notice">Huomautus: Tämä viesti on mahdollisesti lähetetty toiselta alustalta. Suosittelemme, että raportoit viestin myös sillä alustalla, mistä se on alunperin lähetetty.</string>
     <string name="report_user">Kiitoksia että raportoit tämän käyttäjän. Anna syy käyttäjän raportoinnille.</string>
@@ -245,7 +244,6 @@
     <string name="notification_channel_friend_requests_description">Saapuvat kaveripyynnnöt sekä lähttämäsi hyväksytyt pyynnöt.</string>
     <string name="channel_settings_overview_description_hint">Tämä kanava on tarkoitettu ainoastaan keskusteluun aiheesta…</string>
     <string name="overview_screen_error_description">Yritä myöhemmin uudelleen.</string>
-    <string name="user_card_error_sharing">Käyttäjäkortin jakamisessa tapahtui virhe.</string>
     <string name="overview_screen_settings_description">Vaihda ulkoasua, hallinnoi tiliäsi ja muuta</string>
     <string name="could_not_log_in_heading">Kirjautumisessasi oli ongelma</string>
     <string name="could_not_log_in_body">Olet ehkä kirjautunut ulos jostain toisesta laitteesta, tai internet-yhteytesi saattaa olla poikki.</string>
@@ -282,7 +280,6 @@
     <string name="keyboard_shortcut_messaging">Viestinä</string>
     <string name="notification_channel_friend_requests">Kaveripyynnöt</string>
     <string name="notification_channel_group_social">Kaverit ja sosiaalinen</string>
-    <string name="user_card_tap_to_copy">Napauta kopioidaksesi</string>
     <string name="status">Tila</string>
     <string name="emoji_category_objects">Esineet</string>
     <string name="badge_platform_moderation_alt">Alustan moderointi</string>
@@ -335,9 +332,7 @@
     <string name="user_info_sheet_webhook">Löysit Webhookin!</string>
     <string name="user_info_sheet_user_not_found_description">Tämä käyttäjä on ehkä poistettu tai sinulla ei ole oikeuksia nähdä häntä.</string>
     <string name="user_info_sheet_category_joined">Liitttyi</string>
-    <string name="user_info_sheet_category_badges">Merkit</string>
     <string name="user_info_sheet_category_owner">Omistaja</string>
-    <string name="user_info_sheet_owner_not_found">Omistajan tieetoja ei voitu hakea</string>
     <string name="system_message_channel_description_changed_alt">Kanavan kuvaus muutettu</string>
     <string name="status_text_explainer">Tile-tekstisi näkyy kaikille. Pidä se lyhyenä ja ytimekkäänä.</string>
     <string name="system_message_user_kicked_alt">Käyttäjä on potkittu</string>
@@ -394,9 +389,6 @@
     <string name="status_text_error_too_long">Tila-teksti on liian pitkä. Yritä pitää se alle %1$d merkin mittaisena.</string>
     <string name="status_text_error_other">Tila-tekstin päivittämisessä tapahtui virhe. Yritä uudelleen myöhemmin.</string>
     <string name="status_text">Tila-teksti</string>
-    <string name="user_info_sheet_user_is_bot">Tämä on botti.</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">Tämä on botti. Sillä on suunnitelma.</string>
-    <string name="user_info_sheet_category_status">Tila</string>
     <string name="member_context_sheet_open">Avaa jäsenen asetukset</string>
     <string name="user_badge_developer">Kehittäjä</string>
     <string name="user_badge_translator">Kääntäjä</string>

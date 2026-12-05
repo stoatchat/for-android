@@ -107,7 +107,6 @@
     <string name="no_channels_heading">ไม่มีช่องเลย...</string>
     <string name="no_channels_body">เซิร์ฟเวอร์นี้ไม่มีช่องเลยสักช่อง ช่องยินดีต้อนรับก็ไม่มี แย่จัง</string>
     <string name="no_active_channel">คุณไม่ได้อยู่ในช่องใดเลย</string>
-    <string name="user_card_data_point_photo">รูป</string>
     <string name="could_not_log_in_heading">เกิดปัญหาในการล็อคอินของคุณ</string>
     <string name="attachment_preview_remove">ลบ</string>
     <string name="time_rift_cta">โหลดข้อความ</string>
@@ -124,7 +123,6 @@
     <string name="overview_screen_settings_description">เปลี่ยนโปรไฟล์ของคุณ จัดการบัญชีของคุณ และอื่นๆ อีกมากมาย</string>
     <string name="overview_screen_share_profile">แชร์โปรไฟล์</string>
     <string name="overview_screen_changelog">บันทึกการเปลี่ยนแปลง</string>
-    <string name="user_card_tap_to_copy">แตะเพื่อคัดลอก</string>
     <string name="channel_age_gate_dob_section">วันเกิด</string>
     <string name="channel_age_gate_dob_day">วัน</string>
     <string name="channel_age_gate_dob_month">เดือน</string>

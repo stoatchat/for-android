@@ -245,7 +245,6 @@
     <string name="settings_sessions_log_out_other_confirm_yes">Zarrar sesión</string>
     <string name="settings_sessions_log_out_other_confirm_no">Caltener la sesión abierta</string>
     <string name="settings_appearance_theme">Temes</string>
-    <string name="settings_appearance_theme_none">Sistema</string>
     <string name="settings_appearance_theme_light">Nidiu</string>
     <string name="settings_appearance_theme_amoled">Prietu dafechu</string>
     <string name="settings_appearance_theme_m3dynamic">Material You</string>
@@ -383,6 +382,5 @@
     <string name="user_badge_active_supporter">Sofitante activu</string>
     <string name="user_badge_early_adopter">Adoptador tempranu</string>
     <string name="user_info_sheet_category_joined">Xuníu</string>
-    <string name="user_info_sheet_category_badges">Insignies</string>
     <string name="user_badge_developer">Desenvolvedor</string>
 </resources>
