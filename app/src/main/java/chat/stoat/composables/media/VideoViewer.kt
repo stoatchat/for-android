@@ -1,15 +1,9 @@
-package chat.stoat.activities.media
+package chat.stoat.composables.media
 
-import android.app.Activity
 import android.content.ContentValues
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
-import android.os.Bundle
 import android.provider.MediaStore
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -55,6 +49,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,10 +60,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
@@ -85,7 +78,6 @@ import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import androidx.media3.ui.compose.state.rememberSeekBackButtonState
 import androidx.media3.ui.compose.state.rememberSeekForwardButtonState
 import chat.stoat.api.StoatHttp
-import chat.stoat.api.StoatJson
 import chat.stoat.core.designsystem.components.ControlledSlider
 import chat.stoat.core.designsystem.icons.StoatIcon
 import chat.stoat.core.designsystem.icons.StoatIcons
@@ -94,7 +86,6 @@ import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.AutumnResource
 import chat.stoat.internals.extensions.zero
 import chat.stoat.navigation.BackHandler
-import chat.stoat.platform.StoatAppTheme
 import chat.stoat.providers.getAttachmentContentUri
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.back
@@ -113,7 +104,6 @@ import chat.stoat.shared.resources.media_viewer_share_video
 import chat.stoat.shared.resources.media_viewer_title_video
 import chat.stoat.shared.resources.retry
 import chat.stoat.shared.resources.share
-import co.touchlab.kermit.Logger
 import io.ktor.client.request.get
 import io.ktor.client.statement.readRawBytes
 import kotlin.time.Duration.Companion.seconds
@@ -122,37 +112,15 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-class VideoViewActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        val autumnResource = intent.getStringExtra("autumnResource")
-
-            ?.let { StoatJson.decodeFromString(AutumnResource.serializer(), it) }
-
-        if (autumnResource?.id == null) {
-            Logger.withTag("VideoViewActivity").e("No AutumnResource provided")
-            finish()
-            return
-        }
-
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-
-        setContent {
-            VideoViewScreen(resource = autumnResource, onClose = ::finish)
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit = {}) {
+fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit) {
     val resourceId = requireNotNull(resource.id)
     val filename = resource.filename ?: "video"
     val resourceUrl = "$STOAT_FILES/attachments/$resourceId/$filename"
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val view = LocalView.current
+    val insetsController = rememberMediaViewerInsetsController()
     val coroutineScope = rememberCoroutineScope()
     val activityLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -163,14 +131,17 @@ fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit = {}) {
     var controlsVisible by rememberSaveable { mutableStateOf(true) }
     val snackbarHostState = remember { SnackbarHostState() }
 
+    var savedPositionMs by rememberSaveable { mutableLongStateOf(0L) }
+    var savedPlayWhenReady by rememberSaveable { mutableStateOf(true) }
+
     val player = remember(context, resourceUrl) {
         ExoPlayer.Builder(context)
             .setSeekBackIncrementMs(5_000)
             .setSeekForwardIncrementMs(5_000)
             .build().apply {
-                setMediaItem(MediaItem.fromUri(resourceUrl))
+                setMediaItem(MediaItem.fromUri(resourceUrl), savedPositionMs)
                 prepare()
-                playWhenReady = true
+                playWhenReady = savedPlayWhenReady
             }
     }
     var isPlaying by remember(player) { mutableStateOf(player.isPlaying) }
@@ -182,7 +153,11 @@ fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit = {}) {
             }
         }
         val lifecycleObserver = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) player.pause()
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                savedPositionMs = player.currentPosition
+                savedPlayWhenReady = player.playWhenReady
+                player.pause()
+            }
         }
 
         player.addListener(playerListener)
@@ -195,9 +170,8 @@ fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit = {}) {
         }
     }
 
-    LaunchedEffect(isFullscreen, view) {
-        val window = view.context.findActivity()?.window ?: return@LaunchedEffect
-        val controller = WindowCompat.getInsetsController(window, view)
+    LaunchedEffect(isFullscreen, insetsController) {
+        val controller = insetsController ?: return@LaunchedEffect
 
         if (isFullscreen) {
             controller.systemBarsBehavior =
@@ -210,9 +184,8 @@ fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit = {}) {
         }
     }
 
-    DisposableEffect(view) {
-        val window = view.context.findActivity()?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+    DisposableEffect(insetsController) {
+        val controller = insetsController
 
         onDispose {
             controller?.show(WindowInsetsCompat.Type.systemBars())
@@ -307,82 +280,82 @@ fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit = {}) {
         }
     }
 
-    StoatAppTheme {
-        Scaffold(
-            containerColor = if (isFullscreen) {
-                Color.Black
-            } else {
-                MaterialTheme.colorScheme.background
-            },
-            contentWindowInsets = if (isFullscreen) {
-                WindowInsets.zero
-            } else {
-                ScaffoldDefaults.contentWindowInsets
-            },
-            topBar = {
-                if (!isFullscreen) {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                text = stringResource(Res.string.media_viewer_title_video, filename),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+    MediaViewerSystemBars()
+
+    Scaffold(
+        containerColor = if (isFullscreen) {
+            Color.Black
+        } else {
+            MaterialTheme.colorScheme.background
+        },
+        contentWindowInsets = if (isFullscreen) {
+            WindowInsets.zero
+        } else {
+            ScaffoldDefaults.contentWindowInsets
+        },
+        topBar = {
+            if (!isFullscreen) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(Res.string.media_viewer_title_video, filename),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onClose) {
+                            Icon(
+                                painter = StoatIcons.Back.painter(),
+                                contentDescription = stringResource(Res.string.back)
                             )
-                        },
-                        navigationIcon = {
-                            IconButton(onClick = onClose) {
-                                Icon(
-                                    painter = StoatIcons.Back.painter(),
-                                    contentDescription = stringResource(Res.string.back)
-                                )
-                            }
-                        },
-                        actions = {
-                            IconButton(onClick = { shareSubmenuIsOpen = true }) {
-                                Icon(
-                                    painter = StoatIcons.Share.painter(),
-                                    contentDescription = stringResource(Res.string.share)
-                                )
-                            }
-
-                            DropdownMenu(
-                                expanded = shareSubmenuIsOpen,
-                                onDismissRequest = { shareSubmenuIsOpen = false }
-                            ) {
-                                DropdownMenuItem(
-                                    onClick = ::shareUrl,
-                                    text = { Text(stringResource(Res.string.media_viewer_share_url)) }
-                                )
-                                DropdownMenuItem(
-                                    onClick = ::shareVideo,
-                                    text = { Text(stringResource(Res.string.media_viewer_share_video)) }
-                                )
-                            }
-
-                            IconButton(onClick = ::saveToGallery) {
-                                Icon(
-                                    painter = StoatIcons.SaveToDevice.painter(),
-                                    contentDescription = stringResource(Res.string.media_viewer_save)
-                                )
-                            }
                         }
-                    )
-                }
-            },
-            snackbarHost = { SnackbarHost(snackbarHostState) }
-        ) { paddingValues ->
-            StoatVideoPlayer(
-                player = player,
-                isPlaying = isPlaying,
-                controlsVisible = controlsVisible,
-                onControlsVisibleChange = { controlsVisible = it },
-                isFullscreen = isFullscreen,
-                onFullscreenChange = { isFullscreen = it },
-                modifier = Modifier
-                    .padding(paddingValues)
-                    .fillMaxSize()
-            )
-        }
+                    },
+                    actions = {
+                        IconButton(onClick = { shareSubmenuIsOpen = true }) {
+                            Icon(
+                                painter = StoatIcons.Share.painter(),
+                                contentDescription = stringResource(Res.string.share)
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = shareSubmenuIsOpen,
+                            onDismissRequest = { shareSubmenuIsOpen = false }
+                        ) {
+                            DropdownMenuItem(
+                                onClick = ::shareUrl,
+                                text = { Text(stringResource(Res.string.media_viewer_share_url)) }
+                            )
+                            DropdownMenuItem(
+                                onClick = ::shareVideo,
+                                text = { Text(stringResource(Res.string.media_viewer_share_video)) }
+                            )
+                        }
+
+                        IconButton(onClick = ::saveToGallery) {
+                            Icon(
+                                painter = StoatIcons.SaveToDevice.painter(),
+                                contentDescription = stringResource(Res.string.media_viewer_save)
+                            )
+                        }
+                    }
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { paddingValues ->
+        StoatVideoPlayer(
+            player = player,
+            isPlaying = isPlaying,
+            controlsVisible = controlsVisible,
+            onControlsVisibleChange = { controlsVisible = it },
+            isFullscreen = isFullscreen,
+            onFullscreenChange = { isFullscreen = it },
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+        )
     }
 }
 
@@ -711,10 +684,4 @@ private fun formatPlaybackTime(timeMs: Long): String {
     } else {
         "%d:%02d".format(minutes, seconds)
     }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }

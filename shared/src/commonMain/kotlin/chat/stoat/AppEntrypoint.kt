@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,6 +51,9 @@ import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorat
 import androidx.navigation3.ui.NavDisplay
 import chat.stoat.api.StoatAPI
 import chat.stoat.composables.generic.HealthAlert
+import chat.stoat.composables.media.LocalMediaViewer
+import chat.stoat.composables.media.MediaViewerHost
+import chat.stoat.composables.media.rememberMediaViewerState
 import chat.stoat.core.designsystem.theme.NavTweenFloat
 import chat.stoat.core.designsystem.theme.NavTweenInt
 import chat.stoat.core.designsystem.theme.StoatTweenFloat
@@ -130,20 +134,22 @@ fun StoatApp(
     windowSizeClass: WindowSizeClass,
     viewModel: AppEntrypointViewModel = koinViewModel(),
 ) {
-    AppEntrypoint(
-        windowSizeClass = windowSizeClass,
-        nextDestination = viewModel.nextDestination.collectAsState().value,
-        isConnected = viewModel.isConnected.collectAsState().value,
-        healthNotice = viewModel.activeAlert.collectAsState().value,
-        isHealthAlertActive = viewModel.isAlertActive.collectAsState().value,
-        couldNotLogIn = viewModel.couldNotLogIn.collectAsState().value,
-        onLogout = viewModel::logOut,
-        onDismissHealthAlert = viewModel::onDismissHealthAlert,
-        onDismissLoginError = viewModel::onDismissLoginError,
-        onRetryConnection = viewModel::checkLoggedInState,
-        onOnboardingComplete = viewModel::finishOnboarding,
-        toasts = viewModel.toasts,
-    )
+    CompositionLocalProvider(LocalMediaViewer provides rememberMediaViewerState()) {
+        AppEntrypoint(
+            windowSizeClass = windowSizeClass,
+            nextDestination = viewModel.nextDestination.collectAsState().value,
+            isConnected = viewModel.isConnected.collectAsState().value,
+            healthNotice = viewModel.activeAlert.collectAsState().value,
+            isHealthAlertActive = viewModel.isAlertActive.collectAsState().value,
+            couldNotLogIn = viewModel.couldNotLogIn.collectAsState().value,
+            onLogout = viewModel::logOut,
+            onDismissHealthAlert = viewModel::onDismissHealthAlert,
+            onDismissLoginError = viewModel::onDismissLoginError,
+            onRetryConnection = viewModel::checkLoggedInState,
+            onOnboardingComplete = viewModel::finishOnboarding,
+            toasts = viewModel.toasts,
+        )
+    }
 }
 
 @Composable
@@ -538,6 +544,8 @@ fun AppEntrypoint(
                 }
             }
         }
+
+        MediaViewerHost(LocalMediaViewer.current)
     }
 }
 
