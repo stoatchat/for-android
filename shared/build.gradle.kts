@@ -10,11 +10,21 @@ plugins {
 }
 
 val desktopEnabled = providers.gradleProperty("stoat.desktop").orNull == "true"
+val iosEnabled = providers.gradleProperty("stoat.ios").orNull == "true"
 
 kotlin {
     if (desktopEnabled) {
         jvm {
             compilerOptions { jvmTarget = JvmTarget.JVM_17 }
+        }
+    }
+
+    if (iosEnabled) {
+        listOf(iosArm64(), iosSimulatorArm64()).forEach {
+            it.binaries.framework {
+                baseName = "Shared"
+                isStatic = true
+            }
         }
     }
 
@@ -88,6 +98,15 @@ kotlin {
             jvmMain.dependencies {
                 implementation(libs.coil.compose)
                 implementation(libs.kotlin.coroutines.swing)
+            }
+        }
+
+        if (iosEnabled) {
+            iosMain.dependencies {
+                implementation(libs.coil.compose)
+                implementation(libs.sqldelight.native.driver)
+                implementation(libs.android.datastore.preferences.core)
+                implementation(libs.ktor.client.darwin)
             }
         }
 

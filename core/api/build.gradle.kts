@@ -9,12 +9,18 @@ plugins {
 }
 
 val desktopEnabled = providers.gradleProperty("stoat.desktop").orNull == "true"
+val iosEnabled = providers.gradleProperty("stoat.ios").orNull == "true"
 
 kotlin {
     if (desktopEnabled) {
         jvm {
             compilerOptions { jvmTarget = JvmTarget.JVM_17 }
         }
+    }
+
+    if (iosEnabled) {
+        iosArm64()
+        iosSimulatorArm64()
     }
 
     android {
@@ -41,7 +47,6 @@ kotlin {
             implementation(libs.kotlin.datetime)
             implementation(libs.compose.multiplatform.runtime)
             implementation(libs.kermit)
-            implementation(libs.sentry.kotlin.multiplatform)
             implementation(libs.android.datastore.preferences.core)
 
             implementation(libs.ktor.client.core)
@@ -52,12 +57,21 @@ kotlin {
 
         if (desktopEnabled) {
             jvmMain.dependencies {
+                implementation(libs.sentry.kotlin.multiplatform)
                 implementation(libs.ktor.client.okhttp)
                 implementation(libs.sqldelight.sqlite.driver)
             }
         }
 
+        if (iosEnabled) {
+            iosMain.dependencies {
+                implementation(libs.ktor.client.darwin)
+                implementation(libs.sqldelight.native.driver)
+            }
+        }
+
         androidMain.dependencies {
+            implementation(libs.sentry.kotlin.multiplatform)
             implementation(libs.ktor.client.okhttp)
 
             implementation(libs.lifecycle.process)

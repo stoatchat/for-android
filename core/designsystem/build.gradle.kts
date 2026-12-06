@@ -9,12 +9,18 @@ plugins {
 }
 
 val desktopEnabled = providers.gradleProperty("stoat.desktop").orNull == "true"
+val iosEnabled = providers.gradleProperty("stoat.ios").orNull == "true"
 
 kotlin {
     if (desktopEnabled) {
         jvm {
             compilerOptions { jvmTarget = JvmTarget.JVM_17 }
         }
+    }
+
+    if (iosEnabled) {
+        iosArm64()
+        iosSimulatorArm64()
     }
 
     android {
@@ -53,6 +59,14 @@ kotlin {
             jvmMain.dependencies {
                 implementation(libs.coil.compose)
                 implementation(libs.coil.network.okhttp)
+            }
+        }
+
+        if (iosEnabled) {
+            iosMain.dependencies {
+                implementation(libs.coil.compose)
+                implementation(libs.coil.network.ktor3)
+                implementation(libs.ktor.client.darwin)
             }
         }
 
