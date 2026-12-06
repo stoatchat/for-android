@@ -70,5 +70,5 @@ actual fun rememberStatusBarResetter(): () -> Unit = remember { {} }
 
 actual fun platformDebugInfo(): List<Pair<String, String>> = listOf(
     "OS" to "${UIDevice.currentDevice.systemName} ${UIDevice.currentDevice.systemVersion}",
-    "Device" to UIDevice.currentDevice.model,
+    "Device" to iosDeviceName(),
 )
