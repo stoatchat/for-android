@@ -116,7 +116,7 @@
     <string name="overview_screen_share_profile">Κοινοποίηση προφίλ</string>
     <string name="overview_screen_share_profile_description">Ρίξτε μια ματιά στην κάρτα χρήστη σας και λάβετε έναν ειδικό σύνδεσμο για κοινοποίηση</string>
     <string name="overview_screen_changelog">Καταγραφή αλλαγών</string>
-    <string name="overview_screen_changelog_description">Το Revlot δεν κοιμάται ποτέ, ρίξτε μια ματιά για να δείτε τι ήταν στα σκαριά</string>
+    <string name="overview_screen_changelog_description">Το Stoat δεν κοιμάται ποτέ, ρίξτε μια ματιά για να δείτε τι ήταν στα σκαριά</string>
     <string name="friends_blocked">Μπλοκαρισμένοι</string>
     <string name="direct_messages">Προσωπικά Μηνύματα</string>
     <string name="start_of_conversation">Αυτή είναι η αρχή της συνομιλίας σας</string>
