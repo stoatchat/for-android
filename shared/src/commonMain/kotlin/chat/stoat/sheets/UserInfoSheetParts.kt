@@ -97,7 +97,7 @@ import chat.stoat.api.StoatAPI
 import chat.stoat.api.internals.ULID
 import chat.stoat.api.routes.user.MutualResponse
 import chat.stoat.api.settings.LoadedSettings
-import chat.stoat.composables.chat.AttachmentViewer
+import chat.stoat.composables.media.rememberProfileImageOpener
 import chat.stoat.composables.chat.userBadgeLabel
 import chat.stoat.composables.chat.userBadgePainter
 import chat.stoat.composables.generic.UserAvatar
@@ -152,7 +152,6 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 
 internal class AssignableRole(
     val id: String,
@@ -213,7 +212,7 @@ internal fun ProfileHero(
     val flair = user.id?.let(TeamMemberFlairs::teamFlairAsBrush)
     val overlap = metrics.clusterSize(flair != null) / 2
     val status = user.status?.text?.trim()?.takeIf { it.isNotEmpty() }
-    val openImage = koinInject<AttachmentViewer>().rememberProfileImageOpener()
+    val openImage = rememberProfileImageOpener()
     val banner = profile?.background
     val avatar = member?.avatar ?: user.avatar
 

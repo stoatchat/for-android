@@ -1,14 +1,11 @@
 package chat.stoat.composables.chat
 
 import androidx.compose.runtime.Composable
-import chat.stoat.core.model.schemas.AutumnResource
+import chat.stoat.composables.media.MediaViewerRequest
 
-/** Full-screen viewers for image and video attachments. We register and DI this w/ Koin. */
+/** Platform viewer for image and video attachments. We register and DI this w/ Koin. */
 interface AttachmentViewer {
+    /** Shows [request] while composed; call [onClose] once the viewer is gone. */
     @Composable
-    fun rememberOpener(): (attachment: AutumnResource, isVideo: Boolean) -> Unit
-
-    /** Opens a profile picture or banner, without the filename, share or save actions. */
-    @Composable
-    fun rememberProfileImageOpener(): (image: AutumnResource) -> Unit
+    fun Show(request: MediaViewerRequest, onClose: () -> Unit)
 }

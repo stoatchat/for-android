@@ -1,14 +1,10 @@
-package chat.stoat.activities.media
+package chat.stoat.composables.media
 
 import android.content.ContentValues
 import android.content.Intent
-import android.os.Bundle
 import android.provider.MediaStore
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,7 +19,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -31,18 +26,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.core.view.WindowCompat
 import chat.stoat.api.StoatHttp
-import chat.stoat.api.StoatJson
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.AutumnResource
-import chat.stoat.platform.StoatAppTheme
 import chat.stoat.providers.getAttachmentContentUri
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.back
@@ -53,9 +46,8 @@ import chat.stoat.shared.resources.media_viewer_share_image
 import chat.stoat.shared.resources.media_viewer_share_url
 import chat.stoat.shared.resources.media_viewer_title_image
 import chat.stoat.shared.resources.share
-import co.touchlab.kermit.Logger
 import io.ktor.client.request.get
-import io.ktor.client.statement.readBytes
+import io.ktor.client.statement.readRawBytes
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.glide.ZoomableGlideImage
@@ -64,42 +56,12 @@ import me.saket.telephoto.zoomable.rememberZoomableState
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-class ImageViewActivity : ComponentActivity() {
-    companion object {
-        /** Hides the filename and the share and save actions, for profile pictures and banners. */
-        const val EXTRA_HIDE_FILE_DETAILS = "hideFileDetails"
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        val autumnResource = intent.getStringExtra("autumnResource")
-            ?.let { StoatJson.decodeFromString(AutumnResource.serializer(), it) }
-
-        if (autumnResource?.id == null) {
-            Logger.withTag("ImageViewActivity").e("No AutumnResource provided")
-            finish()
-            return
-        }
-
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-
-        setContent {
-            ImageViewScreen(
-                resource = autumnResource,
-                hideFileDetails = intent.getBooleanExtra(EXTRA_HIDE_FILE_DETAILS, false),
-                onClose = { finish() },
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageViewScreen(
     resource: AutumnResource,
-    hideFileDetails: Boolean = false,
-    onClose: () -> Unit = {},
+    hideFileDetails: Boolean,
+    onClose: () -> Unit,
 ) {
     val resourceUrl = "$STOAT_FILES/${resource.tag ?: "attachments"}/${resource.id}/${resource.filename}"
 
@@ -147,6 +109,7 @@ fun ImageViewScreen(
                 Intent.EXTRA_STREAM,
                 contentUri
             )
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
             val shareIntent = Intent.createChooser(intent, null)
             activityLauncher.launch(shareIntent)
@@ -167,7 +130,7 @@ fun ImageViewScreen(
                 )
             }?.let { uri ->
                 context.contentResolver.openOutputStream(uri).use { stream ->
-                    val image = StoatHttp.get(resourceUrl).readBytes()
+                    val image = StoatHttp.get(resourceUrl).readRawBytes()
                     stream?.write(image)
 
                     context.applicationContext.let {
@@ -198,110 +161,117 @@ fun ImageViewScreen(
         }
     }
 
-    StoatAppTheme {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        if (!hideFileDetails) Text(
-                            text = stringResource(
-                                Res.string.media_viewer_title_image,
-                                resource.filename ?: resource.id!!
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = {
-                            onClose()
-                        }) {
-                            Icon(
-                                painter = StoatIcons.Back.painter(),
-                                contentDescription = stringResource(Res.string.back)
-                            )
-                        }
-                    },
-                    actions = actions@{
-                        if (hideFileDetails) return@actions
+    MediaViewerSystemBars()
 
-                        IconButton(onClick = {
-                            shareSubmenuIsOpen.value = true
-                        }) {
-                            Icon(
-                                painter = StoatIcons.Share.painter(),
-                                contentDescription = stringResource(Res.string.share)
-                            )
-                        }
+    val flickState = rememberFlickToDismissState()
+    val zoomableImageState = rememberZoomableImageState(
+        rememberZoomableState(
+            zoomSpec = ZoomSpec(maxZoomFactor = 10f)
+        )
+    )
+    val background = MaterialTheme.colorScheme.background
 
-                        DropdownMenu(
-                            expanded = shareSubmenuIsOpen.value,
-                            onDismissRequest = {
-                                shareSubmenuIsOpen.value = false
-                            }
-                        ) {
-                            DropdownMenuItem(
-                                onClick = {
-                                    shareUrl()
-                                },
-                                text = {
-                                    Text(
-                                        stringResource(Res.string.media_viewer_share_url)
-                                    )
-                                }
-                            )
-                            DropdownMenuItem(
-                                onClick = {
-                                    shareImage()
-                                },
-                                text = {
-                                    Text(
-                                        stringResource(
-                                            Res.string.media_viewer_share_image
-                                        )
-                                    )
-                                }
-                            )
-                        }
-
-                        IconButton(onClick = {
-                            saveToGallery()
-                        }) {
-                            Icon(
-                                painter = StoatIcons.SaveToDevice.painter(),
-                                contentDescription = stringResource(
-                                    Res.string.media_viewer_save
-                                )
-                            )
-                        }
-                    }
-                )
-            },
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
-        ) { pv ->
-            Surface(
-                modifier = Modifier
-                    .padding(pv)
-                    .background(MaterialTheme.colorScheme.background)
-                    .fillMaxSize()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RectangleShape)
-                        .fillMaxSize()
-                ) {
-                    ZoomableGlideImage(
-                        model = resourceUrl,
-                        contentDescription = null,
-                        state = rememberZoomableImageState(
-                            rememberZoomableState(
-                                zoomSpec = ZoomSpec(maxZoomFactor = 10f)
-                            )
+    Scaffold(
+        modifier = Modifier.drawBehind { drawRect(background, alpha = 1f - flickState.progress) },
+        containerColor = Color.Transparent,
+        topBar = {
+            TopAppBar(
+                modifier = Modifier.graphicsLayer { alpha = 1f - (flickState.progress * 4f).coerceAtMost(1f) },
+                title = {
+                    if (!hideFileDetails) Text(
+                        text = stringResource(
+                            Res.string.media_viewer_title_image,
+                            resource.filename ?: resource.id!!
                         ),
-                        modifier = Modifier
-                            .fillMaxSize()
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        onClose()
+                    }) {
+                        Icon(
+                            painter = StoatIcons.Back.painter(),
+                            contentDescription = stringResource(Res.string.back)
+                        )
+                    }
+                },
+                actions = actions@{
+                    if (hideFileDetails) return@actions
+
+                    IconButton(onClick = {
+                        shareSubmenuIsOpen.value = true
+                    }) {
+                        Icon(
+                            painter = StoatIcons.Share.painter(),
+                            contentDescription = stringResource(Res.string.share)
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = shareSubmenuIsOpen.value,
+                        onDismissRequest = {
+                            shareSubmenuIsOpen.value = false
+                        }
+                    ) {
+                        DropdownMenuItem(
+                            onClick = {
+                                shareUrl()
+                            },
+                            text = {
+                                Text(
+                                    stringResource(Res.string.media_viewer_share_url)
+                                )
+                            }
+                        )
+                        DropdownMenuItem(
+                            onClick = {
+                                shareImage()
+                            },
+                            text = {
+                                Text(
+                                    stringResource(
+                                        Res.string.media_viewer_share_image
+                                    )
+                                )
+                            }
+                        )
+                    }
+
+                    IconButton(onClick = {
+                        saveToGallery()
+                    }) {
+                        Icon(
+                            painter = StoatIcons.SaveToDevice.painter(),
+                            contentDescription = stringResource(
+                                Res.string.media_viewer_save
+                            )
+                        )
+                    }
                 }
+            )
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+    ) { pv ->
+        Box(
+            modifier = Modifier
+                .padding(pv)
+                .graphicsLayer { clip = flickState.offset == 0f }
+                .fillMaxSize()
+        ) {
+            FlickToDismiss(
+                state = flickState,
+                onDismiss = onClose,
+                enabled = (zoomableImageState.zoomableState.zoomFraction ?: 0f) == 0f,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                ZoomableGlideImage(
+                    model = resourceUrl,
+                    contentDescription = null,
+                    state = zoomableImageState,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
     }

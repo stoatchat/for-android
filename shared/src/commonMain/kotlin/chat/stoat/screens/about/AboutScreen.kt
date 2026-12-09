@@ -57,7 +57,6 @@ import chat.stoat.settings.dsl.SettingsPage
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.about
 import chat.stoat.shared.resources.about_brought_to_you_by
-import chat.stoat.shared.resources.about_full_name
 import chat.stoat.shared.resources.about_section_debug_information
 import chat.stoat.shared.resources.about_section_debug_information_copy_as_json
 import chat.stoat.shared.resources.about_section_debug_information_description
@@ -68,6 +67,7 @@ import io.ktor.http.Url
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -126,7 +126,7 @@ fun AboutScreen(navigator: Navigator, viewModel: AboutViewModel = koinViewModel(
             ) {
                 Image(
                     painter = painterResource(Res.drawable.stoat_logo_white),
-                    contentDescription = stringResource(Res.string.about_full_name),
+                    contentDescription = stringResource(aboutFullName),
                     colorFilter = ColorFilter.tint(LocalContentColor.current),
                     modifier = Modifier
                         .width(250.dp)
@@ -139,7 +139,7 @@ fun AboutScreen(navigator: Navigator, viewModel: AboutViewModel = koinViewModel(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = stringResource(Res.string.about_full_name),
+                        text = stringResource(aboutFullName),
                         style = MaterialTheme.typography.titleLarge,
                         textAlign = TextAlign.Center
                     )
@@ -311,3 +311,5 @@ fun AboutScreen(navigator: Navigator, viewModel: AboutViewModel = koinViewModel(
         }
     }
 }
+
+internal expect val aboutFullName: StringResource

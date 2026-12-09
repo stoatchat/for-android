@@ -1,11 +1,12 @@
 package chat.stoat.desktop
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
 import chat.stoat.core.model.data.STOAT_FILES
-import chat.stoat.core.model.schemas.AutumnResource
 import chat.stoat.composables.chat.AttachmentViewer
+import chat.stoat.composables.media.MediaViewerRequest
 import chat.stoat.composables.markdown.prose.ChatMarkdownActions
 import chat.stoat.internals.toStoatWebLinkOrNull
 import chat.stoat.internals.toNavigationAction
@@ -44,19 +45,13 @@ class DesktopChatMarkdownActions : ChatMarkdownActions {
 /** Opens attachments in the browser until desktop has its own media viewer. */
 class DesktopAttachmentViewer : AttachmentViewer {
     @Composable
-    override fun rememberOpener(): (AutumnResource, Boolean) -> Unit {
+    override fun Show(request: MediaViewerRequest, onClose: () -> Unit) {
         val uriHandler = LocalUriHandler.current
-        return remember(uriHandler) {
-            { attachment, _ ->
-                uriHandler.openUri("$STOAT_FILES/${attachment.tag ?: "attachments"}/${attachment.id}/${attachment.filename}")
-            }
+        LaunchedEffect(request) {
+            val resource = request.resource
+            uriHandler.openUri("$STOAT_FILES/${resource.tag ?: "attachments"}/${resource.id}/${resource.filename}")
+            onClose()
         }
-    }
-
-    @Composable
-    override fun rememberProfileImageOpener(): (AutumnResource) -> Unit {
-        val open = rememberOpener()
-        return remember(open) { { open(it, false) } }
     }
 }
 

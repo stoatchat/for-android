@@ -56,7 +56,12 @@ import chat.stoat.shared.resources.settings_chat_hint_poorly_formed_settings_key
 import chat.stoat.shared.resources.settings_chat_hint_poorly_formed_settings_keys_reset
 import chat.stoat.shared.resources.settings_chat_interactive_embeds
 import chat.stoat.shared.resources.settings_chat_interactive_embeds_apple_music
+import chat.stoat.shared.resources.settings_chat_interactive_embeds_bandcamp
 import chat.stoat.shared.resources.settings_chat_interactive_embeds_description
+import chat.stoat.shared.resources.settings_chat_interactive_embeds_soundcloud
+import chat.stoat.shared.resources.settings_chat_interactive_embeds_spotify
+import chat.stoat.shared.resources.settings_chat_interactive_embeds_streamable
+import chat.stoat.shared.resources.settings_chat_interactive_embeds_twitch
 import chat.stoat.shared.resources.settings_chat_interactive_embeds_youtube
 import chat.stoat.shared.resources.settings_chat_quick_reply
 import chat.stoat.shared.resources.settings_chat_quick_reply_double_tap
@@ -249,43 +254,91 @@ fun ChatSettingsScreen(
                     .padding(vertical = 8.dp, horizontal = 16.dp),
             )
 
+            val specialEmbeds = LoadedSettings.specialEmbedSettings
             Column {
-                ListItem(
-                    trailingContent = {
-                        Switch(
-                            checked = LoadedSettings.specialEmbedSettings.embedYouTube,
-                            onCheckedChange = null
+                InteractiveEmbedToggle(
+                    label = stringResource(Res.string.settings_chat_interactive_embeds_youtube),
+                    checked = specialEmbeds.embedYouTube,
+                    onToggle = {
+                        viewModel.updateSpecialEmbedSettings(
+                            specialEmbeds.copy(embedYouTube = !specialEmbeds.embedYouTube)
                         )
                     },
-                    modifier = Modifier.clickable {
+                )
+                InteractiveEmbedToggle(
+                    label = stringResource(Res.string.settings_chat_interactive_embeds_apple_music),
+                    checked = specialEmbeds.embedAppleMusic,
+                    onToggle = {
                         viewModel.updateSpecialEmbedSettings(
-                            LoadedSettings.specialEmbedSettings.copy(
-                                embedYouTube = !LoadedSettings.specialEmbedSettings.embedYouTube
-                            )
-                        )
-                    }
-                ) {
-                    Text(stringResource(Res.string.settings_chat_interactive_embeds_youtube))
-                }
-
-                ListItem(
-                    trailingContent = {
-                        Switch(
-                            checked = LoadedSettings.specialEmbedSettings.embedAppleMusic,
-                            onCheckedChange = null
+                            specialEmbeds.copy(embedAppleMusic = !specialEmbeds.embedAppleMusic)
                         )
                     },
-                    modifier = Modifier.clickable {
+                )
+                InteractiveEmbedToggle(
+                    label = stringResource(Res.string.settings_chat_interactive_embeds_spotify),
+                    checked = specialEmbeds.embedSpotify,
+                    onToggle = {
                         viewModel.updateSpecialEmbedSettings(
-                            LoadedSettings.specialEmbedSettings.copy(
-                                embedAppleMusic = !LoadedSettings.specialEmbedSettings.embedAppleMusic
-                            )
+                            specialEmbeds.copy(embedSpotify = !specialEmbeds.embedSpotify)
                         )
-                    }
-                ) {
-                    Text(stringResource(Res.string.settings_chat_interactive_embeds_apple_music))
-                }
+                    },
+                )
+                InteractiveEmbedToggle(
+                    label = stringResource(Res.string.settings_chat_interactive_embeds_soundcloud),
+                    checked = specialEmbeds.embedSoundcloud,
+                    onToggle = {
+                        viewModel.updateSpecialEmbedSettings(
+                            specialEmbeds.copy(embedSoundcloud = !specialEmbeds.embedSoundcloud)
+                        )
+                    },
+                )
+                InteractiveEmbedToggle(
+                    label = stringResource(Res.string.settings_chat_interactive_embeds_bandcamp),
+                    checked = specialEmbeds.embedBandcamp,
+                    onToggle = {
+                        viewModel.updateSpecialEmbedSettings(
+                            specialEmbeds.copy(embedBandcamp = !specialEmbeds.embedBandcamp)
+                        )
+                    },
+                )
+                InteractiveEmbedToggle(
+                    label = stringResource(Res.string.settings_chat_interactive_embeds_twitch),
+                    checked = specialEmbeds.embedTwitch,
+                    onToggle = {
+                        viewModel.updateSpecialEmbedSettings(
+                            specialEmbeds.copy(embedTwitch = !specialEmbeds.embedTwitch)
+                        )
+                    },
+                )
+                InteractiveEmbedToggle(
+                    label = stringResource(Res.string.settings_chat_interactive_embeds_streamable),
+                    checked = specialEmbeds.embedStreamable,
+                    onToggle = {
+                        viewModel.updateSpecialEmbedSettings(
+                            specialEmbeds.copy(embedStreamable = !specialEmbeds.embedStreamable)
+                        )
+                    },
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun InteractiveEmbedToggle(
+    label: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
+    ListItem(
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+            )
+        },
+        modifier = Modifier.clickable(onClick = onToggle),
+    ) {
+        Text(label)
     }
 }

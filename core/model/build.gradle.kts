@@ -6,9 +6,16 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val iosEnabled = providers.gradleProperty("stoat.ios").orNull == "true"
+
 kotlin {
     jvm {
         compilerOptions { jvmTarget = JvmTarget.JVM_11 }
+    }
+
+    if (iosEnabled) {
+        iosArm64()
+        iosSimulatorArm64()
     }
 
     sourceSets {

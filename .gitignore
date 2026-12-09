@@ -25,3 +25,8 @@ app/src/main/assets/embedded
 /app/src/main/jniLibs/x86_64/
 copilot.data.migration*xml
 *.local.*
+
+# Xcode
+xcuserdata/
+*.xcworkspace/xcuserdata/
+/iosApp/build/

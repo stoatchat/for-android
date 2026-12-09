@@ -95,7 +95,32 @@ data class AndroidSpecificSettingsSpecialEmbedSettings(
      * Whether to embed Apple Music albums and tracks interactively.
      * Boolean.
      */
-    val embedAppleMusic: Boolean = false
+    val embedAppleMusic: Boolean = true,
+    /**
+     * Whether to embed Spotify tracks, albums, playlists, and artists interactively.
+     * Boolean.
+     */
+    val embedSpotify: Boolean = true,
+    /**
+     * Whether to embed SoundCloud tracks interactively.
+     * Boolean.
+     */
+    val embedSoundcloud: Boolean = true,
+    /**
+     * Whether to embed Bandcamp tracks and albums interactively.
+     * Boolean.
+     */
+    val embedBandcamp: Boolean = true,
+    /**
+     * Whether to embed Twitch channels, videos, and clips interactively.
+     * Boolean.
+     */
+    val embedTwitch: Boolean = true,
+    /**
+     * Whether to embed Streamable videos interactively.
+     * Boolean.
+     */
+    val embedStreamable: Boolean = true,
 )
 
 @Serializable

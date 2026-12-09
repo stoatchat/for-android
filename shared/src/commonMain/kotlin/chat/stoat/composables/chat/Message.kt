@@ -99,7 +99,7 @@ import chat.stoat.ui.theme.TeamMemberFlairs
 import com.mikepenz.markdown.model.State
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
+import chat.stoat.composables.media.rememberAttachmentOpener
 
 @Composable
 fun authorColour(message: MessageSchema): Brush {
@@ -254,7 +254,7 @@ fun Message(
         }
     }
 
-    val openAttachment = koinInject<AttachmentViewer>().rememberOpener()
+    val openAttachment = rememberAttachmentOpener()
 
     val authorIsBlocked = remember(author) { author.relationship == "Blocked" }
 
@@ -582,7 +582,12 @@ fun Message(
                                 when (embed.type) {
                                     "Website", "Text" -> {
                                         val embedIsEmpty =
-                                            embed.title == null && embed.description == null && embed.iconURL == null && embed.image == null
+                                            embed.title == null &&
+                                                embed.description == null &&
+                                                embed.iconURL == null &&
+                                                embed.image == null &&
+                                                embed.special == null &&
+                                                embed.video == null
 
                                         if (embedIsEmpty) {
                                             // if we do not emit anything, compose will cause an internal error.
