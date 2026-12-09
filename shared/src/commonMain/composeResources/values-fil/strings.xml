@@ -203,7 +203,6 @@
     <string name="media_viewer_more">Higit pa…</string>
     <string name="media_viewer_save_failed_audio">Nabigong i-save ang audio</string>
     <string name="settings_appearance_theme">Tema</string>
-    <string name="settings_appearance_theme_none">Sistema</string>
     <string name="settings_appearance_theme_m3dynamic">Material You</string>
     <string name="settings_appearance_theme_m3dynamic_unsupported">Material You (hindi sinusuportahan)</string>
     <string name="badge_platform_moderation_alt">Platform moderation</string>
@@ -212,7 +211,6 @@
     <string name="system_message_user_removed_alt">Tinanggal ang user</string>
     <string name="system_message_user_left_alt">Umalis ang user</string>
     <string name="system_message_user_joined_alt">Sumali ang user</string>
-    <string name="about_full_name">Revolt para sa Android</string>
     <string name="about_brought_to_you_by">Ibinahagi sa iyo na may ❤️ ng koponan ng Revolt.</string>
     <string name="oss_attribution_tap_to_view_license">I-tap para itignan ang lisensya</string>
     <string name="pick_emoji_alt">Pumili ng emoji</string>
@@ -372,7 +370,6 @@
     <string name="settings_appearance_colour_overrides_on_primary">On Pangunahin</string>
     <string name="settings_appearance_colour_overrides_primary_container">Pangunahin Container</string>
     <string name="user_info_sheet_category_joined">Sumali</string>
-    <string name="user_info_sheet_category_badges">Mga Sagisag</string>
     <string name="user_badge_developer">Developer</string>
     <string name="user_badge_translator">Tagasalin</string>
     <string name="user_badge_supporter">Tagasuporta</string>
@@ -419,7 +416,6 @@
     <string name="create_group_search">Maghanap ng Mga Kaibigan</string>
     <string name="settings_chat">Chat</string>
     <string name="user_info_sheet_category_owner">May-ari</string>
-    <string name="user_info_sheet_owner_not_found">Hindi makuha ang impormasyon ng may-ari</string>
     <string name="settings_chat_quick_reply_none">Pindutin ng matagal para mag-reply</string>
     <string name="settings_chat_quick_reply_swipe_from_end">Mag-swipe para mag-reply</string>
     <string name="channel_settings">Mga Setting ng Channel</string>
@@ -433,8 +429,6 @@
     <string name="settings_chat_quick_reply">Mabilsang Pag-reply</string>
     <string name="settings_chat_quick_reply_double_tap">Pindutin ng dalawang beses para mag-reply</string>
     <string name="channel_settings_overview_update_info_error_fallback">Nagkaroon ng error sa pag-update ng channel.</string>
-    <string name="user_info_sheet_user_is_bot">Ito ay isang bot.</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">Ito ay isang bot. Meron siyang plano.</string>
     <string name="create_group_action">Gumawa</string>
     <string name="settings_feedback_description">Sumali sa server ng Revolt upang makapagbigay ng puna at mag-ulat ng mga bug.</string>
     <string name="rate_limit_toast">Hinay-hinay lang! Madalas mong ginagawa yan sa maikling panahon.</string>
@@ -512,7 +506,6 @@
     <string name="notification_channel_group_conversations">Mga conversations</string>
     <string name="notification_channel_group_social">Kaibigan at Sosyal</string>
     <string name="notification_channel_friend_requests">Mga Kahilingan ulang maging kaibigan</string>
-    <string name="spark_early_access_description_3">Kami ay nasasabik na nakasakay ka. Magkasama tayong gumawa ng isang magandang bagay!</string>
     <string name="spark_early_access_cta">Nakuha ko</string>
     <string name="hint_provide_feedback">Gustung-gusto namin ang feedback!</string>
     <string name="hint_provide_feedback_description">Kung ikaw ay mayroong anumang puna, mungkahi, o ulat ng bug, mangyaring ipaalam sa amin. Palagi kaming naghahanap upang mapabuti ang Revolt.</string>
@@ -529,7 +522,6 @@
     <string name="keyboard_shortcut_messaging_new_line">Bagong Linya</string>
     <string name="hide_password">Itago ang password</string>
     <string name="show_password">Ipakita ang password</string>
-    <string name="user_card_error_sharing">Nagkaroon ng error habang binabahagi ang iyong user card.</string>
     <string name="spark_early_access_description_2">Dahil ito ay maagang pag-access, hindi perpekto ang ilang mga bagay sa ngayon. Maaari kang makaranas ng paminsan-minsang bug, pag-crash, o kakaibang quirk. Ang iyong feedback ay tumutulong sa amin na pakinisin ang mga magaspang na gilid at gawing mas mahusay ang Revolt.</string>
     <string name="spark_early_access">Maligayang Pagdating sa Maagang Pag-access! 🚀</string>
     <string name="spark_early_access_description_1">Isa ka sa mga unang sumubok ng aming bagong Android app. Nasasabik kaming makasama ka rito!</string>
@@ -547,18 +539,11 @@
     <string name="overview_screen_share_profile_description">Tignan ang iyong user card at magkaroon ng espesyal na link na ibabahagi</string>
     <string name="overview_screen_changelog">Log ng mga binago</string>
     <string name="overview_screen_changelog_description">Hindi natutulog ang Revolt, tingnan kung ano mga ginagawa</string>
-    <string name="user_card_tap_to_copy">I-tap para kopyahin</string>
-    <string name="user_card_data_point_username">%1$d.Username</string>
-    <string name="user_card_data_point_display_name">%1$d.Pangalan</string>
-    <string name="user_card_data_point_join_date">%1$d.Nasa Revolt Noong</string>
-    <string name="user_card_data_point_qrcode">%1$d.QR Code</string>
-    <string name="user_card_data_point_photo">%1$d.Larawan</string>
     <string name="programming_language_snippet">[%1$s na snippet]</string>
     <string name="programming_language_snippet_default">[Code na snippet]</string>
     <string name="user_info_sheet_webhook">Nakahanap ka ng Webhook!</string>
     <string name="user_info_sheet_webhook_body">Ang mga webhook ay mga automated na broadcast mula sa iba pang mga serbisyo sa internet. Hindi sila maaaring makipag-chat pabalik, ngunit makikita mo pa rin kung ano ang kanilang sasabihin.</string>
     <string name="user_info_sheet_webhook_learn_more">Matuto pa</string>
-    <string name="user_info_sheet_category_status">Status</string>
     <string name="colour_picker_hue_value_fmt">%1$d°</string>
     <string name="spark_keyboard_shortcuts">Gumagamit ng keyboard?</string>
     <string name="spark_keyboard_shortcuts_description">May mga keyboard shortcut ang Revolt! Pindutin ang %1$s para makita sila.</string>

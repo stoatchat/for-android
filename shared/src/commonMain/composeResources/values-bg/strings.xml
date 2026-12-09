@@ -94,7 +94,6 @@
     <string name="oss_attribution">Приписване на OSS</string>
     <string name="oss_attribution_tap_to_view_license">Натиснете, за да видите лиценза</string>
     <string name="emoji_category_flags">Знамена</string>
-    <string name="about_full_name">Revolt на Android</string>
     <string name="about_brought_to_you_by">Представяме ви с ❤️ от екипа на Revolt.</string>
     <string name="pick_emoji_alt">Изберете емотикона</string>
     <string name="attachment_preview_close">Затворете</string>
@@ -117,15 +116,10 @@
     <string name="overview_screen_settings">Отворете настройките</string>
     <string name="overview_screen_error_description">Моля опитайте отново после.</string>
     <string name="friends_all">Всички</string>
-    <string name="user_card_data_point_display_name">%1$d.Име</string>
-    <string name="user_card_data_point_username">%1$d.Потребително име</string>
-    <string name="user_card_data_point_join_date">%1$d.На Revolt от</string>
-    <string name="user_card_data_point_photo">%1$d.Снимка</string>
     <string name="notification_channel_group_conversations">Разговори</string>
     <string name="main_tab_conversations">Разговори</string>
     <string name="main_tab_communities">Общности</string>
     <string name="create_group_name">Име на групата</string>
-    <string name="user_card_tap_to_copy">Натискане за копиране</string>
     <string name="overview_screen_changelog">Списък с промени</string>
     <string name="create_group">Създаване на нова група</string>
     <string name="friends_incoming_requests">Входящи заявки</string>

@@ -131,7 +131,6 @@
     <string name="mfa_totp_header">Indtast en sekscifret kode</string>
     <string name="mfa_password_lead">Indtast din adgangskode for at fortsætte.</string>
     <string name="about">Om</string>
-    <string name="about_full_name">Revolt på Android</string>
     <string name="oss_attribution">OSS-attribution</string>
     <string name="oss_attribution_tap_to_view_license">Tryk for at se licens</string>
     <string name="comingsoon_toast">Beklager, denne funktion er ikke klar endnu.</string>
@@ -167,13 +166,6 @@
     <string name="overview_screen_share_profile">Del profil</string>
     <string name="overview_screen_share_profile_description">Se på dit brugerkort og få et særligt link til deling</string>
     <string name="overview_screen_changelog">Ændringslog</string>
-    <string name="user_card_tap_to_copy">Tryk for at kopiere</string>
-    <string name="user_card_error_sharing">En fejl opstod under deling af dit brugerkort.</string>
-    <string name="user_card_data_point_display_name">%1$d.Navn</string>
-    <string name="user_card_data_point_username">%1$d.Brugernavn</string>
-    <string name="user_card_data_point_join_date">%1$d.På Revolt siden</string>
-    <string name="user_card_data_point_qrcode">%1$d.QR-kode</string>
-    <string name="user_card_data_point_photo">%1$d.Foto</string>
     <string name="friends">Venner</string>
     <string name="friends_incoming_requests">Indgående anmodninger</string>
     <string name="friends_all">Alle</string>
@@ -292,7 +284,6 @@
     <string name="emote_info_from_server_unknown">fra en privat server</string>
     <string name="message_context_sheet_actions_copy_id_copied">Kopieret besked-ID til udklipsholder</string>
     <string name="user_info_sheet_category_roles">Roller</string>
-    <string name="user_info_sheet_category_badges">Badges</string>
     <string name="user_info_sheet_category_owner">Ejer</string>
     <string name="user_info_sheet_add_friend">Tilføj ven</string>
     <string name="user_info_sheet_send_message">Send besked</string>
@@ -319,12 +310,8 @@
     <string name="user_info_sheet_webhook_learn_more">Lær mere</string>
     <string name="user_info_sheet_category_bio">Bio</string>
     <string name="user_info_sheet_bio_empty">Denne bruger har endnu ikke et bio.</string>
-    <string name="user_info_sheet_user_is_bot">Dette er en bot.</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">Dette er en bot. Den har en plan.</string>
-    <string name="user_info_sheet_category_status">Status</string>
     <string name="member_context_sheet_open">Åbn medlemsmuligheder</string>
     <string name="member_context_sheet_remove_from_channel">Fjern fra %1$s</string>
-    <string name="user_info_sheet_owner_not_found">Kunne ikke hente ejeroplysninger</string>
     <string name="user_badge_early_adopter">Tidlig bruger</string>
     <string name="media_viewer_save_failed_audio">Kunne ikke gemme lyd</string>
     <string name="settings_sessions_this_device_unavailable">Sessionen for denne enhed er ikke tilgængelig. **Log venligst ind igen** for at se din nuværende session.</string>
@@ -561,14 +548,12 @@
     <string name="settings_sessions_log_out_other_confirm_no">Forbliv logget ind</string>
     <string name="settings_appearance">Udseende</string>
     <string name="settings_appearance_theme">Tema</string>
-    <string name="settings_appearance_theme_none">System</string>
     <string name="settings_appearance_colour_overrides_tertiary_container">Tertiær beholder</string>
     <string name="channel_settings_header">#%1$s</string>
     <string name="channel_settings_overview">Oversigt</string>
     <string name="channel_settings_overview_update_info_error_fallback">Der opstod en fejl ved opdatering af kanalen.</string>
     <string name="channel_settings_overview_info">Kanalinfo</string>
     <string name="keyboard_shortcut_messaging">Beskeder</string>
-    <string name="spark_early_access_description_3">Vi er begejstrede for at have dig om bord. Lad os skabe noget stort sammen!</string>
     <string name="report_message">Tak, fordi du tog dig tid til at rapportere denne besked. Din rapport deles ikke med brugeren, der sendte beskeden, eller serverens moderatorer.</string>
     <string name="report_reason_content_malware">Malware eller phishing</string>
     <string name="report_reason_user_underage">Ikke minimumsalderen for at bruge platformen</string>
