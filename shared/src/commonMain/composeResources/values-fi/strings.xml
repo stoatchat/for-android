@@ -13,7 +13,7 @@
     <string name="resend_verification">Lähetä vahvistussähköposti uudelleen</string>
     <string name="password_manager_hint">Käytätkö salasanojen hallintasovellusta?</string>
     <string name="password_forgot_heading">Unohditko salasanasi?</string>
-    <string name="register_heading">Tervetuloa Stoatiin</string>
+    <string name="register_heading">Tervetuloa Stoattiin</string>
     <string name="register_image_alt">Käytä Stoatia muiden kanssa keskustelemiseen.</string>
     <string name="register_email">Sähköposti</string>
     <string name="register_password">Salasana</string>
@@ -225,7 +225,7 @@
     <string name="channel_settings_delete_confirm_description">Kaikki tämän kanavan viestit ja asetukset katoavat pysyvästi (ja pitkäksi aikaa!)</string>
     <string name="channel_settings_delete_confirm_yes">Poista</string>
     <string name="channel_settings_delete_confirm_no">Säilytä</string>
-    <string name="share_target_heading">Jaa Stoatiin</string>
+    <string name="share_target_heading">Jaa Stoattiin</string>
     <string name="share_target_login_first">Kirjaudu sisään ennen jakamista Stoattiin.</string>
     <string name="share_target_invalid_intent">Tämä ei ole kelvollinen jakoaikomus.</string>
     <string name="share_target_attachment_too_large">Tämä liitetiedosto on liian suuri Stoattiin (max. $1$s).</string>
