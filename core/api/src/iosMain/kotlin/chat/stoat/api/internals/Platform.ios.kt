@@ -4,10 +4,16 @@ import chat.stoat.api.StoatAPIHost
 import co.touchlab.kermit.Logger
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
-import platform.Foundation.NSProcessInfo
+import kotlinx.cinterop.ExperimentalForeignApi
 import platform.UIKit.UIDevice
+import platform.posix.CLOCK_MONOTONIC
+import platform.posix.clock_gettime_nsec_np
 
-actual fun elapsedRealtimeMillis(): Long = (NSProcessInfo.processInfo.systemUptime * 1000).toLong()
+// Has to keep counting while the phone's asleep, or a dead socket looks fresh on wake.
+// systemUptime pauses during sleep, CLOCK_MONOTONIC doesn't.
+@OptIn(ExperimentalForeignApi::class)
+actual fun elapsedRealtimeMillis(): Long =
+    (clock_gettime_nsec_np(CLOCK_MONOTONIC.toUInt()) / 1_000_000u).toLong()
 
 internal actual fun platformUserAgent(): String =
     "StoatForIOS/${StoatAPIHost.config.versionName} ${StoatAPIHost.config.applicationId} " +
