@@ -21,9 +21,11 @@ import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSValue
 import platform.UIKit.CGRectValue
+import platform.UIKit.UIApplication
 import platform.UIKit.UIKeyboardFrameEndUserInfoKey
 import platform.UIKit.UIKeyboardWillChangeFrameNotification
-import platform.UIKit.UIScreen
+import platform.UIKit.UIWindow
+import platform.UIKit.UIWindowScene
 
 @Composable
 actual fun rememberCameraCapture(
@@ -52,9 +54,9 @@ actual fun imeAnimationTargetBottom(): Int {
             queue = NSOperationQueue.mainQueue,
         ) { notification ->
             val frame = notification?.userInfo?.get(UIKeyboardFrameEndUserInfoKey) as? NSValue
-            if (frame != null) {
-                val screenHeight = UIScreen.mainScreen.bounds.useContents { size.height }
-                val overlap = frame.CGRectValue.useContents { screenHeight - origin.y }
+            val window = keyWindow()
+            if (frame != null && window != null) {
+                val overlap = keyboardOverlap(frame, window)
                 target = with(density) { overlap.coerceAtLeast(0.0).dp.roundToPx() }
             }
         }
@@ -63,6 +65,26 @@ actual fun imeAnimationTargetBottom(): Int {
 
     return target
 }
+
+/** How far the keyboard covers the bottom of [window], in points. */
+@OptIn(ExperimentalForeignApi::class)
+private fun keyboardOverlap(frame: NSValue, window: UIWindow): Double {
+    val screen = window.screen
+    val screenBottom = screen.bounds.useContents { origin.y + size.height }
+    val (keyboardTop, keyboardBottom) = frame.CGRectValue.useContents { origin.y to origin.y + size.height }
+    // A floating or split iPad keyboard doesn't reach the bottom, so there's nothing to make room for
+    if (keyboardBottom < screenBottom - 1) return 0.0
+    // The window may not fill the screen on iPad, so measure against its own bottom edge
+    val windowBottom = window.convertRect(window.bounds, toCoordinateSpace = screen.coordinateSpace)
+        .useContents { origin.y + size.height }
+    return windowBottom - keyboardTop
+}
+
+private fun keyWindow(): UIWindow? =
+    UIApplication.sharedApplication.connectedScenes
+        .filterIsInstance<UIWindowScene>()
+        .flatMap { it.windows.filterIsInstance<UIWindow>() }
+        .firstOrNull { it.isKeyWindow() }
 
 // iOS has no back button to close the keyboard, so dragging the messages does it instead
 @Composable
