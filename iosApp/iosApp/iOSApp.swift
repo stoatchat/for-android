@@ -3,6 +3,10 @@ import Shared
 
 @main
 struct iOSApp: App {
+    init() {
+        IosCaptcha.shared.solver = HCaptchaSolver()
+    }
+
     var body: some Scene {
         WindowGroup {
             ComposeView().ignoresSafeArea()
