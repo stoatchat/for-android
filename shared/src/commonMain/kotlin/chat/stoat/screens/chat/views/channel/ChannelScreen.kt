@@ -997,6 +997,7 @@ fun ChannelScreen(
                                 LazyColumn(
                                     modifier = Modifier
                                         .fillMaxSize()
+                                        .dismissKeyboardOnScroll()
                                         .then(
                                             if (liquidGlassMessageField || messageComposerBlurEnabled) {
                                                 Modifier.hazeSource(messageComposerHazeState)

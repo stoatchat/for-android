@@ -1,6 +1,7 @@
 package chat.stoat.screens.chat.views.channel
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import io.github.vinceglb.filekit.PlatformFile
 
 /**
@@ -24,3 +25,7 @@ expect fun rememberShowKeyboardShortcuts(): () -> Unit
 /** Where the keyboard's bottom inset is animating to, in pixels. */
 @Composable
 expect fun imeAnimationTargetBottom(): Int
+
+/** Hides the keyboard when the message list is dragged, on platforms with no other way to. */
+@Composable
+expect fun Modifier.dismissKeyboardOnScroll(): Modifier
