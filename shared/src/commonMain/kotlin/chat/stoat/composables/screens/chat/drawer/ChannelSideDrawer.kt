@@ -1,6 +1,10 @@
 package chat.stoat.composables.screens.chat.drawer
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
@@ -65,6 +69,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -105,6 +111,7 @@ import chat.stoat.composables.screens.chat.ChannelIcon
 import chat.stoat.core.designsystem.theme.LocalThemeIsDark
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
+import chat.stoat.settings.providers.CollapsedCategoriesProvider
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.designsystem.theme.FragmentMono
 import chat.stoat.core.model.data.STOAT_FILES
@@ -123,6 +130,8 @@ import chat.stoat.screens.chat.ChatRouterDestination
 import chat.stoat.screens.chat.LocalIsConnected
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.channel_context_sheet_open
+import chat.stoat.shared.resources.channel_category_collapse
+import chat.stoat.shared.resources.channel_category_expand
 import chat.stoat.shared.resources.channel_notes
 import chat.stoat.shared.resources.channel_notes_open_failed
 import chat.stoat.shared.resources.channel_voice_participants_more
@@ -170,8 +179,10 @@ fun ChannelSideDrawer(
     modifier: Modifier = Modifier
 ) {
     val server = StoatAPI.serverCache[currentServer]
+    LaunchedEffect(Unit) { CollapsedCategoriesProvider.load() }
+    val currentChannelId = (currentDestination as? ChatRouterDestination.Channel)?.channelId
     val categorisedChannels = server?.let {
-        ChannelUtils.categoriseServerFlat(it)
+        serverDrawerEntries(ChannelUtils.categoriseServerFlat(it), it.id!!, currentChannelId)
     }
     val channelListState = rememberLazyListState()
 
@@ -206,8 +217,8 @@ fun ChannelSideDrawer(
 
     LaunchedEffect(currentDestination) {
         if (currentDestination is ChatRouterDestination.Channel && currentServer != null) {
-            val channelIndex = categorisedChannels?.indexOfFirst {
-                when (it) {
+            val channelIndex = categorisedChannels?.indexOfFirst { entry ->
+                when (val it = entry.item) {
                     is CategorisedChannelList.Channel -> it.channel.id == currentDestination.channelId
                     else -> false
                 }
@@ -972,7 +983,7 @@ fun ColumnScope.DirectMessagesChannelListRenderer(
 
 @Composable
 fun ColumnScope.ServerChannelListRenderer(
-    categorisedChannels: List<CategorisedChannelList>?,
+    categorisedChannels: List<ServerDrawerEntry>?,
     currentDestination: ChatRouterDestination,
     onDestinationChanged: (ChatRouterDestination) -> Unit,
     drawerState: DrawerState?,
@@ -984,7 +995,6 @@ fun ColumnScope.ServerChannelListRenderer(
 
     LazyColumn(
         state = channelListState,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
         contentPadding = PaddingValues(top = 8.dp),
         modifier = Modifier
             .fillMaxSize()
@@ -1013,45 +1023,74 @@ fun ColumnScope.ServerChannelListRenderer(
             }
         }
 
-        items(categorisedChannels?.size ?: 0) {
-            when (val channelOrCat = categorisedChannels?.get(it)) {
-                is CategorisedChannelList.Channel -> {
-                    ChannelItem(
-                        channel = channelOrCat.channel,
-                        isCurrent = when (currentDestination) {
-                            is ChatRouterDestination.Channel -> {
-                                currentDestination.channelId == channelOrCat.channel.id
-                            }
+        items(
+            items = categorisedChannels.orEmpty(),
+            key = {
+                when (val item = it.item) {
+                    is CategorisedChannelList.Channel -> "channel:${item.channel.id}"
+                    is CategorisedChannelList.Category -> "category:${item.category.id}"
+                }
+            },
+            contentType = { it.item::class.simpleName },
+        ) { entry ->
+            AnimatedVisibility(
+                visible = entry.visible,
+                enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                        fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                        fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                modifier = Modifier.animateItem(placementSpec = null),
+            ) {
+                when (val channelOrCat = entry.item) {
+                    is CategorisedChannelList.Channel -> {
+                        ChannelItem(
+                            modifier = Modifier.padding(bottom = 4.dp),
+                            channel = channelOrCat.channel,
+                            isCurrent = when (currentDestination) {
+                                is ChatRouterDestination.Channel -> {
+                                    currentDestination.channelId == channelOrCat.channel.id
+                                }
 
-                            else -> false
-                        },
-                        onDestinationChanged = {
-                            onDestinationChanged(it)
-                            scope.launch {
-                                drawerState?.close()
-                            }
-                        },
-                        hasUnread = channelOrCat.channel.lastMessageID?.let { lastMessageID ->
-                            StoatAPI.unreads.hasUnread(
+                                else -> false
+                            },
+                            onDestinationChanged = {
+                                onDestinationChanged(it)
+                                scope.launch {
+                                    drawerState?.close()
+                                }
+                            },
+                            hasUnread = channelOrCat.channel.lastMessageID?.let { lastMessageID ->
+                                StoatAPI.unreads.hasUnread(
+                                    channelOrCat.channel.id!!,
+                                    lastMessageID,
+                                    serverId
+                                )
+                            } ?: false,
+                            isMuted = NotificationSettingsProvider.isChannelMuted(
                                 channelOrCat.channel.id!!,
-                                lastMessageID,
                                 serverId
-                            )
-                        } ?: false,
-                        isMuted = NotificationSettingsProvider.isChannelMuted(
-                            channelOrCat.channel.id!!,
-                            serverId
-                        ),
-                        showVoiceParticipants = true,
-                        onOpenChannelContextSheet = onOpenChannelContextSheet
-                    )
-                }
+                            ),
+                            showVoiceParticipants = true,
+                            onOpenChannelContextSheet = onOpenChannelContextSheet
+                        )
+                    }
 
-                is CategorisedChannelList.Category -> {
-                    CategoryItem(category = channelOrCat.category)
+                    is CategorisedChannelList.Category -> {
+                        val categoryId = channelOrCat.category.id
+                        val collapsed = categoryId != null &&
+                                CollapsedCategoriesProvider.isCollapsed(serverId, categoryId)
+                        CategoryItem(
+                            category = channelOrCat.category,
+                            collapsed = collapsed,
+                            onToggle = {
+                                if (categoryId != null) scope.launch {
+                                    CollapsedCategoriesProvider.toggle(serverId, categoryId)
+                                }
+                            },
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                    }
                 }
-
-                else -> {}
             }
         }
         item(key = "last") {
@@ -1086,6 +1125,7 @@ fun ChannelItem(
     onDestinationChanged: (ChatRouterDestination) -> Unit,
     onOpenChannelContextSheet: (String) -> Unit,
     onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     CompositionLocalProvider(
         LocalContentColor provides if (isCurrent) {
@@ -1098,7 +1138,7 @@ fun ChannelItem(
             }
         }
     ) {
-        Column {
+        Column(modifier) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
@@ -1320,16 +1360,78 @@ private fun VoiceChannelParticipantRow(
 
 @Composable
 fun CategoryItem(
-    category: Category
+    category: Category,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Text(
-        text = category.title ?: stringResource(Res.string.unknown),
-        style = MaterialTheme.typography.labelLarge,
-        fontSize = 16.sp,
-        modifier = Modifier.padding(
-            start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp
-        )
+    val chevronRotation by animateFloatAsState(if (collapsed) -90f else 0f)
+    val clickLabel = stringResource(
+        if (collapsed) Res.string.channel_category_expand else Res.string.channel_category_collapse
     )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onToggle)
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
+    ) {
+        Text(
+            text = category.title ?: stringResource(Res.string.unknown),
+            style = MaterialTheme.typography.labelLarge,
+            fontSize = 16.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            painter = StoatIcons.Expand.painter(),
+            contentDescription = null,
+            modifier = Modifier
+                .size(20.dp)
+                .graphicsLayer { rotationZ = chevronRotation }
+        )
+    }
+}
+
+data class ServerDrawerEntry(val item: CategorisedChannelList, val visible: Boolean)
+
+private fun serverDrawerEntries(
+    flat: List<CategorisedChannelList>,
+    serverId: String,
+    currentChannelId: String?,
+): List<ServerDrawerEntry> = buildList {
+    val seenChannels = mutableSetOf<String>()
+    val seenCategories = mutableSetOf<String>()
+    var pendingHeader: CategorisedChannelList.Category? = null
+    var collapsed = false
+
+    flat.forEach { entry ->
+        when (entry) {
+            is CategorisedChannelList.Category -> {
+                val id = entry.category.id
+                pendingHeader = entry.takeIf { id != null && seenCategories.add(id) }
+                collapsed = pendingHeader != null &&
+                        CollapsedCategoriesProvider.isCollapsed(serverId, id!!)
+            }
+
+            is CategorisedChannelList.Channel -> {
+                val id = entry.channel.id ?: return@forEach
+                if (!seenChannels.add(id)) return@forEach
+
+                pendingHeader?.let { add(ServerDrawerEntry(it, visible = true)) }
+                pendingHeader = null
+                val visible = !collapsed || id == currentChannelId || (
+                        entry.channel.lastMessageID?.let {
+                            StoatAPI.unreads.hasUnread(id, it, serverId)
+                        } == true && !NotificationSettingsProvider.isChannelMuted(id, serverId)
+                        )
+                add(ServerDrawerEntry(entry, visible))
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
