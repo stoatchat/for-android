@@ -1,0 +1,24 @@
+{
+  "originHash" : "b70c0934c71c7c84fac3afb07b3d5265bb966960671f9f40272f046427d4f42e",
+  "pins" : [
+    {
+      "identity" : "hcaptcha-ios-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/hCaptcha/HCaptcha-ios-sdk",
+      "state" : {
+        "revision" : "9c48ed841e42f1d32baff39afa517870c0a37084",
+        "version" : "3.2.1"
+      }
+    },
+    {
+      "identity" : "rxswift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ReactiveX/RxSwift",
+      "state" : {
+        "revision" : "132aea4f236ccadc51590b38af0357a331d51fa2",
+        "version" : "6.10.2"
+      }
+    }
+  ],
+  "version" : 3
+}

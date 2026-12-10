@@ -4,6 +4,10 @@ import Shared
 @main
 struct iOSApp: App {
     @State private var deferBottomEdge = false
+  
+    init() {
+        IosCaptcha.shared.solver = HCaptchaSolver()
+    }
 
     var body: some Scene {
         WindowGroup {
