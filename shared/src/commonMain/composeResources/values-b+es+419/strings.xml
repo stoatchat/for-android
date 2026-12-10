@@ -175,7 +175,6 @@
     <string name="settings_category_general">General</string>
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_appearance_theme">Tema</string>
-    <string name="settings_appearance_theme_none">Sistema</string>
     <string name="settings_appearance_theme_light">Claro</string>
     <string name="settings_appearance_theme_amoled">Negro puro</string>
     <string name="settings_appearance_theme_m3dynamic_unsupported_toast">Este dispositivo no es compatible con Material You.</string>
@@ -206,7 +205,6 @@
     <string name="settings_appearance_theme_m3dynamic_unsupported">Material You (obsoleto)</string>
     <string name="settings_feedback">Comentarios</string>
     <string name="direct_messages">Mensajes Directos</string>
-    <string name="about_full_name">Revolt en Android</string>
     <string name="status_focus">Concentrado</string>
     <string name="status_invisible">Invisible</string>
     <string name="status_idle">Ausente</string>
@@ -218,7 +216,6 @@
     <string name="user_info_sheet_category_bio">Biografía</string>
     <string name="user_info_sheet_category_roles">Roles</string>
     <string name="user_info_sheet_category_joined">Unido</string>
-    <string name="user_info_sheet_category_badges">Insignias</string>
     <string name="user_info_sheet_send_message">Enviar mensaje</string>
     <string name="user_info_sheet_remove_friend">Quitar amigo</string>
     <string name="user_info_sheet_accept_request">Aceptar</string>
@@ -432,20 +429,12 @@
     <string name="spark_early_access_cta">Entiendo</string>
     <string name="hint_provide_feedback">¡Nos encanta la retroalimentación!</string>
     <string name="hint_provide_feedback_dismiss">Hecho</string>
-    <string name="spark_early_access_description_3">Estamos encantados de tenerte a bordo. ¡Hagamos algo grande juntos!</string>
     <string name="badge_webhook_alt">Webhook</string>
     <string name="overview_screen_title">Sobre mí</string>
     <string name="overview_screen_error">No se pudo cargar tu vista general</string>
     <string name="overview_screen_share_profile_description">Echa un vistazo a tu tarjeta de usuario y obtén un link especial para compartir</string>
     <string name="overview_screen_changelog">Registro de cambios</string>
     <string name="overview_screen_changelog_description">Revolt nunca duerme, mira lo que se está trabajando</string>
-    <string name="user_card_tap_to_copy">Toca para copiar</string>
-    <string name="user_card_error_sharing">Un error ocurrió al compartir tu tarjeta de usuario.</string>
-    <string name="user_card_data_point_display_name">%1$d.Nombre</string>
-    <string name="user_card_data_point_username">%1$d.Nombre de usuario</string>
-    <string name="user_card_data_point_join_date">%1$d.En Revolt Desde</string>
-    <string name="user_card_data_point_qrcode">%1$d.Código QR</string>
-    <string name="user_card_data_point_photo">%1$d.Foto</string>
     <string name="programming_language_snippet_default">[Fragmento de código]</string>
     <string name="server_context_sheet_moderators_early_disclaimer_title">¿Buscando los ajustes del servidor?</string>
     <string name="server_context_sheet_moderators_early_disclaimer_body">Todavía estamos trabajando para incorporar la gestión del servidor en nuestra app para Android. Por ahora, puedes usar la app web para gestionar tu servidor.</string>
@@ -501,7 +490,6 @@
     <string name="colour_picker_alpha">Alfa</string>
     <string name="colour_picker_use_default">Por defecto</string>
     <string name="file_picker_chip_camera_none_installed">No hay ninguna app de cámara instalada</string>
-    <string name="user_info_sheet_category_status">Estado</string>
     <string name="colour_picker_mode_sliders">Deslizadores</string>
     <string name="colour_picker_mode_palette">Paleta</string>
     <string name="colour_picker_hue">Matiz</string>
@@ -512,7 +500,6 @@
     <string name="link_type_no_intent">No se encontró ninguna aplicación para manejar este enlace</string>
     <string name="create_group_action">Crear</string>
     <string name="create_group_name">Nombre del grupo</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">Este es un bot. Tiene un plan.</string>
     <string name="member_context_sheet_open">Abrir opciones de miembros</string>
     <string name="create_group">Crear un nuevo grupo</string>
     <string name="user_info_sheet_open">Abrir información de usuario</string>
@@ -521,8 +508,6 @@
     <string name="settings_appearance_colour_overrides_primary_container">Contenedor primario</string>
     <string name="settings_appearance_colour_overrides_on_primary_container">En contenedor primario</string>
     <string name="settings_appearance_colour_overrides_inverse_primary">Inverso del Primario</string>
-    <string name="user_info_sheet_owner_not_found">No se pudo recuperar la información del propietario</string>
-    <string name="user_info_sheet_user_is_bot">Este es un bot.</string>
     <string name="member_context_sheet_remove_from_channel">Quitar de %1$s</string>
     <string name="settings_appearance_colour_overrides_secondary">Secundario</string>
     <string name="settings_appearance_colour_overrides_on_secondary">Dentro del Secundario</string>

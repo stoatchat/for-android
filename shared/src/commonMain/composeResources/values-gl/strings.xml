@@ -61,7 +61,6 @@
     <string name="mfa_totp_code">Código</string>
     <string name="mfa_recovery_header">Escribe un código de recuperación</string>
     <string name="mfa_password_lead">Escribe o teu contrasinal para continuar.</string>
-    <string name="about_full_name">Revolt en Android</string>
     <string name="about">Sobre nós</string>
     <string name="oss_attribution">Atribución de código aberto</string>
     <string name="oss_attribution_tap_to_view_license">Toca para ver a licenza</string>

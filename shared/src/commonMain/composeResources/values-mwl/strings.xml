@@ -57,7 +57,6 @@
     <string name="mfa_password_header">Pon la tue palabra passe</string>
     <string name="mfa_password_lead">Pon la tue palabra passe pa acuntinar.</string>
     <string name="about">Subre</string>
-    <string name="about_full_name">Revolt an Android</string>
     <string name="about_brought_to_you_by">Traído pa ti cun ❤️ pula eiquipa Revolt.</string>
     <string name="oss_attribution_tap_to_view_license">Clica pa ber lhicéncia</string>
     <string name="comingsoon_toast">Çculpa, este recurso inda nun stá ampuosto.</string>
@@ -339,7 +338,6 @@
     <string name="settings_sessions_log_out_other_confirm_no">Mantener la sesson ampeçada</string>
     <string name="settings_appearance">Aparença</string>
     <string name="settings_appearance_theme">Tema</string>
-    <string name="settings_appearance_theme_none">Sistema</string>
     <string name="settings_appearance_theme_light">Claro</string>
     <string name="settings_appearance_theme_amoled">Negro Puro</string>
     <string name="settings_appearance_theme_m3dynamic_unsupported">Material You (sien suporte)</string>
@@ -380,7 +378,6 @@
     <string name="invite_dialog_copy">Copiar</string>
     <string name="invite_dialog_close">Cerrar</string>
     <string name="user_info_sheet_category_joined">Ounido</string>
-    <string name="user_info_sheet_category_badges">Medalhas</string>
     <string name="user_badge_developer">Zambolbedor</string>
     <string name="user_badge_translator">Tradutor</string>
     <string name="user_badge_supporter">Arrimador</string>
@@ -415,8 +412,6 @@
     <string name="server_context_sheet_actions_report">Reportar</string>
     <string name="create_group_description">Ajunta'l tou grupo nun chat de grupo. Puodes adicionar anté %1$d pessonas.</string>
     <string name="create_group">Criar un nuobo grupo</string>
-    <string name="user_info_sheet_user_is_bot_easter_egg">Esto ye un bot. Ten un plano.</string>
-    <string name="user_info_sheet_user_is_bot">Esto ye un bot.</string>
     <string name="settings_feedback_description">Oune-te al serbidor de'l Revolt pa dar feedback ó sugestones i reportaiges de bugs.</string>
     <string name="create_group_name">Nome de Grupo</string>
     <string name="create_group_search">Apercurar Amios</string>
@@ -465,7 +460,6 @@
     <string name="member_context_sheet_open">Abrir oupçones de nembros</string>
     <string name="member_context_sheet_remove_from_channel">Remober de %1$s</string>
     <string name="user_info_sheet_category_owner">Duonho</string>
-    <string name="user_info_sheet_owner_not_found">Nun fui possible cunseguir l’anformaçon de l duonho</string>
     <string name="link_type_no_intent">Nanhue app ancuntrada pa aguantar a este link</string>
     <string name="rate_limit_toast">Asperai! Stás fazendo esso smasiadas bezes an pouco tiempo.</string>
     <string name="service_health_alert">Agora an curso</string>
@@ -513,8 +507,6 @@
     <string name="settings_chat_interactive_embeds_apple_music">Apple Music</string>
     <string name="notification_channel_group_social">Amigos i Social</string>
     <string name="notification_channel_friend_requests">Pedidos d’Amizade</string>
-    <string name="user_card_tap_to_copy">Clica pa copiar</string>
-    <string name="user_card_error_sharing">Un arro ocorriu mentes cumpartiemos la tue carta d’outelizador.</string>
     <string name="badge_webhook_alt">Webhook</string>
     <string name="overview_screen_title">You</string>
     <string name="overview_screen_error">Nun se pudo carregar la tue çcriçon</string>
@@ -528,18 +520,12 @@
     <string name="user_info_sheet_webhook">Ancuntreste un Webhook!</string>
     <string name="hide_password">Scunder palabra-passe</string>
     <string name="show_password">Amostrar palabra-passe</string>
-    <string name="user_card_data_point_display_name">%1$d.Nome</string>
-    <string name="user_card_data_point_username">%1$d.Nome d’Outelizador</string>
-    <string name="user_card_data_point_join_date">%1$d.Ne l Revolt Zde</string>
-    <string name="user_card_data_point_qrcode">%1$d.Código QR</string>
-    <string name="user_card_data_point_photo">%1$d.Fotografie</string>
     <string name="status_text_none">Que tal?</string>
     <string name="status_text">Testo de status</string>
     <string name="status_text_explainer">L tou testo de status será bisible a todos. Sei brebe i agradable.</string>
     <string name="status_text_placeholder">Cuonta al mundo l que stás fazendo</string>
     <string name="status_text_error_too_long">L testo de status ye smasiado lhargo. Antenta mantener-lo cun menos de %1$d carateres.</string>
     <string name="status_text_error_other">Acunteciu un arro mentes atualizando l tou testo de status. Antenta açpuis fai fabor.</string>
-    <string name="user_info_sheet_category_status">Status</string>
     <string name="user_info_sheet_webhook_body">Ls Webhooks son stramissones outomáticas d’outros serbícios na Internet. Nun te puoden arrespunder, mas tu puodes ber l que tenen pa dezir.</string>
     <string name="user_info_sheet_webhook_learn_more">Más anformaçon</string>
     <string name="settings_language">Lhéngua</string>
@@ -558,7 +544,6 @@
     <string name="keyboard_shortcut_messaging_new_line">Nuoba lhinha</string>
     <string name="keyboard_shortcut_messaging_send_message">Ambiar Mensaige</string>
     <string name="spark_early_access_description_1">Sós un de ls purmeiros a spormentar la nuossa nuoba app d’Android. Stamos ancantados por te tener eiqui!</string>
-    <string name="spark_early_access_description_3">Stamos ancantados por te tener a bordo. Bamos a fazer algo ancrible!</string>
     <string name="spark_early_access_cta">Dantendi</string>
     <string name="hint_provide_feedback">Amamos feedback!</string>
     <string name="hint_provide_feedback_description">Se tenes dalgun feedback, sugeston ó reporte de bugs, por fabor di-mos. Stamos siempre antentando melhorar l Revolt.</string>
