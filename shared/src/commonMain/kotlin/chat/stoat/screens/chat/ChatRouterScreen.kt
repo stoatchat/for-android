@@ -70,6 +70,7 @@ import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.ReleaseNotesSettings
 import chat.stoat.core.model.schemas.User
 import chat.stoat.dialogs.NotificationRationaleDialog
+import chat.stoat.internals.Platform
 import chat.stoat.internals.StoatWebLink
 import chat.stoat.internals.extensions.zero
 import chat.stoat.navigation.BackHandler
@@ -375,7 +376,15 @@ fun ChatRouterScreen(
     }
 
     LaunchedEffect(drawerState) {
-        snapshotFlow { drawerState.currentValue }
+        // iOS would otherwise wait for the slide to finish, so drop the keyboard once the drawer starts moving
+        snapshotFlow {
+            val offset = drawerState.currentOffset
+            if (Platform.hidesKeyboardAsDrawerOpens() && drawerWidth > 0f && !offset.isNaN()) {
+                if (offset > -drawerWidth * 0.95f) DrawerValue.Open else DrawerValue.Closed
+            } else {
+                drawerState.currentValue
+            }
+        }
             .distinctUntilChanged()
             .collect { state ->
                 if (state == DrawerValue.Open) {

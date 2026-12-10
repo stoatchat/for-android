@@ -2,6 +2,7 @@ package chat.stoat.screens.chat.views.channel
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import io.github.vinceglb.filekit.PlatformFile
 
 @Composable
@@ -19,3 +20,6 @@ actual fun rememberShowKeyboardShortcuts(): () -> Unit = remember { {} }
 
 @Composable
 actual fun imeAnimationTargetBottom(): Int = 0
+
+@Composable
+actual fun Modifier.dismissKeyboardOnScroll(): Modifier = this

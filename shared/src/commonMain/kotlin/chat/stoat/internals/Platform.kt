@@ -12,4 +12,7 @@ expect object Platform {
      * be only true on the desktop platform and something like Googlebooks with no touchscreen.
      */
     fun usesMouseAndKeyboard(): Boolean
+
+    /** Whether to hide the keyboard as soon as the channel drawer starts opening, not once it's open. */
+    fun hidesKeyboardAsDrawerOpens(): Boolean
 }
