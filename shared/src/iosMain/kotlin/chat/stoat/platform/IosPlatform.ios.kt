@@ -1,6 +1,7 @@
 package chat.stoat.platform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -9,7 +10,11 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.UriHandler
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
+import platform.UIKit.UIAccessibilityIsVoiceOverRunning
+import platform.UIKit.UIAccessibilityVoiceOverStatusDidChangeNotification
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UIKit.UIDevice
@@ -56,7 +61,18 @@ actual fun rememberNotificationPermissionRequest(onResult: (granted: Boolean) ->
     remember(onResult) { { onResult(false) } }
 
 @Composable
-actual fun isTouchExplorationEnabled(): Boolean = false
+actual fun isTouchExplorationEnabled(): Boolean {
+    var enabled by remember { mutableStateOf(UIAccessibilityIsVoiceOverRunning()) }
+    DisposableEffect(Unit) {
+        val observer = NSNotificationCenter.defaultCenter.addObserverForName(
+            name = UIAccessibilityVoiceOverStatusDidChangeNotification,
+            `object` = null,
+            queue = NSOperationQueue.mainQueue,
+        ) { _ -> enabled = UIAccessibilityIsVoiceOverRunning() }
+        onDispose { NSNotificationCenter.defaultCenter.removeObserver(observer) }
+    }
+    return enabled
+}
 
 @Composable
 actual fun rememberNotificationSettingsOpener(): () -> Unit =

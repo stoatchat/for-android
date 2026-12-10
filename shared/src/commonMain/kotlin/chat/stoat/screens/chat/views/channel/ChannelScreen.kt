@@ -151,6 +151,7 @@ import chat.stoat.internals.extensions.rememberChannelPermissions
 import chat.stoat.internals.extensions.zero
 import chat.stoat.navigation.BackHandler
 import chat.stoat.navigation.Route
+import chat.stoat.platform.DeferBottomEdgeGestures
 import chat.stoat.platform.LocalToaster
 import chat.stoat.platform.show
 import chat.stoat.screens.chat.LocalIsConnected
@@ -358,6 +359,9 @@ fun ChannelScreen(
     val shownPane = viewModel.activePane.takeUnless {
         it == ChannelScreenActivePane.AttachmentPicker && attachmentPickerAsDropdown
     } ?: ChannelScreenActivePane.None
+
+    // Scrolling the emoji grid near the bottom edge kept triggering Reachability on iOS
+    DeferBottomEdgeGestures(shownPane == ChannelScreenActivePane.EmojiPicker)
 
     val fallbackKeyboardHeight by animateIntAsState(
         targetValue = if (shownPane == ChannelScreenActivePane.None && !imeInTransition) navigationBarsInset else paneHeight,

@@ -46,9 +46,12 @@ import kotlinx.coroutines.delay
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 import platform.UIKit.UIViewController
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.Platform
 import kotlin.time.Duration.Companion.seconds
 
 private const val APP_ID = "chat.stoat.ios"
@@ -95,14 +98,15 @@ private val iosModule = module {
 
 private var initialised = false
 
+@OptIn(ExperimentalNativeApi::class)
 private fun initialise() {
     if (initialised) return
     initialised = true
     StoatAPIHost.install(
         config = StoatAPIConfig(
-            versionName = "ios-dev",
-            applicationId = APP_ID,
-            isDebug = true,
+            versionName = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "unknown",
+            applicationId = NSBundle.mainBundle.bundleIdentifier ?: APP_ID,
+            isDebug = Platform.isDebugBinary,
             flavourId = "ios",
         ),
         storage = IosAPIStorage,
