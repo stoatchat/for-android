@@ -5,10 +5,8 @@ import androidx.compose.runtime.remember
 
 // The hCaptcha SDK is Swift-only, so the app sets this at launch
 object IosCaptcha {
-    var solver: CaptchaSolver? = null
+    lateinit var solver: CaptchaSolver
 }
 
 @Composable
-actual fun rememberCaptchaSolver(): CaptchaSolver = remember {
-    IosCaptcha.solver ?: CaptchaSolver { _, _, onError -> onError("Captcha is not supported on iOS yet") }
-}
+actual fun rememberCaptchaSolver(): CaptchaSolver = remember { IosCaptcha.solver }
