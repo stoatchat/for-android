@@ -141,6 +141,7 @@ import chat.stoat.shared.resources.voice_message_start_recording
 import chat.stoat.shared.resources.voice_message_temp_review_description
 import chat.stoat.shared.resources.voice_message_temp_review_title
 import chat.stoat.ui.colour.BrushCompat
+import chat.stoat.ui.colour.InstancedBrushCompat
 import io.github.vinceglb.filekit.PlatformFile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.NonCancellable
@@ -443,17 +444,30 @@ fun MessageField(
     val autocompleteSuggestionState = rememberLazyListState()
 
 
+    val tokenState = remember(serverId, channelId) { ComposerTokenState(serverId, channelId) }
+    val initialDisplayText = remember(tokenState) { tokenState.load(initialValue) }
     val textFieldState = rememberTextFieldState(
-        initialText = initialValue,
+        initialText = initialDisplayText,
         initialSelection = selection.asTextRange()
     )
 
-    LaunchedEffect(initialValue, initialValueDirtyMarker) {
-        textFieldState.setTextAndPlaceCursorAtEnd(initialValue)
+    fun insertTokenOverLastWord(raw: String) {
+        val cursor = textFieldState.selection.max
+        val lastWordStartsAt = textFieldState.text.substring(0, cursor).lastWordStartsAt()
+        tokenState.insert(
+            textFieldState,
+            if (lastWordStartsAt == -1) 0 else (lastWordStartsAt + 1),
+            cursor,
+            raw
+        )
+    }
+
+    LaunchedEffect(initialValue, initialValueDirtyMarker, tokenState) {
+        textFieldState.setTextAndPlaceCursorAtEnd(tokenState.load(initialValue))
     }
 
     LaunchedEffect(textFieldState.text) {
-        onValueChange(textFieldState.text.toString())
+        onValueChange(tokenState.toRaw(textFieldState.text))
 
         scope.launch {
             autocompleteSuggestionState.animateScrollToItem(0)
@@ -635,17 +649,7 @@ fun MessageField(
                         is AutocompleteSuggestion.Role -> {
                             SuggestionChip(
                                 onClick = {
-                                    textFieldState.edit {
-                                        val lastWordStartsAt =
-                                            textFieldState.text
-                                                .substring(0, textFieldState.selection.max)
-                                                .lastWordStartsAt()
-                                        replace(
-                                            if (lastWordStartsAt == -1) 0 else (lastWordStartsAt + 1),
-                                            textFieldState.selection.max,
-                                            "<%${item.id}> "
-                                        )
-                                    }
+                                    insertTokenOverLastWord("<%${item.id}>")
                                 },
                                 label = {
                                     Text(
@@ -677,29 +681,7 @@ fun MessageField(
                         is AutocompleteSuggestion.Channel -> {
                             SuggestionChip(
                                 onClick = {
-                                    textFieldState.edit {
-                                        val lastWordStartsAt =
-                                            textFieldState.text
-                                                .substring(0, textFieldState.selection.max)
-                                                .lastWordStartsAt()
-
-                                        val replacement =
-                                            if (item.channel.name?.contains(
-                                                    " ",
-                                                    ignoreCase = true
-                                                ) == true
-                                            ) {
-                                                "<#${item.channel.id}> "
-                                            } else {
-                                                "#${item.channel.name} "
-                                            }
-
-                                        replace(
-                                            if (lastWordStartsAt == -1) 0 else (lastWordStartsAt + 1),
-                                            textFieldState.selection.max,
-                                            replacement
-                                        )
-                                    }
+                                    insertTokenOverLastWord("<#${item.channel.id}>")
                                 },
                                 label = { Text("#${item.channel.name}") },
                                 icon = {
@@ -718,17 +700,7 @@ fun MessageField(
                         is AutocompleteSuggestion.Emoji -> {
                             SuggestionChip(
                                 onClick = {
-                                    textFieldState.edit {
-                                        val lastWordStartsAt =
-                                            textFieldState.text
-                                                .substring(0, textFieldState.selection.max)
-                                                .lastWordStartsAt()
-                                        replace(
-                                            if (lastWordStartsAt == -1) 0 else (lastWordStartsAt + 1),
-                                            textFieldState.selection.max,
-                                            item.shortcode + " "
-                                        )
-                                    }
+                                    insertTokenOverLastWord(item.unicode ?: item.shortcode)
                                     (item.custom?.id ?: item.unicode)?.let(EmojiFavourites::recordUse)
                                 },
                                 label = {
@@ -825,8 +797,27 @@ fun MessageField(
                         )
                     }
 
+                    val colourScheme = MaterialTheme.colorScheme
+                    val contentColour = LocalContentColor.current
                     BasicTextField(
                         state = textFieldState,
+                        inputTransformation = remember(tokenState) {
+                            tokenState.inputTransformation()
+                        },
+                        outputTransformation = remember(tokenState, colourScheme, contentColour) {
+                            ComposerTokenOutputTransformation(
+                                tokenState,
+                                serverId,
+                                colourScheme.primary,
+                                InstancedBrushCompat(
+                                    defaultColour = contentColour,
+                                    primaryColour = colourScheme.primary,
+                                    onBackgroundColour = colourScheme.onBackground,
+                                    backgroundColour = colourScheme.background,
+                                    errorColour = colourScheme.error,
+                                )
+                            )
+                        },
                         textStyle = LocalTextStyle.current.copy(
                             color = if (failedValidation) {
                                 MaterialTheme.colorScheme.error
