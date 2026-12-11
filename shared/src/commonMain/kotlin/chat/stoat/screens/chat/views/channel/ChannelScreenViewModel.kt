@@ -72,6 +72,8 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
@@ -101,6 +103,9 @@ class ChannelScreenViewModel(
 
     /** Kept after the channel leaves the cache, so removal can navigate back to its server. */
     private var channelServerId: String? = null
+
+    /** Users already looked up for mentions, so a missing or deleted user isn't asked for again. */
+    private val mentionLookups = mutableSetOf<String>()
 
     var activePane by mutableStateOf<ChannelScreenActivePane>(ChannelScreenActivePane.None)
     var keyboardHeight by mutableIntStateOf(0)
@@ -704,6 +709,7 @@ class ChannelScreenViewModel(
             message.author?.let { addUserIfUnknown(it) }
             message.id?.let { StoatAPI.messageCache[it] = message }
         }
+        resolveMentionedUsers(messages)
         return messages
     }
 
@@ -909,7 +915,42 @@ class ChannelScreenViewModel(
         ackChannel(channel?.id ?: return, messageId)
     }
 
+    private fun resolveMentionedUsers(messages: Iterable<Message>) {
+        val serverId = channel?.server
+        val missing = messages.flatMap { it.mentions.orEmpty() }
+            .distinct()
+            .filter { id ->
+                "$serverId:$id" !in mentionLookups && (
+                    StoatAPI.userCache[id] == null ||
+                        (serverId != null && !StoatAPI.members.hasMember(serverId, id))
+                    )
+            }
+        if (missing.isEmpty()) return
+        mentionLookups += missing.map { "$serverId:$it" }
+
+        // Mentions only read from the caches, so fetch whoever isn't there yet or they show as IDs
+        viewModelScope.launch {
+            missing.chunked(10).forEach { batch ->
+                batch.map { id ->
+                    async {
+                        try {
+                            addUserIfUnknown(id)
+                            if (serverId != null && !StoatAPI.members.hasMember(serverId, id)) {
+                                fetchMember(serverId, id)
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Logger.withTag("ChannelScreenViewModel").w(e) { "Failed to fetch mentioned user $id" }
+                        }
+                    }
+                }.awaitAll()
+            }
+        }
+    }
+
     private fun hydrateIncomingMessage(message: MessageFrame, expectedChannelId: String) {
+        resolveMentionedUsers(listOf(message))
         val userId = message.author
         val serverId = channel?.server
 
@@ -1033,6 +1074,7 @@ class ChannelScreenViewModel(
                         if (messageFrame.author != null) {
                             addUserIfUnknown(messageFrame.author!!)
                         }
+                        resolveMentionedUsers(listOf(currentMessage.message.mergeWithPartial(messageFrame)))
                         val updatedAst = if (messageFrame.content != null) {
                             parseAst(currentMessage.message.mergeWithPartial(messageFrame).content)
                         } else {
