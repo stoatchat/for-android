@@ -22,7 +22,7 @@
     <string name="report_user_preview">Utilisateur sélectionné :</string>
     <string name="report_reason_content_promotes_harm">Incite à nuire à d'autres ou à soi-même</string>
     <string name="report_reason_content_other">Autre</string>
-    <string name="report_reason_user_spam_abuse">Utilisation abusive de la plateforme par du spam ou des comportements similaires</string>
+    <string name="report_reason_user_spam_abuse">Utilisation abusive de la plateforme par du spam ou d'autres comportements similaires</string>
     <string name="report_reason_user_impersonation">Usurpation d’identité</string>
     <string name="report_reason_user_ban_evasion">Évasion de bannissement</string>
     <string name="report_reason_additional_hint">Toutes informations supplémentaires susceptibles de nous aider dans notre enquête. Optionnel.</string>
@@ -119,7 +119,7 @@
     <string name="mfa_type_otp">Utiliser un mot de passe à usage unique</string>
     <string name="reply_mention_off">@ désactivé</string>
     <string name="check_mail">Vérifiez vos e-mails !</string>
-    <string name="onboarding_welcome">Bienvenue !</string>
+    <string name="onboarding_welcome">Bienvenue !</string>
     <string name="onboarding_others">Les autres vous trouveront, vous reconnaîtront et vous mentionneront sous ce nom.</string>
     <string name="mfa_password_header">Entrez votre mot de passe</string>
     <string name="unknown">Inconnu</string>
@@ -152,7 +152,7 @@
     <string name="add_attachment_alt">Ajouter une pièce jointe</string>
     <string name="remove_attachment_alt">Supprimer la pièce jointe</string>
     <string name="login_onboarding_heading">Trouvez votre communauté, connectez-vous au monde.</string>
-    <string name="onboarding_lead">Il est temps de choisir votre nom d'utilisateur !</string>
+    <string name="onboarding_lead">Il est temps de choisir votre nom d'utilisateur !</string>
     <string name="mfa_type_recovery">Utiliser un code de récupération</string>
     <string name="about">À propos</string>
     <string name="reply_mention_on">@ activé</string>
@@ -446,7 +446,7 @@
     <string name="report_reason_content_illegal_hacking">Piratage ou craquage illégal</string>
     <string name="message_context_sheet_actions_delete_confirmation_body">Il sera perdu pour toujours (très longtemps !)</string>
     <string name="user_info_sheet_open">Ouvrir les informations de l’utilisateur</string>
-    <string name="member_context_sheet_open">Ouvrir les options du membre</string>
+    <string name="member_context_sheet_open">Ouvrir les options de membre</string>
     <string name="member_context_sheet_remove_from_channel">Retirer de %1$s</string>
     <string name="rate_limit_toast">Du calme ! Tu fais ça trop souvent en peu de temps.</string>
     <string name="service_health_alert">En cours</string>
@@ -619,7 +619,7 @@
     <string name="friends_scan_qr_result_sheet_invalid_title">Le QR code est invalide</string>
     <string name="friends_scan_qr_result_sheet_missing_permission_title">Permission d'appareil photo manquante</string>
     <string name="friends_add_by_tag_sheet_invalid_clipboard">Le presse-papiers ne contient pas un nom d'utilisateur et un tag valide.</string>
-    <string name="friends_scan_qr_result_sheet_missing_permission_description">Vous devez autoriser la caméra à scanner les QR codes.</string>
+    <string name="friends_scan_qr_result_sheet_missing_permission_description">Vous devez autoriser l'accès à la caméra pour scanner les QR codes.</string>
     <string name="friends_add_by_tag_sheet_description">Vous pouvez ajouter des amis avec leur %1$snom d'utilisateur%3$s et leur %2$stag%3$s. Par exemple, si son nom d'utilisateur est %1$sToast%3$s et son tag est %2$s1234%3$s, vous pouvez l'ajouter avec %1$sToast%3$s#%2$s1234%3$s.</string>
     <string name="friends_add_by_tag_sheet_paste_from_clipboard">Coller depuis le presse-papiers</string>
     <string name="settings_account_password">Mot de passe</string>
