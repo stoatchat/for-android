@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -77,3 +78,6 @@ actual fun rememberShowKeyboardShortcuts(): () -> Unit {
 @Composable
 actual fun imeAnimationTargetBottom(): Int =
     WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current)
+
+@Composable
+actual fun Modifier.dismissKeyboardOnScroll(): Modifier = this

@@ -6,4 +6,6 @@ actual object Platform {
     actual fun supportsMathRendering(): Boolean = false
 
     actual fun usesMouseAndKeyboard(): Boolean = true
+
+    actual fun hidesKeyboardAsDrawerOpens(): Boolean = false
 }
