@@ -265,4 +265,24 @@
     <string name="text_preview_download">Pellgargañ</string>
     <string name="markdown_link_confirm_title">Digeriñ al liamm ?</string>
     <string name="markdown_link_confirm_open">Digeriñ</string>
+    <string name="about_full_name_ios">Stoat evit iOS</string>
+    <string name="about_full_name_android">Stoat evit Android</string>
+    <string name="settings_chat_interactive_embeds_streamable">Streamable</string>
+    <string name="settings_chat_hint_poorly_formed_settings_keys_key_notifications">Kemennoù</string>
+    <string name="settings_chat_hint_poorly_formed_settings_keys_key_android">Stoat evit Android</string>
+    <string name="settings_notifications_push">Kemennoù Push</string>
+    <string name="settings_notifications_system">Arventennoù reizhiad</string>
+    <string name="settings_chat_interactive_embeds_twitch">Twitch</string>
+    <string name="settings_chat_interactive_embeds_bandcamp">Bandcamp</string>
+    <string name="settings_chat_interactive_embeds_soundcloud">SoundCloud</string>
+    <string name="settings_chat_interactive_embeds_spotify">Spotify</string>
+    <string name="message_embed_special_xdotcom_views_alt">Gwelioù</string>
+    <string name="message_embed_special_xdotcom_replies_alt">Respontoù</string>
+    <plurals name="status_rate_limited_seconds">
+        <item quantity="one">%1$d eilenn</item>
+        <item quantity="two">%1$d eilenn</item>
+        <item quantity="few">%1$d eilenn</item>
+        <item quantity="many">%1$d a eilennoù</item>
+        <item quantity="other">%1$d eilenn</item>
+    </plurals>
 </resources>

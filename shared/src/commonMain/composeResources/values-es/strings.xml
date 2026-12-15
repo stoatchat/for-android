@@ -1347,4 +1347,7 @@
     <string name="settings_chat_interactive_embeds_twitch">Twitch</string>
     <string name="settings_chat_interactive_embeds_streamable">Streamable</string>
     <string name="gif_open_link">Abrir enlace</string>
+    <string name="about_full_name_android">Stoat para Android</string>
+    <string name="about_full_name_ios">Stoat para iOS</string>
+    <string name="about_full_name_generic">Stoat para móvil (multiplataforma)</string>
 </resources>
