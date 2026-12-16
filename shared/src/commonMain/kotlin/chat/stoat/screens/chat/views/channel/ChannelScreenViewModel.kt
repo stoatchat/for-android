@@ -936,11 +936,14 @@ class ChannelScreenViewModel(
                         try {
                             addUserIfUnknown(id)
                             if (serverId != null && !StoatAPI.members.hasMember(serverId, id)) {
-                                fetchMember(serverId, id)
+                                // Getting rate limited gives us an empty member, not an error
+                                checkNotNull(fetchMember(serverId, id).id) { "Got a member without an ID" }
                             }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
+                            // NotFound just means they're not in the server, anything else is worth another try later
+                            if (e.message != "NotFound") mentionLookups -= "$serverId:$id"
                             Logger.withTag("ChannelScreenViewModel").w(e) { "Failed to fetch mentioned user $id" }
                         }
                     }
