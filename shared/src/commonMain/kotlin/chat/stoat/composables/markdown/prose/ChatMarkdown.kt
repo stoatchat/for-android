@@ -39,7 +39,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.internals.isUlid
-import chat.stoat.api.routes.custom.fetchEmoji
+import chat.stoat.api.internals.EmojiStore
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.theme.FragmentMono
 import chat.stoat.core.designsystem.theme.LocalThemeIsDark
@@ -532,12 +532,7 @@ fun ChatMarkdown(
                             ) { _ ->
                                 val emote = StoatAPI.emojiCache[ulid]
                                 if (emote == null) {
-                                    LaunchedEffect(ulid) {
-                                        try {
-                                            StoatAPI.emojiCache[ulid] = fetchEmoji(ulid)
-                                        } catch (_: Exception) {
-                                        }
-                                    }
+                                    LaunchedEffect(ulid) { EmojiStore.get(ulid) }
                                 } else {
                                     with(LocalDensity.current) {
                                         RemoteImage(

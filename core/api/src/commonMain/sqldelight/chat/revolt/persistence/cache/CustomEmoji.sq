@@ -1,0 +1,32 @@
+CREATE TABLE CustomEmoji (
+    id TEXT PRIMARY KEY NOT NULL,
+    parentType TEXT,
+    parentId TEXT,
+    creatorId TEXT,
+    name TEXT,
+    animated INTEGER,
+    nsfw INTEGER
+);
+
+selectAll:
+SELECT *
+FROM CustomEmoji;
+
+findById:
+SELECT *
+FROM CustomEmoji
+WHERE id = ?;
+
+upsert:
+INSERT OR REPLACE
+INTO CustomEmoji (id, parentType, parentId, creatorId, name, animated, nsfw)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+delete:
+DELETE
+FROM CustomEmoji
+WHERE id = ?;
+
+clear:
+DELETE
+FROM CustomEmoji;

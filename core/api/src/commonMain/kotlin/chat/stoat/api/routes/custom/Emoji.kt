@@ -1,5 +1,7 @@
 package chat.stoat.api.routes.custom
 
+import chat.stoat.api.HitRateLimitException
+import chat.stoat.api.RateLimitResponse
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.StoatHttp
 import chat.stoat.api.StoatJson
@@ -13,16 +15,27 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.serialization.Serializable
 
+class EmojiNotFoundException(id: String) : Exception("Emoji $id not found")
+
 suspend fun fetchEmoji(id: String): Emoji {
-    val response = StoatHttp.get("/custom/emoji/$id".api()).bodyAsText()
-    return StoatJson.decodeFromString(
-        Emoji.serializer(),
-        response
-    )
+    val response = StoatHttp.get("/custom/emoji/$id".api())
+    val responseContent = response.bodyAsText()
+
+    when {
+        response.status == HttpStatusCode.TooManyRequests -> throw runCatching {
+            StoatJson.decodeFromString(RateLimitResponse.serializer(), responseContent).toException()
+        }.getOrElse { HitRateLimitException() }
+
+        response.status == HttpStatusCode.NotFound -> throw EmojiNotFoundException(id)
+        !response.status.isSuccess() -> throw Exception(apiError(responseContent, response.status.value))
+    }
+
+    return StoatJson.decodeFromString(Emoji.serializer(), responseContent)
 }
 
 @Serializable

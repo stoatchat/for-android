@@ -1,0 +1,9 @@
+CREATE TABLE CustomEmoji (
+    id TEXT PRIMARY KEY NOT NULL,
+    parentType TEXT,
+    parentId TEXT,
+    creatorId TEXT,
+    name TEXT,
+    animated INTEGER,
+    nsfw INTEGER
+);

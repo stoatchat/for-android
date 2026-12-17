@@ -1,6 +1,7 @@
 package chat.stoat.internals
 
 import chat.stoat.api.StoatJson
+import chat.stoat.api.internals.EmojiStore
 import chat.stoat.api.settings.SyncedSettings
 import chat.stoat.api.settings.decayedEmojiScore
 import chat.stoat.core.model.schemas.EmojiUsage
@@ -67,6 +68,13 @@ object EmojiFavourites {
         webEmojiMapping.shorthandToUnicode[id]?.let { return StoredEmoji.Unicode(id, it) }
         // Unmapped unicode is stored raw; anything ASCII left over is a stale shorthand
         return if (id.any { it.code > 0x7F }) StoredEmoji.Unicode(id, id) else null
+    }
+
+    /** Sequential, so a long list can't burst past the rate limit; [EmojiStore] backs off on 429. */
+    suspend fun fetchMissingCustom(ids: List<String>) {
+        for (id in ids.distinct()) {
+            if (isCustomEmoji(id)) EmojiStore.get(id)
+        }
     }
 
     fun favourites(): List<String> =

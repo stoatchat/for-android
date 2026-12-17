@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,13 +42,12 @@ import androidx.compose.ui.unit.sp
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.StoatAPIHost
 import chat.stoat.api.internals.isUlid
-import chat.stoat.api.routes.custom.fetchEmoji
+import chat.stoat.api.internals.EmojiStore
 import chat.stoat.api.routes.user.fetchUser
 import chat.stoat.api.settings.LoadedSettings
 import chat.stoat.composables.chat.MemberListItem
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.model.data.STOAT_FILES
-import chat.stoat.core.model.schemas.Emoji
 import chat.stoat.core.model.schemas.User
 import chat.stoat.internals.text.MessageProcessor
 import chat.stoat.internals.text.codepoints
@@ -82,23 +80,13 @@ fun ReactionInfoSheet(messageId: String, emoji: String, onDismiss: () -> Unit) {
 
     val scope = rememberCoroutineScope()
 
-    val extendedEmojiInfo = remember(emoji) { mutableStateListOf<Emoji>() }
+    // Tracked by emoji, as the order shifts once names of newly fetched emoji are known
+    var selectedReaction by remember(messageId, emoji) { mutableStateOf(emoji) }
+    val selectedReactionIndex = reactionEmoji.indexOf(selectedReaction).coerceAtLeast(0)
 
-    LaunchedEffect(reactionEmoji) {
-        reactionEmoji?.forEach {
-            if (it.isUlid()) {
-                extendedEmojiInfo.add(StoatAPI.emojiCache[it] ?: fetchEmoji(it))
-            }
-        }
-    }
-
-    var selectedReactionIndex by remember(
-        messageId,
-        emoji
-    ) { mutableIntStateOf(reactionEmoji.indexOfFirst { it == emoji }) }
-
-    if (selectedReactionIndex >= reactionEmoji.size || selectedReactionIndex < 0) {
-        selectedReactionIndex = 0
+    val selectedEmoji = reactionEmoji.getOrNull(selectedReactionIndex)
+    LaunchedEffect(selectedEmoji) {
+        if (selectedEmoji?.isUlid() == true) EmojiStore.refresh(selectedEmoji)
     }
 
     if (reactionEmoji.isEmpty()) {
@@ -138,7 +126,7 @@ fun ReactionInfoSheet(messageId: String, emoji: String, onDismiss: () -> Unit) {
                                 }
                             },
                             selected = selectedReactionIndex == index,
-                            onClick = { selectedReactionIndex = index }
+                            onClick = { selectedReaction = emoji }
                         )
                     }
                 }
@@ -228,7 +216,7 @@ fun ReactionInfoSheet(messageId: String, emoji: String, onDismiss: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (current.isUlid()) {
-                            val cached = extendedEmojiInfo.find { it.id == current }
+                            val cached = StoatAPI.emojiCache[current]
                             RemoteImage(
                                 url = "$STOAT_FILES/emojis/$current",
                                 description = cached?.name,
@@ -265,7 +253,7 @@ fun ReactionInfoSheet(messageId: String, emoji: String, onDismiss: () -> Unit) {
 
                         Column {
                             if (current.isUlid()) {
-                                val cached = extendedEmojiInfo.find { it.id == current }
+                                val cached = StoatAPI.emojiCache[current]
                                 Text(
                                     text = ":${cached?.name ?: current}:",
                                     fontWeight = FontWeight.SemiBold,
@@ -284,7 +272,7 @@ fun ReactionInfoSheet(messageId: String, emoji: String, onDismiss: () -> Unit) {
 
                             Text(
                                 text = if (current.isUlid()) {
-                                    val cached = extendedEmojiInfo.find { it.id == current }
+                                    val cached = StoatAPI.emojiCache[current]
                                     if (cached?.parent != null) {
                                         when (cached.parent!!.type) {
                                             "Server" -> StoatAPI.serverCache[cached.parent!!.id]?.name?.let {

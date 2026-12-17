@@ -3,6 +3,7 @@ package chat.stoat.api
 import androidx.compose.runtime.mutableStateMapOf
 import chat.stoat.api.StoatAPI.initialize
 import chat.stoat.api.internals.ActiveSlowmode
+import chat.stoat.api.internals.EmojiStore
 import chat.stoat.api.internals.Members
 import chat.stoat.api.internals.platformUserAgent
 import chat.stoat.api.internals.reportMessage
@@ -417,6 +418,8 @@ object StoatAPI {
         serverCache.clear()
         serverCache.putAll(servers.associateBy { it.id!! })
 
+        EmojiStore.hydrate()
+
         openForLocalHydration = false
     }
 
@@ -427,6 +430,7 @@ object StoatAPI {
         val db = Database(StoatAPIHost.storage.sqlDriver)
         db.serverQueries.clear()
         db.channelQueries.clear()
+        EmojiStore.clear()
     }
 
     /**

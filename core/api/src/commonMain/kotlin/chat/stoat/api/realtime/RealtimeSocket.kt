@@ -1,6 +1,7 @@
 package chat.stoat.api.realtime
 
 import androidx.compose.runtime.mutableStateOf
+import chat.stoat.api.internals.EmojiStore
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.StoatAPIHost
 import chat.stoat.api.StoatHttp
@@ -766,7 +767,7 @@ object RealtimeSocket {
             "EmojiDelete" -> {
                 val emojiDeleteFrame =
                     StoatJson.decodeFromString(EmojiDeleteFrame.serializer(), rawFrame)
-                StoatAPI.emojiCache.remove(emojiDeleteFrame.id)
+                EmojiStore.forget(emojiDeleteFrame.id)
                 StoatAPI.wsFrameChannel.emit(emojiDeleteFrame)
             }
 

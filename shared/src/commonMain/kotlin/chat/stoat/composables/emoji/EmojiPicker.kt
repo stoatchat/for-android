@@ -125,7 +125,11 @@ fun EmojiPicker(
     val favouriteIds = EmojiFavourites.favourites()
     // Snapshot so the section doesn't reshuffle while picking several emoji in a row
     val frequentIds = remember(emojiImpl) { EmojiFavourites.topEmoji(FREQUENTLY_USED_COUNT) }
-    val pickerList = remember(emojiImpl, favouriteIds) {
+    LaunchedEffect(favouriteIds, frequentIds) {
+        EmojiFavourites.fetchMissingCustom(favouriteIds + frequentIds)
+    }
+    val cachedStoredCount = (favouriteIds + frequentIds).count { it in StoatAPI.emojiCache }
+    val pickerList = remember(emojiImpl, favouriteIds, cachedStoredCount) {
         emojiImpl.flatPickerList(favouriteIds, frequentIds)
     }
     val servers = remember(emojiImpl) { emojiImpl.serversWithEmotes() }

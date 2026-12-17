@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import chat.stoat.api.StoatAPI
-import chat.stoat.api.routes.custom.fetchEmoji
+import chat.stoat.api.internals.EmojiStore
 import chat.stoat.core.designsystem.components.SheetButton
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
@@ -60,7 +60,8 @@ fun EmoteInfoSheet(id: String, onDismiss: () -> Unit) {
     var parentServer by remember { mutableStateOf<Server?>(null) }
 
     LaunchedEffect(id) {
-        emoteInfo = StoatAPI.emojiCache[id] ?: fetchEmoji(id)
+        emoteInfo = StoatAPI.emojiCache[id]
+        emoteInfo = EmojiStore.refresh(id)
         when (emoteInfo?.parent?.type) {
             "Server" -> parentServer = StoatAPI.serverCache[emoteInfo?.parent?.id]
         }
