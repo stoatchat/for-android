@@ -1,6 +1,7 @@
 package chat.stoat.composables.media
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,6 +35,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import chat.stoat.api.StoatJson
 import chat.stoat.composables.chat.AttachmentViewer
 import chat.stoat.core.model.schemas.AutumnResource
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
@@ -153,9 +155,18 @@ fun MediaViewerDialog(
     Dialog(onDismissRequest = close, properties = mediaViewerDialogProperties()) {
         val backState = rememberNavigationEventState(NavigationEventInfo.None)
         NavigationBackHandler(state = backState, isBackEnabled = !closing, onBackCompleted = close)
-        val backProgress =
-            (backState.transitionState as? NavigationEventTransitionState.InProgress)?.latestEvent?.progress
-                ?: 0f
+
+        val backScale = remember { Animatable(1f) }
+        LaunchedEffect(backState) {
+            snapshotFlow { backState.transitionState to closing }.collectLatest { (transition, isClosing) ->
+                when {
+                    transition is NavigationEventTransitionState.InProgress ->
+                        backScale.snapTo(1f - transition.latestEvent.progress * 0.1f)
+
+                    !isClosing -> backScale.animateTo(1f, spatial)
+                }
+            }
+        }
 
         AnimatedVisibility(
             visibleState = visibility,
@@ -166,9 +177,8 @@ fun MediaViewerDialog(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        val scale = 1f - backProgress * 0.1f
-                        scaleX = scale
-                        scaleY = scale
+                        scaleX = backScale.value
+                        scaleY = backScale.value
                     }
             ) {
                 content(close)
