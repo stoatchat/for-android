@@ -1,6 +1,41 @@
 package chat.stoat.composables.media
 
 import android.content.ContentValues
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
+import chat.stoat.shared.resources.media_viewer_speed_boost
+import chat.stoat.shared.resources.media_viewer_speed_lock_hint
+import chat.stoat.shared.resources.media_viewer_speed_lock_release
+import chat.stoat.shared.resources.media_viewer_speed_unlock_release
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.media3.ui.compose.state.rememberPresentationState
+import me.saket.telephoto.zoomable.DoubleClickToZoomListener
+import me.saket.telephoto.zoomable.ZoomSpec
+import me.saket.telephoto.zoomable.ZoomableContentLocation
+import me.saket.telephoto.zoomable.rememberZoomableState
+import me.saket.telephoto.zoomable.zoomable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
+import chat.stoat.shared.resources.media_viewer_seek_seconds
+import org.jetbrains.compose.resources.pluralStringResource
 import android.content.Intent
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,8 +44,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +51,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -75,11 +109,8 @@ import androidx.media3.ui.compose.ContentFrame
 import androidx.media3.ui.compose.state.rememberErrorState
 import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
-import androidx.media3.ui.compose.state.rememberSeekBackButtonState
-import androidx.media3.ui.compose.state.rememberSeekForwardButtonState
 import chat.stoat.api.StoatHttp
 import chat.stoat.core.designsystem.components.ControlledSlider
-import chat.stoat.core.designsystem.icons.StoatIcon
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.data.STOAT_FILES
@@ -140,6 +171,7 @@ fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit) {
             .setSeekForwardIncrementMs(5_000)
             .build().apply {
                 setMediaItem(MediaItem.fromUri(resourceUrl), savedPositionMs)
+                repeatMode = Player.REPEAT_MODE_ONE
                 prepare()
                 playWhenReady = savedPlayWhenReady
             }
@@ -280,22 +312,25 @@ fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit) {
         }
     }
 
-    MediaViewerSystemBars()
+    MediaViewerSystemBars(darkNavigationBar = true)
+
+    val flickState = rememberFlickToDismissState()
+    val background = if (isFullscreen) Color.Black else MaterialTheme.colorScheme.background
 
     Scaffold(
-        containerColor = if (isFullscreen) {
-            Color.Black
-        } else {
-            MaterialTheme.colorScheme.background
-        },
+        modifier = Modifier.drawBehind { drawRect(background, alpha = 1f - flickState.progress) },
+        containerColor = Color.Transparent,
         contentWindowInsets = if (isFullscreen) {
             WindowInsets.zero
         } else {
-            ScaffoldDefaults.contentWindowInsets
+            ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top)
         },
         topBar = {
             if (!isFullscreen) {
                 TopAppBar(
+                    modifier = Modifier.graphicsLayer {
+                        alpha = 1f - (flickState.progress * 4f).coerceAtMost(1f)
+                    },
                     title = {
                         Text(
                             text = stringResource(Res.string.media_viewer_title_video, filename),
@@ -343,7 +378,9 @@ fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit) {
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = {
+            SnackbarHost(snackbarHostState, Modifier.windowInsetsPadding(BottomOverlayInsets))
+        }
     ) { paddingValues ->
         StoatVideoPlayer(
             player = player,
@@ -352,6 +389,8 @@ fun VideoViewScreen(resource: AutumnResource, onClose: () -> Unit) {
             onControlsVisibleChange = { controlsVisible = it },
             isFullscreen = isFullscreen,
             onFullscreenChange = { isFullscreen = it },
+            flickState = flickState,
+            onClose = onClose,
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
@@ -368,14 +407,19 @@ private fun StoatVideoPlayer(
     onControlsVisibleChange: (Boolean) -> Unit,
     isFullscreen: Boolean,
     onFullscreenChange: (Boolean) -> Unit,
+    flickState: FlickToDismissState,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val playPauseState = rememberPlayPauseButtonState(player)
-    val seekBackState = rememberSeekBackButtonState(player)
-    val seekForwardState = rememberSeekForwardButtonState(player)
     val progressState = rememberProgressStateWithTickInterval(player, tickIntervalMs = 250)
     val errorState = rememberErrorState(player)
-    val interactionSource = remember { MutableInteractionSource() }
+    val zoomState = rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = 10f))
+    val presentationState = rememberPresentationState(player)
+    val seekState = rememberDoubleTapSeekState(player)
+    val speedState = rememberSpeedHoldState(player)
+    val haptics = LocalHapticFeedback.current
+    var viewportWidth by remember { mutableFloatStateOf(0f) }
     var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
     var controlsInteraction by remember { mutableIntStateOf(0) }
     var isBuffering by remember(player) {
@@ -384,6 +428,45 @@ private fun StoatVideoPlayer(
     val keepControlsVisible = {
         controlsInteraction++
         onControlsVisibleChange(true)
+    }
+
+    fun seekDirectionAt(offset: Offset) =
+        if (offset.x < viewportWidth / 2f) SeekDirection.Back else SeekDirection.Forward
+
+    val currentControlsVisible by rememberUpdatedState(controlsVisible)
+    val currentOnControlsVisibleChange by rememberUpdatedState(onControlsVisibleChange)
+
+    // Telephoto keeps the first onClick it receives, so this one must stay the same and read current state
+    val onClick = remember(seekState) {
+        { offset: Offset ->
+            if (seekState.isSeeking) {
+                seekState.seek(seekDirectionAt(offset))
+            } else {
+                currentOnControlsVisibleChange(!currentControlsVisible)
+            }
+        }
+    }
+    val onHoldStart = remember(haptics) {
+        {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            currentOnControlsVisibleChange(false)
+        }
+    }
+    val onLockArmed = remember(haptics) {
+        { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
+    }
+    val onDoubleClick = remember(seekState) {
+        DoubleClickToZoomListener { _, centroid ->
+            seekState.seek(seekDirectionAt(centroid), steps = if (seekState.isSeeking) 2 else 1)
+            currentOnControlsVisibleChange(false)
+        }
+    }
+
+    LaunchedEffect(zoomState, presentationState.videoSizeDp) {
+        @Suppress("DEPRECATION") // ContentFrame already lays the video out scaled to fit.
+        zoomState.setContentLocation(
+            ZoomableContentLocation.scaledToFitAndCenterAligned(presentationState.videoSizeDp)
+        )
     }
 
     DisposableEffect(player) {
@@ -409,24 +492,59 @@ private fun StoatVideoPlayer(
         }
     }
 
+    val seekBackLabel = stringResource(Res.string.media_viewer_seek_back)
+    val seekForwardLabel = stringResource(Res.string.media_viewer_seek_forward)
+
     Box(
-        modifier = modifier
-            .background(Color.Black)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null
-            ) { onControlsVisibleChange(!controlsVisible) }
+        modifier = modifier.drawBehind { drawRect(Color.Black, alpha = 1f - flickState.progress) }
     ) {
-        ContentFrame(
-            player = player,
-            modifier = Modifier.fillMaxSize()
-        )
+        FlickToDismiss(
+            state = flickState,
+            onDismiss = onClose,
+            enabled = (zoomState.zoomFraction ?: 0f) == 0f,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onSizeChanged { viewportWidth = it.width.toFloat() }
+                    .speedHoldGestures(speedState, onHoldStart, onLockArmed)
+                    .zoomable(
+                        state = zoomState,
+                        onClick = onClick,
+                        onDoubleClick = onDoubleClick,
+                    )
+                    .semantics {
+                        customActions = listOf(
+                            CustomAccessibilityAction(seekBackLabel) {
+                                player.seekBack()
+                                true
+                            },
+                            CustomAccessibilityAction(seekForwardLabel) {
+                                player.seekForward()
+                                true
+                            },
+                        )
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                ContentFrame(
+                    player = player,
+                    surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
+                )
+            }
+        }
+
+        SeekIndicator(seekState, SeekDirection.Back, Modifier.align(Alignment.CenterStart))
+        SeekIndicator(seekState, SeekDirection.Forward, Modifier.align(Alignment.CenterEnd))
 
         AnimatedVisibility(
             visible = controlsVisible,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = 1f - (flickState.progress * 4f).coerceAtMost(1f) }
         ) {
             Box(
                 modifier = Modifier
@@ -440,63 +558,35 @@ private fun StoatVideoPlayer(
                         )
                     )
             ) {
-                Row(
-                    modifier = Modifier.align(Alignment.Center),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    VideoControlButton(
-                        icon = StoatIcons.SeekBack,
-                        contentDescription = stringResource(Res.string.media_viewer_seek_back),
-                        enabled = seekBackState.isEnabled,
-                        onClick = {
-                            seekBackState.onClick()
-                            keepControlsVisible()
-                        }
-                    )
-
-                    Spacer(Modifier.width(24.dp))
-
-                    IconButton(
-                        onClick = {
-                            playPauseState.onClick()
-                            keepControlsVisible()
-                        },
-                        enabled = playPauseState.isEnabled,
-                        modifier = Modifier
-                            .size(72.dp)
-                            .background(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                                CircleShape
-                            )
-                    ) {
-                        Icon(
-                            painter = if (playPauseState.showPlay) {
-                                StoatIcons.Play.painter()
-                            } else {
-                                StoatIcons.Pause.painter()
-                            },
-                            contentDescription = stringResource(
-                                if (playPauseState.showPlay) {
-                                    Res.string.media_viewer_play
-                                } else {
-                                    Res.string.media_viewer_pause
-                                }
-                            ),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(38.dp)
+                IconButton(
+                    onClick = {
+                        playPauseState.onClick()
+                        keepControlsVisible()
+                    },
+                    enabled = playPauseState.isEnabled,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(72.dp)
+                        .background(
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                            CircleShape
                         )
-                    }
-
-                    Spacer(Modifier.width(24.dp))
-
-                    VideoControlButton(
-                        icon = StoatIcons.SeekForward,
-                        contentDescription = stringResource(Res.string.media_viewer_seek_forward),
-                        enabled = seekForwardState.isEnabled,
-                        onClick = {
-                            seekForwardState.onClick()
-                            keepControlsVisible()
-                        }
+                ) {
+                    Icon(
+                        painter = if (playPauseState.showPlay) {
+                            StoatIcons.Play.painter()
+                        } else {
+                            StoatIcons.Pause.painter()
+                        },
+                        contentDescription = stringResource(
+                            if (playPauseState.showPlay) {
+                                Res.string.media_viewer_play
+                            } else {
+                                Res.string.media_viewer_pause
+                            }
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(38.dp)
                     )
                 }
 
@@ -520,16 +610,74 @@ private fun StoatVideoPlayer(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .then(
-                            if (isFullscreen) {
-                                Modifier.windowInsetsPadding(
-                                    WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
-                                )
-                            } else {
-                                Modifier
-                            }
-                        )
+                        .windowInsetsPadding(BottomOverlayInsets)
                         .padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
+        }
+
+        val cutoutPadding = if (isFullscreen) {
+            Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+        } else {
+            Modifier
+        }
+
+        if (speedState.isBoosted) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .then(cutoutPadding)
+                    .padding(top = 16.dp)
+                    .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                    .padding(start = 10.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = StoatIcons.SpeedBoost.painter(),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                if (speedState.isLocked && !speedState.isHolding) {
+                    Icon(
+                        painter = StoatIcons.Locked.painter(),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                } else {
+                    Text(
+                        text = stringResource(Res.string.media_viewer_speed_boost),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = speedState.isHolding,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(BottomOverlayInsets)
+                .padding(bottom = 32.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ShadowedIcon(StoatIcons.Expand.painter(), Modifier.size(20.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = stringResource(
+                        when {
+                            speedState.isLocked -> Res.string.media_viewer_speed_unlock_release
+                            speedState.lockArmed -> Res.string.media_viewer_speed_lock_release
+                            else -> Res.string.media_viewer_speed_lock_hint
+                        }
+                    ),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge.withOverlayShadow()
                 )
             }
         }
@@ -572,26 +720,79 @@ private fun StoatVideoPlayer(
 }
 
 @Composable
-private fun VideoControlButton(
-    icon: StoatIcon,
-    contentDescription: String,
-    enabled: Boolean,
-    onClick: () -> Unit
+private fun SeekIndicator(
+    state: DoubleTapSeekState,
+    direction: SeekDirection,
+    modifier: Modifier = Modifier,
 ) {
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .size(52.dp)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f), CircleShape)
+    val icon = when (direction) {
+        SeekDirection.Back -> StoatIcons.SeekBack.painter()
+        SeekDirection.Forward -> StoatIcons.SeekForward.painter()
+    }
+    val towardsCentre = if (direction == SeekDirection.Back) 1f else -1f
+    val nudge = remember { Animatable(0f) }
+
+    LaunchedEffect(state.tick) {
+        if (state.direction != direction) return@LaunchedEffect
+        nudge.snapTo(towardsCentre)
+        nudge.animateTo(0f, tween(durationMillis = 300, easing = EaseOutCubic))
+    }
+
+    AnimatedVisibility(
+        visible = state.direction == direction,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = modifier
+            .fillMaxHeight()
+            .fillMaxWidth(0.4f)
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationX = nudge.value * 12.dp.toPx() },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            ShadowedIcon(icon, Modifier.size(32.dp))
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = pluralStringResource(
+                    Res.plurals.media_viewer_seek_seconds,
+                    state.seconds,
+                    state.seconds
+                ),
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge.withOverlayShadow()
+            )
+        }
+    }
+}
+
+private val BottomOverlayInsets: WindowInsets
+    @Composable get() = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+
+private val OverlayShadowColor = Color.Black.copy(alpha = 0.5f)
+
+private fun TextStyle.withOverlayShadow() =
+    copy(shadow = Shadow(color = OverlayShadowColor, offset = Offset(0f, 2f), blurRadius = 6f))
+
+@Composable
+private fun ShadowedIcon(painter: Painter, modifier: Modifier = Modifier) {
+    Box(modifier) {
         Icon(
-            painter = icon.painter(),
-            contentDescription = contentDescription,
-            tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(
-                alpha = 0.5f
-            ),
-            modifier = Modifier.size(28.dp)
+            painter = painter,
+            contentDescription = null,
+            tint = OverlayShadowColor,
+            modifier = Modifier
+                .matchParentSize()
+                .offset(y = 1.dp)
+                .blur(3.dp, BlurredEdgeTreatment.Unbounded)
+        )
+        Icon(
+            painter = painter,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.matchParentSize()
         )
     }
 }

@@ -89,6 +89,7 @@ import chat.stoat.core.designsystem.resources.ic_key_24dp
 import chat.stoat.core.designsystem.resources.ic_keyboard_arrow_down_24dp
 import chat.stoat.core.designsystem.resources.ic_keyboard_arrow_right_24dp
 import chat.stoat.core.designsystem.resources.ic_keyboard_arrow_up_24dp
+import chat.stoat.core.designsystem.resources.ic_keyboard_double_arrow_right_24dp__fill
 import chat.stoat.core.designsystem.resources.ic_lab_research_24dp
 import chat.stoat.core.designsystem.resources.ic_landscape_2_edit_24dp
 import chat.stoat.core.designsystem.resources.ic_language_24dp
@@ -365,6 +366,7 @@ object StoatIcons {
     val ShareProfile = StoatIcon(Res.drawable.ic_ios_share_24dp, "square.and.arrow.up")
     val ShowPassword = StoatIcon(Res.drawable.ic_visibility_24dp, "eye")
     val Slowmode = StoatIcon(Res.drawable.ic_timer_24dp, "timer")
+    val SpeedBoost = StoatIcon(Res.drawable.ic_keyboard_double_arrow_right_24dp__fill, "forward.fill")
     val StartScreenShare =
         StoatIcon(Res.drawable.ic_mobile_share_24px, "rectangle.inset.filled.and.person.filled")
     val Success = StoatIcon(Res.drawable.ic_check_24dp, "checkmark")

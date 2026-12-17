@@ -30,12 +30,12 @@ internal fun rememberMediaViewerInsetsController(): WindowInsetsControllerCompat
 }
 
 @Composable
-internal fun MediaViewerSystemBars() {
+internal fun MediaViewerSystemBars(darkNavigationBar: Boolean = false) {
     val controller = rememberMediaViewerInsetsController()
     val lightBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
     SideEffect {
         controller?.isAppearanceLightStatusBars = lightBars
-        controller?.isAppearanceLightNavigationBars = lightBars
+        controller?.isAppearanceLightNavigationBars = lightBars && !darkNavigationBar
     }
 }
 
