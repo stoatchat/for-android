@@ -4,9 +4,12 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.EaseOutExpo
 import androidx.compose.animation.core.animateInt
 import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
@@ -83,6 +86,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -131,7 +135,9 @@ import chat.stoat.composables.generic.PresenceBadge
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.generic.UserAvatarWidthPlaceholder
 import chat.stoat.composables.generic.presenceFromStatus
-import chat.stoat.composables.media.MediaPickerGateway
+import chat.stoat.composables.media.AttachmentPane
+import chat.stoat.composables.media.attachmentPaneDragHandle
+import chat.stoat.composables.media.embeddedMediaPickerSupported
 import chat.stoat.composables.screens.chat.AttachmentManager
 import chat.stoat.composables.screens.chat.ChannelIcon
 import chat.stoat.composables.screens.chat.ReplyManager
@@ -211,6 +217,7 @@ import io.github.vinceglb.filekit.div
 import io.github.vinceglb.filekit.mimeType
 import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.write
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -226,6 +233,8 @@ import kotlin.time.Clock
 
 private const val NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD = 500
 private const val GIF_PANE_HEIGHT_FRACTION = 0.6f
+private const val EXPANDED_ATTACHMENT_PANE_HEIGHT_FRACTION = 0.7f
+private val ATTACHMENT_PANE_FLING_VELOCITY = 400.dp // per second
 private val DESKTOP_PANE_HEIGHT = 360.dp
 private const val DESKTOP_PANE_WINDOW_FRACTION = 0.45f
 
@@ -355,7 +364,9 @@ fun ChannelScreen(
         !Platform.usesMouseAndKeyboard() && paneHeight < NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD
 
     // The attachment picker opens as a dropdown here instead of a pane, so it takes no space
-    val attachmentPickerAsDropdown = notEnoughSpaceForPanes || Platform.usesMouseAndKeyboard()
+    val attachmentPickerAsDropdown = notEnoughSpaceForPanes ||
+            Platform.usesMouseAndKeyboard() ||
+            !remember { embeddedMediaPickerSupported() }
     val shownPane = viewModel.activePane.takeUnless {
         it == ChannelScreenActivePane.AttachmentPicker && attachmentPickerAsDropdown
     } ?: ChannelScreenActivePane.None
@@ -376,13 +387,54 @@ fun ChannelScreen(
         },
         label = "gifPaneExtraHeight"
     )
+
+    var attachmentPaneExpanded by remember { mutableStateOf(false) }
+    // 0 is the regular pane height, 1 is fully expanded; follows the finger while dragging
+    val attachmentPaneExpansion = remember { Animatable(0f) }
+    val attachmentPaneMaxExtraHeight =
+        max((windowHeight * EXPANDED_ATTACHMENT_PANE_HEIGHT_FRACTION).toInt() - paneHeight, 0)
+    LaunchedEffect(shownPane) {
+        if (shownPane != ChannelScreenActivePane.AttachmentPicker) {
+            attachmentPaneExpanded = false
+            attachmentPaneExpansion.animateTo(0f)
+        }
+    }
+    val attachmentPaneExtraHeight =
+        (attachmentPaneExpansion.value * attachmentPaneMaxExtraHeight).toInt()
+    val onAttachmentPaneDrag: (Float) -> Unit = { deltaPx ->
+        if (attachmentPaneMaxExtraHeight > 0) {
+            val target = (attachmentPaneExpansion.value - deltaPx / attachmentPaneMaxExtraHeight)
+                .coerceIn(0f, 1f)
+            scope.launch { attachmentPaneExpansion.snapTo(target) }
+        }
+    }
+    val attachmentPaneFlingThreshold = with(density) { ATTACHMENT_PANE_FLING_VELOCITY.toPx() }
+    val onAttachmentPaneDragStopped: (Float) -> Unit = { velocity ->
+        val expand = when {
+            velocity < -attachmentPaneFlingThreshold -> true
+            velocity > attachmentPaneFlingThreshold -> false
+            else -> attachmentPaneExpansion.value > 0.5f
+        }
+        attachmentPaneExpanded = expand
+        scope.launch {
+            attachmentPaneExpansion.animateTo(
+                targetValue = if (expand) 1f else 0f,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                initialVelocity = if (attachmentPaneMaxExtraHeight > 0) {
+                    -velocity / attachmentPaneMaxExtraHeight
+                } else {
+                    0f
+                },
+            )
+        }
+    }
     val keyboardOnlyInset = max(imeCurrentInset - navigationBarsInset, 0)
     val keyboardToPaneHandoff =
         shownPane != ChannelScreenActivePane.None &&
                 imeCurrentInset > navigationBarsInset
     val paneToKeyboardHandoff =
         shownPane == ChannelScreenActivePane.None && imeInTransition
-    val composerBottomSpacerHeight = gifPaneExtraHeight + when {
+    val composerBottomSpacerHeight = gifPaneExtraHeight + attachmentPaneExtraHeight + when {
         // keep the outgoing keyboard's full footprint until the pane has taken its place
         keyboardToPaneHandoff -> max(paneHeight, imeCurrentInset)
 
@@ -414,32 +466,56 @@ fun ChannelScreen(
     }
     // </editor-fold>
     // <editor-fold desc="Attachment handling">
-    val processFile: (PlatformFile, String?) -> Unit = { file, pickerIdentifier ->
-        // If the file is already pending and was picked from the inbuilt picker, remove it.
-        // This is so you can "toggle" the file in the picker.
-        // If the file was picked via DocumentsUI we don't want toggling functionality as
-        // if you specifically opened it from DocumentsUI you probably want to send it anyway.
-        if (
-            pickerIdentifier != null &&
-            viewModel.draftAttachments.any { it.pickerIdentifier == pickerIdentifier }
-        ) {
-            viewModel.draftAttachments.removeAll { it.pickerIdentifier == pickerIdentifier }
-        } else {
-            scope.launch {
-                val filename = file.name.ifBlank { "attachment" }
-                val contentType = file.mimeType()?.toString() ?: "application/octet-stream"
-                val cached = FileKit.cacheDir / filename
-                runCatching { file.copyTo(cached) }.onSuccess {
-                    viewModel.draftAttachments.add(
-                        FileArgs(
-                            file = cached,
-                            contentType = contentType,
-                            filename = filename,
-                            pickerIdentifier = pickerIdentifier
-                        )
+    // Embedded picker selections whose copy into the cache hasn't finished yet
+    val embeddedPickerCopiesInFlight = remember { mutableStateSetOf<String>() }
+    // Copies run in parallel and finish in any order, so each waits for the
+    // previous pick's to be added first to keep attachments in pick order
+    val lastAttachmentAdd = remember { arrayOfNulls<Job>(1) }
+
+    val addAttachment: (PlatformFile, String?) -> Unit = { file, pickerIdentifier ->
+        val previous = lastAttachmentAdd[0]
+        lastAttachmentAdd[0] = scope.launch {
+            val filename = file.name.ifBlank { "attachment" }
+            val contentType = file.mimeType()?.toString() ?: "application/octet-stream"
+            val cached = FileKit.cacheDir / filename
+            val copied = runCatching { file.copyTo(cached) }.isSuccess
+            previous?.join()
+            // Deselected in the picker while copying or waiting
+            val stillWanted = pickerIdentifier == null ||
+                    embeddedPickerCopiesInFlight.remove(pickerIdentifier)
+            if (copied && stillWanted) {
+                viewModel.draftAttachments.add(
+                    FileArgs(
+                        file = cached,
+                        contentType = contentType,
+                        filename = filename,
+                        pickerIdentifier = pickerIdentifier
                     )
-                }
+                )
             }
+        }
+    }
+
+    val processFile: (PlatformFile) -> Unit = { addAttachment(it, null) }
+
+    val onEmbeddedPickerPicked: (PlatformFile, String) -> Unit = { file, pickerIdentifier ->
+        if (
+            viewModel.draftAttachments.none { it.pickerIdentifier == pickerIdentifier } &&
+            embeddedPickerCopiesInFlight.add(pickerIdentifier)
+        ) {
+            addAttachment(file, pickerIdentifier)
+        }
+    }
+
+    val onEmbeddedPickerUnpicked: (String) -> Unit = { pickerIdentifier ->
+        embeddedPickerCopiesInFlight.remove(pickerIdentifier)
+        viewModel.draftAttachments.removeAll { it.pickerIdentifier == pickerIdentifier }
+    }
+
+    val embeddedPickerSelection by remember {
+        derivedStateOf {
+            viewModel.draftAttachments.mapNotNullTo(HashSet()) { it.pickerIdentifier } +
+                    embeddedPickerCopiesInFlight
         }
     }
 
@@ -447,18 +523,18 @@ fun ChannelScreen(
         type = FileKitType.File(),
         mode = FileKitMode.Multiple(),
     ) { files ->
-        files?.forEach { processFile(it, null) }
+        files?.forEach { processFile(it) }
     }
 
     val pickMediaLauncher = rememberFilePickerLauncher(
         type = FileKitType.ImageAndVideo,
         mode = FileKitMode.Multiple(),
     ) { files ->
-        files?.forEach { processFile(it, null) }
+        files?.forEach { processFile(it) }
     }
 
     val openCameraCallback = rememberCameraCapture(
-        onCaptured = { processFile(it, null) },
+        onCaptured = { processFile(it) },
         onCouldNotCreateFile = { toaster.show(filePickerChipCameraFailedText) },
         onNoCameraApp = { toaster.show(filePickerChipCameraNoneInstalledText) },
     )
@@ -1382,6 +1458,16 @@ fun ChannelScreen(
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
                                     .onSizeChanged { messageComposerHeightPx = it.height }
+                                    .then(
+                                        if (shownPane == ChannelScreenActivePane.AttachmentPicker) {
+                                            Modifier.attachmentPaneDragHandle(
+                                                onDrag = onAttachmentPaneDrag,
+                                                onDragStopped = onAttachmentPaneDragStopped,
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
                                     .zIndex(3f),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally
@@ -1433,7 +1519,7 @@ fun ChannelScreen(
                                                             }
                                                         },
                                                         onCommitAttachment = { file ->
-                                                            processFile(file, null)
+                                                            processFile(file)
                                                         },
                                                         onPickEmoji = {
                                                             if (viewModel.activePane == ChannelScreenActivePane.EmojiPicker) {
@@ -1815,19 +1901,24 @@ fun ChannelScreen(
                                                                 ChannelScreenActivePane.None
                                                         }
 
-                                                        MediaPickerGateway(
-                                                            onOpenPhotoPicker = {
-                                                                openPhotoPickerCallback()
+                                                        AttachmentPane(
+                                                            onOpenCamera = {
+                                                                openCameraCallback()
                                                                 viewModel.activePane =
                                                                     ChannelScreenActivePane.None
                                                             },
-                                                            onOpenDocumentPicker = {
+                                                            onOpenFiles = {
                                                                 openDocumentPickerCallback()
                                                                 viewModel.activePane =
                                                                     ChannelScreenActivePane.None
                                                             },
-                                                            onOpenCamera = {
-                                                                openCameraCallback()
+                                                            expanded = attachmentPaneExpanded,
+                                                            onDrag = onAttachmentPaneDrag,
+                                                            onDragStopped = onAttachmentPaneDragStopped,
+                                                            selected = embeddedPickerSelection,
+                                                            onPicked = onEmbeddedPickerPicked,
+                                                            onUnpicked = onEmbeddedPickerUnpicked,
+                                                            onSelectionComplete = {
                                                                 viewModel.activePane =
                                                                     ChannelScreenActivePane.None
                                                             },

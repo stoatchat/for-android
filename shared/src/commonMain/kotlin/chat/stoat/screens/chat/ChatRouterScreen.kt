@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.result.ResultEffect
+import chat.stoat.composables.generic.LocalContentScrimAlpha
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.internals.DirectMessages
 import chat.stoat.api.realtime.DisconnectionState
@@ -113,6 +114,8 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+
+private const val DRAWER_SCRIM_MAX_ALPHA = 0.7f
 
 class ChatRouterViewModel(
     private val kvStorage: KVStorage,
@@ -991,23 +994,36 @@ fun ChatRouterScreen(
                     },
                     content = {
                         Box(Modifier.fillMaxSize()) {
-                            ChannelNavigator(
-                                dest = viewModel.currentDestination,
-                                topNav = topNav,
-                                messageJump = viewModel.pendingMessageJump,
-                                onMessageJumpConsumed = viewModel::consumeMessageJump,
-                                useDrawer = true,
-                                disableBackHandler = disableBackHandler,
-                                toggleDrawer = {
-                                    toggleDrawerLambda()
-                                },
-                                drawerState = drawerState,
-                                drawerGestureEnabled = useSidebarGesture,
-                                setDrawerGestureEnabled = {
-                                    useSidebarGesture = it
-                                },
-                                onEnterVoiceUI = onEnterVoiceUI,
-                            )
+                            val contentScrimAlpha: () -> Float = remember(drawerState, drawerWidth) {
+                                {
+                                    val offset = drawerState.currentOffset
+                                    if (drawerWidth > 0f && !offset.isNaN()) {
+                                        ((1.0f + offset / drawerWidth) * DRAWER_SCRIM_MAX_ALPHA)
+                                            .coerceIn(0f, 1f)
+                                    } else {
+                                        0f
+                                    }
+                                }
+                            }
+                            CompositionLocalProvider(LocalContentScrimAlpha provides contentScrimAlpha) {
+                                ChannelNavigator(
+                                    dest = viewModel.currentDestination,
+                                    topNav = topNav,
+                                    messageJump = viewModel.pendingMessageJump,
+                                    onMessageJumpConsumed = viewModel::consumeMessageJump,
+                                    useDrawer = true,
+                                    disableBackHandler = disableBackHandler,
+                                    toggleDrawer = {
+                                        toggleDrawerLambda()
+                                    },
+                                    drawerState = drawerState,
+                                    drawerGestureEnabled = useSidebarGesture,
+                                    setDrawerGestureEnabled = {
+                                        useSidebarGesture = it
+                                    },
+                                    onEnterVoiceUI = onEnterVoiceUI,
+                                )
+                            }
 
                             // This is the overlay on the main content when the drawer is open
                             val interactionSource = remember { MutableInteractionSource() }
@@ -1032,9 +1048,7 @@ fun ChatRouterScreen(
                                         MaterialTheme
                                             .colorScheme
                                             .surfaceContainerLowest
-                                            .copy(
-                                                alpha = (1.0f + (drawerState.currentOffset / drawerWidth)) * 0.7f
-                                            )
+                                            .copy(alpha = contentScrimAlpha())
                                     )
                             )
                         }

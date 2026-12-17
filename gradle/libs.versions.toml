@@ -39,6 +39,7 @@ coil = "3.4.0"
 [libraries]
 android-core-ktx = { module = "androidx.core:core-ktx", version = "1.16.0" }
 android-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version = "1.4.1" }
+photopicker-compose = { module = "androidx.photopicker:photopicker-compose", version = "1.0.0-alpha02" }
 android-documentfile = { module = "androidx.documentfile:documentfile", version = "1.1.0" }
 android-browser = { module = "androidx.browser:browser", version = "1.8.0" }
 android-webkit = { module = "androidx.webkit:webkit", version = "1.14.0" }

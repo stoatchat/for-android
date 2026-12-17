@@ -120,6 +120,7 @@ kotlin {
             implementation(libs.media3.muxer)
             implementation(libs.lifecycle.process)
             implementation(libs.media3.ui.compose)
+            implementation(libs.photopicker.compose)
         }
     }
 }
