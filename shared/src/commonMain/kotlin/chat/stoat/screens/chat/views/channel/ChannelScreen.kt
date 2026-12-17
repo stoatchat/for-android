@@ -209,6 +209,7 @@ import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.cacheDir
 import io.github.vinceglb.filekit.copyTo
+import io.github.vinceglb.filekit.createDirectories
 import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.dialogs.FileKitMode
 import io.github.vinceglb.filekit.dialogs.FileKitType
@@ -216,6 +217,7 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.div
 import io.github.vinceglb.filekit.mimeType
 import io.github.vinceglb.filekit.name
+import io.github.vinceglb.filekit.parent
 import io.github.vinceglb.filekit.write
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -229,6 +231,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 
 
 private const val NOT_ENOUGH_SPACE_FOR_PANES_THRESHOLD = 500
@@ -477,8 +480,12 @@ fun ChannelScreen(
         lastAttachmentAdd[0] = scope.launch {
             val filename = file.name.ifBlank { "attachment" }
             val contentType = file.mimeType()?.toString() ?: "application/octet-stream"
-            val cached = FileKit.cacheDir / filename
-            val copied = runCatching { file.copyTo(cached) }.isSuccess
+            // Own directory per attachment so picks with the same name don't overwrite each other
+            val cached = FileKit.cacheDir / "attachments" / Uuid.random().toString() / filename
+            val copied = runCatching {
+                cached.parent()?.createDirectories()
+                file.copyTo(cached)
+            }.isSuccess
             previous?.join()
             // Deselected in the picker while copying or waiting
             val stillWanted = pickerIdentifier == null ||
