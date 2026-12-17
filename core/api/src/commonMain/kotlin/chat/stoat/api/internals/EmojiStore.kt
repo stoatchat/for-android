@@ -8,7 +8,7 @@ import chat.stoat.api.routes.custom.fetchEmoji
 import chat.stoat.core.model.schemas.Emoji
 import chat.stoat.core.model.schemas.EmojiParent
 import chat.stoat.persistence.Database
-import chat.revolt.persistence.cache.CustomEmoji
+import chat.stoat.persistence.cache.CustomEmoji
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
