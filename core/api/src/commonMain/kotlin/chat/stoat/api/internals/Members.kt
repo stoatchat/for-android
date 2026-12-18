@@ -1,10 +1,13 @@
 package chat.stoat.api.internals
 
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import chat.stoat.core.model.schemas.Member
 
 class Members {
     // memberCache (mapping of serverId to userId to member)
-    private val memberCache = mutableMapOf<String, MutableMap<String, Member>>()
+    // Has to be Compose state, or nicknames on screen don't update once the member's fetched
+    private val memberCache = mutableStateMapOf<String, SnapshotStateMap<String, Member>>()
 
     fun getMember(serverId: String, userId: String): Member? {
         return memberCache[serverId]?.get(userId)
@@ -16,7 +19,7 @@ class Members {
 
     fun setMember(serverId: String, member: Member) {
         if (!memberCache.containsKey(serverId)) {
-            memberCache[serverId] = mutableMapOf()
+            memberCache[serverId] = mutableStateMapOf()
         }
 
         memberCache[serverId]?.set(member.id!!.user, member)
