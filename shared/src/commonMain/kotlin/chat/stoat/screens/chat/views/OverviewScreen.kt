@@ -2,12 +2,12 @@ package chat.stoat.screens.chat.views
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,10 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import chat.stoat.api.StoatAPI
@@ -97,7 +93,8 @@ fun OverviewScreen(
     navigator: Navigator,
     useDrawer: Boolean,
     onDrawerClicked: () -> Unit,
-    includePadding: Boolean = true
+    includePadding: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val errorReporter = koinInject<ErrorReporter>()
     val openInvite = koinInject<InviteLinks>().rememberOpener()
@@ -152,12 +149,6 @@ fun OverviewScreen(
             0
         }
     }
-
-    val lazyStaggeredGridState = rememberLazyStaggeredGridState()
-    val scrollabilityIndicatorOpacity by animateFloatAsState(
-        if (!lazyStaggeredGridState.canScrollBackward && lazyStaggeredGridState.canScrollForward) 1.0f else 0.0f,
-        label = "scrollabilityIndicatorOpacity"
-    )
 
     Scaffold(
         topBar = {
@@ -249,170 +240,152 @@ fun OverviewScreen(
                 visible = !isLoading,
                 enter = fadeIn(),
             ) {
-                Box {
-                    LazyVerticalStaggeredGrid(
-                        columns = StaggeredGridCells.Adaptive(300.dp),
-                        verticalItemSpacing = 16.dp,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        state = lazyStaggeredGridState
-                    ) {
-                        if (false) { // TODO - implement catch up screen
-                            item(key = "catchup") {
-                                OverviewScreenLink(
-                                    onClick = {
-                                        if (hasUnreads) navigator.navigate(Route.CatchUp)
-                                    },
-                                    clickable = hasUnreads,
-                                    backgroundColour = if (hasUnreads) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                    foregroundColour = if (hasUnreads) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    title = {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Icon(
-                                                painter = if (hasUnreads) StoatIcons.CatchUpAvailable.painter() else StoatIcons.CatchUp.painter(),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(22.dp)
+                LazyVerticalStaggeredGrid(
+                    columns = StaggeredGridCells.Adaptive(300.dp),
+                    verticalItemSpacing = 16.dp,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = contentPadding,
+                ) {
+                    if (false) { // TODO - implement catch up screen
+                        item(key = "catchup") {
+                            OverviewScreenLink(
+                                onClick = {
+                                    if (hasUnreads) navigator.navigate(Route.CatchUp)
+                                },
+                                clickable = hasUnreads,
+                                backgroundColour = if (hasUnreads) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                foregroundColour = if (hasUnreads) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                title = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            painter = if (hasUnreads) StoatIcons.CatchUpAvailable.painter() else StoatIcons.CatchUp.painter(),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        Text(
+                                            if (hasUnreads) stringResource(Res.string.overview_screen_catch_up) else stringResource(
+                                                Res.string.overview_screen_catch_up_none
                                             )
-                                            Text(
-                                                if (hasUnreads) stringResource(Res.string.overview_screen_catch_up) else stringResource(
-                                                    Res.string.overview_screen_catch_up_none
-                                                )
-                                            )
+                                        )
 
-                                            if (hasUnreads) {
-                                                Spacer(Modifier.weight(1f))
-                                                Badge {
-                                                    Text(
-                                                        countUnreads?.toString()
-                                                            ?: stringResource(Res.string.overview_screen_catch_up_amount_badge_loading)
-                                                    )
-                                                }
+                                        if (hasUnreads) {
+                                            Spacer(Modifier.weight(1f))
+                                            Badge {
+                                                Text(
+                                                    countUnreads?.toString()
+                                                        ?: stringResource(Res.string.overview_screen_catch_up_amount_badge_loading)
+                                                )
                                             }
                                         }
-                                    },
-                                    body = {
-                                        Text(
-                                            if (hasUnreads) stringResource(Res.string.overview_screen_catch_up_description) else stringResource(
-                                                Res.string.overview_screen_catch_up_none_description
-                                            )
-                                        )
-                                    }
-                                )
-                            }
-                        }
-
-                        item(key = "settings") {
-                            OverviewScreenLink(
-                                onClick = {
-                                    navigator.navigate(Route.Settings.Home)
-                                },
-                                backgroundColour = MaterialTheme.colorScheme.primaryContainer,
-                                foregroundColour = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(
-                                            painter = StoatIcons.Settings.painter(),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                        Text(stringResource(Res.string.overview_screen_settings))
                                     }
                                 },
-                                body = { Text(stringResource(Res.string.overview_screen_settings_description)) }
-                            )
-                        }
-
-                        item(key = "shareProfile") {
-                            OverviewScreenLink(
-                                onClick = {
-                                    showShareProfileSheet = true
-                                },
-                                backgroundColour = MaterialTheme.colorScheme.tertiaryContainer,
-                                foregroundColour = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(
-                                            painter = StoatIcons.ShareProfile.painter(),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(22.dp)
+                                body = {
+                                    Text(
+                                        if (hasUnreads) stringResource(Res.string.overview_screen_catch_up_description) else stringResource(
+                                            Res.string.overview_screen_catch_up_none_description
                                         )
-                                        Text(stringResource(Res.string.overview_screen_share_profile))
-                                    }
-                                },
-                                body = { Text(stringResource(Res.string.overview_screen_share_profile_description)) }
-                            )
-                        }
-
-                        item(key = "changelog") {
-                            OverviewScreenLink(
-                                onClick = {
-                                    navigator.navigate(Route.Changelog("latest"))
-                                },
-                                backgroundColour = MaterialTheme.colorScheme.errorContainer,
-                                foregroundColour = MaterialTheme.colorScheme.onErrorContainer,
-                                title = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(
-                                            painter = StoatIcons.Changelog.painter(),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                        Text(stringResource(Res.string.overview_screen_changelog))
-                                    }
-                                },
-                                body = { Text(stringResource(Res.string.overview_screen_changelog_description)) }
-                            )
-                        }
-
-                        item(key = "join-lounge") {
-                            OverviewScreenLink(
-                                onClick = { openInvite("https://stt.gg/Testers") },
-                                backgroundColour = MaterialTheme.colorScheme.primary,
-                                foregroundColour = MaterialTheme.colorScheme.onPrimary,
-                                title = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(
-                                            painter = StoatIcons.JoinLounge.painter(),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                        Text(stringResource(Res.string.overview_screen_join_lounge))
-                                    }
-                                },
-                                body = { Text(stringResource(Res.string.overview_screen_join_lounge_description)) }
+                                    )
+                                }
                             )
                         }
                     }
 
-                    Box(
-                        Modifier
-                            .alpha(scrollabilityIndicatorOpacity)
-                            .background(
-                                Brush.linearGradient(
-                                    0.0f to MaterialTheme.colorScheme.background.copy(alpha = 0.0f),
-                                    0.5f to MaterialTheme.colorScheme.background.copy(alpha = 0.3f),
-                                    1.0f to MaterialTheme.colorScheme.background,
-                                    end = Offset.Infinite.copy(x = .0f)
-                                )
-                            )
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(60.dp)
-                    )
+                    item(key = "settings") {
+                        OverviewScreenLink(
+                            onClick = {
+                                navigator.navigate(Route.Settings.Home)
+                            },
+                            backgroundColour = MaterialTheme.colorScheme.primaryContainer,
+                            foregroundColour = MaterialTheme.colorScheme.onPrimaryContainer,
+                            title = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        painter = StoatIcons.Settings.painter(),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Text(stringResource(Res.string.overview_screen_settings))
+                                }
+                            },
+                            body = { Text(stringResource(Res.string.overview_screen_settings_description)) }
+                        )
+                    }
+
+                    item(key = "shareProfile") {
+                        OverviewScreenLink(
+                            onClick = {
+                                showShareProfileSheet = true
+                            },
+                            backgroundColour = MaterialTheme.colorScheme.tertiaryContainer,
+                            foregroundColour = MaterialTheme.colorScheme.onTertiaryContainer,
+                            title = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        painter = StoatIcons.ShareProfile.painter(),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Text(stringResource(Res.string.overview_screen_share_profile))
+                                }
+                            },
+                            body = { Text(stringResource(Res.string.overview_screen_share_profile_description)) }
+                        )
+                    }
+
+                    item(key = "changelog") {
+                        OverviewScreenLink(
+                            onClick = {
+                                navigator.navigate(Route.Changelog("latest"))
+                            },
+                            backgroundColour = MaterialTheme.colorScheme.errorContainer,
+                            foregroundColour = MaterialTheme.colorScheme.onErrorContainer,
+                            title = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        painter = StoatIcons.Changelog.painter(),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Text(stringResource(Res.string.overview_screen_changelog))
+                                }
+                            },
+                            body = { Text(stringResource(Res.string.overview_screen_changelog_description)) }
+                        )
+                    }
+
+                    item(key = "join-lounge") {
+                        OverviewScreenLink(
+                            onClick = { openInvite("https://stt.gg/Testers") },
+                            backgroundColour = MaterialTheme.colorScheme.primary,
+                            foregroundColour = MaterialTheme.colorScheme.onPrimary,
+                            title = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        painter = StoatIcons.JoinLounge.painter(),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Text(stringResource(Res.string.overview_screen_join_lounge))
+                                }
+                            },
+                            body = { Text(stringResource(Res.string.overview_screen_join_lounge_description)) }
+                        )
+                    }
                 }
             }
         }

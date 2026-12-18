@@ -2,10 +2,12 @@ package chat.stoat.screens.main
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import chat.stoat.api.StoatAPI
@@ -44,7 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 // Note - this is not a traditional screen per se, as it is a part of the main screen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConversationsScreen(navigator: Navigator) {
+fun ConversationsScreen(navigator: Navigator, contentPadding: PaddingValues = PaddingValues()) {
     val replyMessageEmptyHasAttachmentsText = stringResource(Res.string.reply_message_empty_has_attachments)
     val dmAbleChannels =
         StoatAPI.channelCache.values
@@ -62,8 +65,14 @@ fun ConversationsScreen(navigator: Navigator) {
             )
         },
     ) { pv ->
+        val layoutDirection = LocalLayoutDirection.current
         LazyColumn(
-            modifier = Modifier.padding(pv),
+            contentPadding = PaddingValues(
+                start = pv.calculateStartPadding(layoutDirection) + contentPadding.calculateStartPadding(layoutDirection),
+                top = pv.calculateTopPadding() + contentPadding.calculateTopPadding(),
+                end = pv.calculateEndPadding(layoutDirection) + contentPadding.calculateEndPadding(layoutDirection),
+                bottom = pv.calculateBottomPadding() + contentPadding.calculateBottomPadding(),
+            ),
         ) {
             item(key = "saved_messages") {
                 val notesChannel =
