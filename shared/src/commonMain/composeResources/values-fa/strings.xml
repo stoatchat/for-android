@@ -589,4 +589,18 @@
     <string name="spark_keyboard_shortcuts_description">ریولت میانبرهای صفحه کلید دارد! %1$s را فشار دهید تا آنها را ببینید.</string>
     <string name="hint_provide_feedback_description">اگر بازخورد، پیشنهاد یا گزارش اشکال دارید، لطفاً به ما اطلاع دهید. ما همیشه به دنبال بهبود ریولت هستیم.</string>
     <string name="add_server_sheet_step_1c_description">همیشه می توانید نام یا نماد را سفارشی کنید و بعداً دوستان خود را دعوت کنید.</string>
+    <string name="_new">جدید</string>
+    <string name="retry">تلاش دوباره</string>
+    <string name="list_detail_placeholder">یک مورد را از لیست انتخاب کنید</string>
+    <string name="media_viewer_fullscreen">ورود به حالت تمام‌صفحه</string>
+    <string name="media_viewer_exit_fullscreen">خروج از حالت تمام‌صفحه</string>
+    <string name="markdown_preview_mode_rendered">پیش نمایش</string>
+    <string name="markdown_link_confirm_title">لینک باز شود؟</string>
+    <string name="markdown_link_confirm_open">باز شود</string>
+    <string name="media_viewer_playback_error">نمی‌توان این ویدیو را پخش کرد</string>
+    <string name="emoji_picker_external_emoji_notice">شما اجازه استفاده ایموجی از سرور های دیگر در این کانال را ندارید</string>
+    <string name="emoji_picker_favourites">مورد علاقه ها</string>
+    <string name="voice_join_permission_rationale_heading">به مجوز شما نیاز داریم</string>
+    <string name="voice_join_offering_description_zero">شروع تماس</string>
+    <string name="voice_error_generic">یک خطایی رخ داد. لطفاً بعداً دوباره تلاش کنید.</string>
 </resources>
