@@ -36,11 +36,11 @@ private struct CaptchaSheet: View {
             host
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(.systemBackground))
-                .navigationTitle("Confirm You're Human")
+                .navigationTitle(IosStrings.shared.captchaTitle)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { finish(nil) }
+                        Button(IosStrings.shared.cancel) { finish(nil) }
                     }
                 }
                 .task { run() }
