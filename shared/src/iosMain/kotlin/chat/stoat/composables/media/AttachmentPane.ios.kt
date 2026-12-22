@@ -1,6 +1,7 @@
 package chat.stoat.composables.media
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -15,11 +16,16 @@ import androidx.compose.ui.viewinterop.UIKitViewController
 import chat.stoat.core.designsystem.theme.LocalThemeIsDark
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import platform.Foundation.NSDate
+import platform.Foundation.NSFileCreationDate
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSItemProvider
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
+import platform.Foundation.timeIntervalSinceNow
 import platform.Photos.PHPhotoLibrary
 import platform.PhotosUI.PHPickerCapabilitiesSearch
 import platform.PhotosUI.PHPickerCapabilitiesSelectionActions
@@ -66,6 +72,12 @@ actual fun EmbeddedMediaPicker(
         picker.onPicked = onPicked
         picker.onUnpicked = onUnpicked
     }
+    DisposableEffect(picker) {
+        onDispose { picker.close() }
+    }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.Default) { deleteOldCopies() }
+    }
     LaunchedEffect(selected) { picker.keepOnly(selected) }
     LaunchedEffect(expanded) { picker.showBars(expanded) }
 
@@ -104,8 +116,13 @@ private class EmbeddedPicker(
     /** What's ticked in the picker. */
     private var ticked = initial
 
-    /** Ticked, but still loading (maybe from iCloud), so the host doesn't have them yet. */
-    private val loading = mutableSetOf<String>()
+    /** One pick being loaded, maybe from iCloud. Picking the same photo again makes a new one. */
+    private class Load(val id: String) {
+        var file: NSURL? = null
+    }
+
+    /** Ticked, but not handed to the host yet. In the order they were picked. */
+    private val loads = mutableListOf<Load>()
 
     // Going through the photo library is what gives picks an identifier
     val controller = PHPickerViewController(
@@ -137,45 +154,79 @@ private class EmbeddedPicker(
 
     /** Unticks anything removed from the composer, or sent. */
     fun keepOnly(selected: Set<String>) {
-        val stale = ticked - selected - loading
+        val stale = ticked - selected - loads.map { it.id }.toSet()
         if (stale.isEmpty()) return
         ticked = ticked - stale
         controller.deselectAssetsWithIdentifiers(stale.toList())
     }
 
+    /**
+     * Drops anything still loading. The draft belongs to whichever channel is open, so a slow
+     * photo could otherwise end up in the next one.
+     */
+    fun close() {
+        controller.delegate = null
+        loads.forEach { it.file?.let(::deleteCopy) }
+        loads.clear()
+    }
+
     // Called on every tap with everything that's ticked, not just what changed
     override fun picker(picker: PHPickerViewController, didFinishPicking: List<*>) {
-        val results = didFinishPicking.filterIsInstance<PHPickerResult>()
-        val now = results.mapNotNullTo(mutableSetOf()) { it.assetIdentifier }
-        val before = ticked
-        ticked = now
+        onTicked(
+            didFinishPicking.filterIsInstance<PHPickerResult>().mapNotNull { result ->
+                result.assetIdentifier?.let { it to result.itemProvider }
+            }
+        )
+    }
 
-        (before - now).forEach {
-            loading -= it
-            onUnpicked(it)
+    private fun onTicked(picks: List<Pair<String, NSItemProvider>>) {
+        val before = ticked
+        ticked = picks.mapTo(mutableSetOf()) { it.first }
+
+        (before - ticked).forEach { id ->
+            loads.firstOrNull { it.id == id }?.let {
+                loads -= it
+                it.file?.let(::deleteCopy)
+            }
+            onUnpicked(id)
         }
-        results.forEach { result ->
-            val id = result.assetIdentifier ?: return@forEach
-            if (id !in before) load(result.itemProvider, id)
-        }
+        picks.forEach { (id, provider) -> if (id !in before) load(provider, id) }
+        handOver()
     }
 
     private fun load(provider: NSItemProvider, id: String) {
-        loading += id
+        val load = Load(id)
+        loads += load
         val type = if (provider.hasItemConformingToTypeIdentifier(UTTypeImage.identifier)) UTTypeImage else UTTypeMovie
         provider.loadFileRepresentationForContentType(type, openInPlace = false) { url, _, _ ->
             // The file is gone once this returns, so it has to be copied right here
             val copy = url?.let(::copyToTemp)
-            dispatch_async(dispatch_get_main_queue()) {
-                // Unticked while it was loading
-                if (!loading.remove(id)) return@dispatch_async
-                if (copy != null) {
-                    onPicked(PlatformFile(copy), id)
-                } else {
-                    ticked = ticked - id
-                    controller.deselectAssetsWithIdentifiers(listOf(id))
-                }
-            }
+            dispatch_async(dispatch_get_main_queue()) { onLoaded(load, copy) }
+        }
+    }
+
+    private fun onLoaded(load: Load, copy: NSURL?) {
+        // Unticked, or the pane closed, while it was loading
+        if (load !in loads) {
+            copy?.let(::deleteCopy)
+            return
+        }
+        load.file = copy
+        if (copy == null) {
+            loads -= load
+            ticked = ticked - load.id
+            controller.deselectAssetsWithIdentifiers(listOf(load.id))
+        }
+        handOver()
+    }
+
+    /** Hands over what's loaded, holding back anything picked after one that's still loading. */
+    private fun handOver() {
+        while (true) {
+            val load = loads.firstOrNull() ?: return
+            val file = load.file ?: return
+            loads -= load
+            onPicked(PlatformFile(file), load.id)
         }
     }
 }
@@ -183,13 +234,40 @@ private class EmbeddedPicker(
 private fun edgesWithoutBars(barsShown: Boolean) =
     if (barsShown) NSDirectionalRectEdgeNone else NSDirectionalRectEdgeAll
 
+private val copiesFolder = NSURL.fileURLWithPath(NSTemporaryDirectory() + "picked-media", isDirectory = true)
+
 @OptIn(ExperimentalForeignApi::class)
 private fun copyToTemp(url: NSURL): NSURL? {
     val files = NSFileManager.defaultManager
     // Own folder each, since photos can share a name
-    val folder = NSURL.fileURLWithPath(NSTemporaryDirectory() + NSUUID().UUIDString, isDirectory = true)
+    val folder = copiesFolder.URLByAppendingPathComponent(NSUUID().UUIDString) ?: return null
     val copy = folder.URLByAppendingPathComponent(url.lastPathComponent ?: "attachment") ?: return null
     val copied = files.createDirectoryAtURL(folder, withIntermediateDirectories = true, attributes = null, error = null) &&
             files.copyItemAtURL(url, toURL = copy, error = null)
+    if (!copied) deleteCopy(copy)
     return copy.takeIf { copied }
 }
+
+@OptIn(ExperimentalForeignApi::class)
+private fun deleteCopy(copy: NSURL) {
+    copy.URLByDeletingLastPathComponent?.let { NSFileManager.defaultManager.removeItemAtURL(it, error = null) }
+}
+
+/**
+ * The composer makes its own copy but doesn't say when it's done, so ours are cleared out the
+ * next time the picker opens. Recent ones are left in case it's still copying.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private fun deleteOldCopies() {
+    val files = NSFileManager.defaultManager
+    val root = copiesFolder.path ?: return
+    files.contentsOfDirectoryAtPath(root, error = null)?.forEach { name ->
+        val folder = "$root/$name"
+        val created = files.attributesOfItemAtPath(folder, error = null)?.get(NSFileCreationDate) as? NSDate
+        if (created != null && created.timeIntervalSinceNow < -KEEP_COPIES_SECONDS) {
+            files.removeItemAtPath(folder, error = null)
+        }
+    }
+}
+
+private const val KEEP_COPIES_SECONDS = 10 * 60.0
