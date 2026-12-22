@@ -64,8 +64,10 @@ private fun AnimatedImage(
     val painter = remember(animation) { AnimatedFramesPainter(animation) }
     // Stops on its own once the image scrolls away and leaves the composition
     LaunchedEffect(painter) {
+        var played = 0
         while (true) {
             delay(animation.durationsMs[painter.frame].toLong())
+            if (painter.frame == animation.frames.lastIndex && ++played == animation.plays) break
             painter.frame = (painter.frame + 1) % animation.frames.size
         }
     }

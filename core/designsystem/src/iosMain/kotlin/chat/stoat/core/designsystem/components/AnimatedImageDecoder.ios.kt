@@ -10,21 +10,24 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.IntSize
 import coil3.ImageLoader
-import coil3.asImage
 import coil3.decode.DecodeResult
 import coil3.decode.Decoder
 import coil3.decode.ImageSource
+import coil3.decode.SkiaImageDecoder
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import coil3.size.Scale
 import coil3.size.pxOrElse
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import okio.Buffer
 import okio.ByteString.Companion.encodeUtf8
 import okio.use
+import org.jetbrains.skia.AnimationFrameInfo
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Codec
 import org.jetbrains.skia.Data
+import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.SamplingMode
@@ -41,6 +44,8 @@ import org.jetbrains.skia.Image as SkiaImage
 internal class AnimatedFrames(
     val frames: List<ImageBitmap>,
     val durationsMs: IntArray,
+    /** How many times it plays before stopping on the last frame, or null to loop forever. */
+    val plays: Int?,
     private val firstFrame: SkiaImage,
 ) : CoilImage {
     override val size: Long = frames.sumOf { it.width.toLong() * it.height * 4 }
@@ -71,7 +76,7 @@ internal class AnimatedFramesPainter(private val animation: AnimatedFrames) : Pa
 
 /**
  * Coil only decodes the first frame of a GIF or WebP on iOS. This decodes them all with Skia,
- * like Glide does on Android, as long as enough frames fit in [MAX_ANIMATION_BYTES].
+ * like Glide does on Android, unless that would take too much memory or work.
  */
 internal class AnimatedImageDecoder(
     private val source: ImageSource,
@@ -80,49 +85,89 @@ internal class AnimatedImageDecoder(
 
     override suspend fun decode(): DecodeResult {
         val bytes = source.source().use { it.readByteArray() }
-        val codec = Codec.makeFromData(Data.makeFromBytes(bytes))
+        val data = Data.makeFromBytes(bytes)
+        val codec = Codec.makeFromData(data)
+        val animation = try {
+            decodeAnimation(codec)
+        } finally {
+            codec.close()
+            data.close()
+        }
+        // Anything still, or too much work to animate, is left to Coil like before
+        return animation
+            ?: SkiaImageDecoder(ImageSource(Buffer().write(bytes), options.fileSystem), options).decode()
+    }
+
+    /** Decodes every frame, or returns null if it isn't animated or goes over a limit. */
+    private suspend fun decodeAnimation(codec: Codec): DecodeResult? {
+        val sourcePixels = codec.width.toLong() * codec.height
+        if (sourcePixels > MAX_SOURCE_PIXELS) return null
+        val frameCount = codec.frameCount
+        if (frameCount < 2) return null
+        val info = codec.framesInfo
+        if (sourcePixels * decodesNeeded(info) > MAX_DECODED_PIXELS) return null
+
         val (targetWidth, targetHeight) = targetSize(codec.width, codec.height)
         val frameBytes = targetWidth.toLong() * targetHeight * 4
-        val framesThatFit = (MAX_ANIMATION_BYTES / frameBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        val keptFrames = minOf(codec.frameCount, MAX_FRAMES, framesThatFit)
-
-        val full = Bitmap().apply { allocPixels(ImageInfo.makeN32Premul(codec.width, codec.height)) }
-
-        // A still GIF, or one too big to keep enough frames of, is drawn as it was before
-        if (codec.frameCount < 2 || keptFrames < min(codec.frameCount, MIN_FRAMES)) {
-            codec.readPixels(full, 0)
-            val still = scaled(full, targetWidth, targetHeight)
-            return DecodeResult(still.asImage(), isSampled = targetWidth < codec.width)
-        }
+        val framesThatFit = (MAX_ANIMATION_BYTES / frameBytes).toInt()
+        val keptFrames = minOf(frameCount, MAX_FRAMES, framesThatFit)
+        if (keptFrames < min(frameCount, MIN_FRAMES)) return null
 
         // Long animations are thinned out, each kept frame lasting as long as the ones it replaces
-        val step = ceil(codec.frameCount / keptFrames.toDouble()).toInt()
-        val info = codec.framesInfo
-        val frames = mutableListOf<ImageBitmap>()
+        val step = ceil(frameCount / keptFrames.toDouble()).toInt()
+        val frames = mutableListOf<Bitmap>()
         val durations = mutableListOf<Int>()
-        var firstFrame: SkiaImage? = null
 
-        for (i in 0 until codec.frameCount) {
-            currentCoroutineContext().ensureActive()
-            // Most frames draw on top of the one before, which is still in the bitmap
-            val required = info[i].requiredFrame
-            if (i > 0 && required == i - 1) codec.readPixels(full, i, i - 1) else codec.readPixels(full, i)
+        val full = Bitmap().apply { allocPixels(ImageInfo.makeN32Premul(codec.width, codec.height)) }
+        try {
+            for (i in 0 until frameCount) {
+                currentCoroutineContext().ensureActive()
+                // Most frames draw on top of the one before, which is still in the bitmap
+                if (i > 0 && info[i].requiredFrame == i - 1) {
+                    codec.readPixels(full, i, i - 1)
+                } else {
+                    codec.readPixels(full, i)
+                }
 
-            val duration = info[i].duration.let { if (it < MIN_FRAME_MS) DEFAULT_FRAME_MS else it }
-            if (i % step == 0) {
-                val frame = scaled(full, targetWidth, targetHeight)
-                if (firstFrame == null) firstFrame = SkiaImage.makeFromBitmap(frame)
-                frames += frame.asComposeImageBitmap()
-                durations += duration
-            } else {
-                durations[durations.lastIndex] += duration
+                val duration = info[i].duration.let { if (it < MIN_FRAME_MS) DEFAULT_FRAME_MS else it }
+                if (i % step == 0) {
+                    frames += scaled(full, targetWidth, targetHeight)
+                    durations += duration
+                } else {
+                    durations[durations.lastIndex] += duration
+                }
             }
+        } finally {
+            full.close()
         }
 
         return DecodeResult(
-            image = AnimatedFrames(frames, durations.toIntArray(), firstFrame!!),
+            image = AnimatedFrames(
+                frames = frames.map { it.asComposeImageBitmap() },
+                durationsMs = durations.toIntArray(),
+                plays = plays(codec),
+                firstFrame = SkiaImage.makeFromBitmap(frames.first()),
+            ),
             isSampled = targetWidth < codec.width,
         )
+    }
+
+    /** How many frames Skia has to decode, counting earlier ones it goes back and redoes. */
+    private fun decodesNeeded(info: Array<AnimationFrameInfo>): Long {
+        val fromScratch = LongArray(info.size)
+        var total = 0L
+        info.forEachIndexed { i, frame ->
+            val required = frame.requiredFrame
+            fromScratch[i] = if (required < 0) 1 else fromScratch[required] + 1
+            total += if (required < 0 || required == i - 1) 1 else fromScratch[i]
+        }
+        return total
+    }
+
+    // Glide loops every GIF whatever the file says, but plays a WebP as many times as it asks for
+    private fun plays(codec: Codec): Int? {
+        val repeats = codec.repetitionCount
+        return if (codec.encodedImageFormat == EncodedImageFormat.GIF || repeats < 0) null else repeats + 1
     }
 
     private fun targetSize(width: Int, height: Int): Pair<Int, Int> {
@@ -139,14 +184,17 @@ internal class AnimatedImageDecoder(
     private fun scaled(full: Bitmap, width: Int, height: Int): Bitmap {
         val out = Bitmap().apply { allocPixels(ImageInfo.makeN32Premul(width, height)) }
         val canvas = SkiaCanvas(out)
+        // Copies the whole bitmap, so it's freed right away rather than whenever the GC gets to it
+        val image = SkiaImage.makeFromBitmap(full)
         canvas.drawImageRect(
-            SkiaImage.makeFromBitmap(full),
+            image,
             Rect.makeWH(full.width.toFloat(), full.height.toFloat()),
             Rect.makeWH(width.toFloat(), height.toFloat()),
             SamplingMode.MITCHELL,
             null,
             true,
         )
+        image.close()
         canvas.close()
         out.setImmutable()
         return out
@@ -170,6 +218,10 @@ internal class AnimatedImageDecoder(
         val GIF89 = "GIF89a".encodeUtf8()
         val RIFF = "RIFF".encodeUtf8()
         val WEBP_VP8X = "WEBPVP8X".encodeUtf8()
+
+        // Caps on the work done up front, so a huge or endless GIF can't hog the CPU or memory
+        const val MAX_SOURCE_PIXELS = 4L * 1024 * 1024
+        const val MAX_DECODED_PIXELS = 64L * 1024 * 1024
 
         const val MAX_FRAMES = 48
         const val MIN_FRAMES = 12
