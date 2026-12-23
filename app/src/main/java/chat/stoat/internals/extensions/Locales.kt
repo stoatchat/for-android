@@ -17,5 +17,5 @@ fun Context.getSupportedLocales(): List<Locale> {
     }
     return locales.map {
         Locale.forLanguageTag(it)
-    }
+    }.distinctBy { it.toLanguageTag() }
 }
