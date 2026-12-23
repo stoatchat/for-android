@@ -99,8 +99,10 @@ private class NativeTabBar(onSelect: (index: Int) -> Unit) :
     }
 
     fun bind(items: List<PlatformTabBarItem>, selectedIndex: Int) {
-        if (items != boundItems) {
-            boundItems = items
+        // Badges are updated in place, since replacing the items would interrupt the selection animation
+        val withoutBadges = items.map { it.copy(badgeCount = 0) }
+        if (withoutBadges != boundItems) {
+            boundItems = withoutBadges
             setItems(
                 items.mapIndexed { index, item ->
                     UITabBarItem(
@@ -111,6 +113,9 @@ private class NativeTabBar(onSelect: (index: Int) -> Unit) :
                 },
                 animated = false,
             )
+        }
+        this.items?.forEachIndexed { index, barItem ->
+            (barItem as UITabBarItem).badgeValue = items[index].badgeText
         }
         val selected = this.items?.getOrNull(selectedIndex) as UITabBarItem?
         if (selectedItem != selected) selectedItem = selected

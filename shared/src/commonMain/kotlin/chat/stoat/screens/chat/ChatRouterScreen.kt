@@ -1,6 +1,5 @@
 package chat.stoat.screens.chat
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -52,8 +51,6 @@ import androidx.navigation3.runtime.result.ResultEffect
 import chat.stoat.composables.generic.LocalContentScrimAlpha
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.internals.DirectMessages
-import chat.stoat.api.realtime.DisconnectionState
-import chat.stoat.api.realtime.RealtimeSocket
 import chat.stoat.api.realtime.frames.receivable.ServerDeleteFrame
 import chat.stoat.api.routes.microservices.gazette.getLatestChangelog
 import chat.stoat.api.routes.push.subscribePush
@@ -62,7 +59,6 @@ import chat.stoat.api.settings.SyncedSettings
 import chat.stoat.c2dm.NotificationDeepLink
 import chat.stoat.callbacks.Action
 import chat.stoat.callbacks.ActionChannel
-import chat.stoat.composables.chat.DisconnectedNotice
 import chat.stoat.composables.gifbox.GifboxSheet
 import chat.stoat.composables.screens.chat.drawer.ChannelSideDrawer
 import chat.stoat.core.designsystem.icons.StoatIcons
@@ -82,7 +78,6 @@ import chat.stoat.platform.PushNotifications
 import chat.stoat.platform.isTouchExplorationEnabled
 import chat.stoat.platform.rememberNotificationPermissionRequest
 import chat.stoat.screens.chat.dialogs.safety.ReportMessageDialog
-import chat.stoat.screens.chat.dialogs.safety.ReportServerDialog
 import chat.stoat.screens.chat.dialogs.safety.ReportUserDialog
 import chat.stoat.screens.chat.views.FriendsScreen
 import chat.stoat.screens.chat.views.NoCurrentChannelScreen
@@ -95,16 +90,15 @@ import chat.stoat.shared.resources.notice_platform_mod_dm_acknowledge
 import chat.stoat.shared.resources.notice_platform_mod_dm_description
 import chat.stoat.shared.resources.notice_platform_mod_dm_title
 import chat.stoat.shared.resources.ok
-import chat.stoat.sheets.AddServerSheet
 import chat.stoat.sheets.EarlyAccessSheet
 import chat.stoat.sheets.EmoteInfoSheet
 import chat.stoat.sheets.LinkInfoSheet
 import chat.stoat.sheets.ReactionInfoSheet
-import chat.stoat.sheets.ServerContextSheet
-import chat.stoat.sheets.ServerFolderPickerSheet
+import chat.stoat.sheets.ServerSheets
 import chat.stoat.sheets.StatusSheet
 import chat.stoat.sheets.UserInfoSheet
 import chat.stoat.sheets.WebHookUserSheet
+import chat.stoat.sheets.rememberServerSheetsState
 import chat.stoat.sheets.spark.SwipeToReplySparkSheet
 import co.touchlab.kermit.Logger
 import kotlin.time.Clock
@@ -315,11 +309,7 @@ fun ChatRouterScreen(
     var showPlatformModDMHint by remember { mutableStateOf(false) }
 
     var showStatusSheet by remember { mutableStateOf(false) }
-    var showAddServerSheet by remember { mutableStateOf(false) }
-
-    var showServerContextSheet by remember { mutableStateOf(false) }
-    var serverContextSheetTarget by remember { mutableStateOf("") }
-    var showServerFolderPicker by remember { mutableStateOf(false) }
+    val serverSheets = rememberServerSheetsState()
 
     var showUserContextSheet by remember { mutableStateOf(false) }
     var userContextSheetTarget by remember { mutableStateOf("") }
@@ -348,9 +338,6 @@ fun ChatRouterScreen(
 
     var showReportMessage by remember { mutableStateOf(false) }
     var reportMessageTarget by remember { mutableStateOf("") }
-
-    var showReportServer by remember { mutableStateOf(false) }
-    var reportServerTarget by remember { mutableStateOf("") }
 
     val toggleDrawerLambda = remember {
         {
@@ -589,80 +576,7 @@ fun ChatRouterScreen(
         }
     }
 
-    if (showAddServerSheet) {
-        val addServerSheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-
-        ModalBottomSheet(
-            sheetState = addServerSheetState,
-            sheetGesturesEnabled = false,
-            dragHandle = {},
-            onDismissRequest = {
-                showAddServerSheet = false
-            }
-        ) {
-            AddServerSheet(
-                onDismiss = {
-                    showAddServerSheet = false
-                }
-            )
-        }
-    }
-
-    if (showServerContextSheet) {
-        val serverContextSheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-
-        ModalBottomSheet(
-            sheetState = serverContextSheetState,
-            onDismissRequest = {
-                showServerContextSheet = false
-            }
-        ) {
-            ServerContextSheet(
-                serverId = serverContextSheetTarget,
-                onHideSheet = {
-                    serverContextSheetState.hide()
-                    showServerContextSheet = false
-                },
-                onReportServer = {
-                    reportServerTarget = serverContextSheetTarget
-                    showReportServer = true
-                },
-                onPickFolder = {
-                    serverContextSheetState.hide()
-                    showServerContextSheet = false
-                    showServerFolderPicker = true
-                }
-            )
-        }
-    }
-
-    if (showServerFolderPicker) {
-        val serverFolderPickerState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-
-        ModalBottomSheet(
-            sheetState = serverFolderPickerState,
-            onDismissRequest = {
-                showServerFolderPicker = false
-            }
-        ) {
-            ServerFolderPickerSheet(
-                serverId = serverContextSheetTarget,
-                onHideSheet = {
-                    serverFolderPickerState.hide()
-                    showServerFolderPicker = false
-                }
-            )
-        }
-    }
+    ServerSheets(serverSheets)
 
     if (showUserContextSheet) {
         UserInfoSheet(
@@ -701,13 +615,6 @@ fun ChatRouterScreen(
         ReportMessageDialog(
             onDismiss = { showReportMessage = false },
             messageId = reportMessageTarget
-        )
-    }
-
-    if (showReportServer) {
-        ReportServerDialog(
-            onDismiss = { showReportServer = false },
-            serverId = reportServerTarget
         )
     }
 
@@ -897,32 +804,59 @@ fun ChatRouterScreen(
         }
     }
 
-    Column(
+    ConnectionAware(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(
                 WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)
             )
     ) {
-        AnimatedVisibility(
-            visible = RealtimeSocket.disconnectionState != DisconnectionState.Connected
-        ) {
-            DisconnectedNotice(
-                state = RealtimeSocket.disconnectionState,
-                onReconnect = {
-                    StoatAPI.requestReconnect("user requested reconnect")
+        if (useTabletAwareUI) {
+            Row {
+                DismissibleDrawerSheet(
+                    drawerContainerColor = Color.Transparent,
+                    windowInsets = WindowInsets.zero
+                ) {
+                    Sidebar(
+                        viewModel = viewModel,
+                        topNav = topNav,
+                        currentServer = currentServer,
+                        onShowStatusSheet = {
+                            showStatusSheet = true
+                        },
+                        onShowServerContextSheet = serverSheets::showContext,
+                        onShowAddServerSheet = serverSheets::showAddServer,
+                        showSettingsButton = isTouchExplorationEnabled,
+                        onOpenSettings = {
+                            topNav.navigate(Route.Settings.Home)
+                        },
+                    )
                 }
-            )
-        }
-
-        CompositionLocalProvider(
-            LocalIsConnected provides (RealtimeSocket.disconnectionState == DisconnectionState.Connected)
-        ) {
-            if (useTabletAwareUI) {
-                Row {
+                ChannelNavigator(
+                    dest = viewModel.currentDestination,
+                    topNav = topNav,
+                    messageJump = viewModel.pendingMessageJump,
+                    onMessageJumpConsumed = viewModel::consumeMessageJump,
+                    useDrawer = false,
+                    disableBackHandler = disableBackHandler,
+                    toggleDrawer = {
+                        toggleDrawerLambda()
+                    },
+                    onEnterVoiceUI = onEnterVoiceUI,
+                )
+            }
+        } else {
+            var useSidebarGesture by remember { mutableStateOf(true) }
+            DismissibleNavigationDrawer(
+                drawerState = drawerState,
+                gesturesEnabled = useSidebarGesture,
+                drawerContent = {
                     DismissibleDrawerSheet(
                         drawerContainerColor = Color.Transparent,
-                        windowInsets = WindowInsets.zero
+                        windowInsets = WindowInsets.zero,
+                        modifier = Modifier.onSizeChanged {
+                            drawerWidth = it.width.toFloat()
+                        }
                     ) {
                         Sidebar(
                             viewModel = viewModel,
@@ -931,130 +865,78 @@ fun ChatRouterScreen(
                             onShowStatusSheet = {
                                 showStatusSheet = true
                             },
-                            onShowServerContextSheet = {
-                                serverContextSheetTarget = it
-                                showServerContextSheet = true
-                            },
-                            onShowAddServerSheet = {
-                                showAddServerSheet = true
-                            },
+                            onShowServerContextSheet = serverSheets::showContext,
+                            onShowAddServerSheet = serverSheets::showAddServer,
                             showSettingsButton = isTouchExplorationEnabled,
                             onOpenSettings = {
                                 topNav.navigate(Route.Settings.Home)
                             },
+                            drawerState = drawerState
                         )
                     }
-                    ChannelNavigator(
-                        dest = viewModel.currentDestination,
-                        topNav = topNav,
-                        messageJump = viewModel.pendingMessageJump,
-                        onMessageJumpConsumed = viewModel::consumeMessageJump,
-                        useDrawer = false,
-                        disableBackHandler = disableBackHandler,
-                        toggleDrawer = {
-                            toggleDrawerLambda()
-                        },
-                        onEnterVoiceUI = onEnterVoiceUI,
-                    )
-                }
-            } else {
-                var useSidebarGesture by remember { mutableStateOf(true) }
-                DismissibleNavigationDrawer(
-                    drawerState = drawerState,
-                    gesturesEnabled = useSidebarGesture,
-                    drawerContent = {
-                        DismissibleDrawerSheet(
-                            drawerContainerColor = Color.Transparent,
-                            windowInsets = WindowInsets.zero,
-                            modifier = Modifier.onSizeChanged {
-                                drawerWidth = it.width.toFloat()
-                            }
-                        ) {
-                            Sidebar(
-                                viewModel = viewModel,
-                                topNav = topNav,
-                                currentServer = currentServer,
-                                onShowStatusSheet = {
-                                    showStatusSheet = true
-                                },
-                                onShowServerContextSheet = {
-                                    serverContextSheetTarget = it
-                                    showServerContextSheet = true
-                                },
-                                onShowAddServerSheet = {
-                                    showAddServerSheet = true
-                                },
-                                showSettingsButton = isTouchExplorationEnabled,
-                                onOpenSettings = {
-                                    topNav.navigate(Route.Settings.Home)
-                                },
-                                drawerState = drawerState
-                            )
-                        }
-                    },
-                    content = {
-                        Box(Modifier.fillMaxSize()) {
-                            val contentScrimAlpha: () -> Float = remember(drawerState, drawerWidth) {
-                                {
-                                    val offset = drawerState.currentOffset
-                                    if (drawerWidth > 0f && !offset.isNaN()) {
-                                        ((1.0f + offset / drawerWidth) * DRAWER_SCRIM_MAX_ALPHA)
-                                            .coerceIn(0f, 1f)
-                                    } else {
-                                        0f
-                                    }
+                },
+                content = {
+                    Box(Modifier.fillMaxSize()) {
+                        val contentScrimAlpha: () -> Float = remember(drawerState, drawerWidth) {
+                            {
+                                val offset = drawerState.currentOffset
+                                if (drawerWidth > 0f && !offset.isNaN()) {
+                                    ((1.0f + offset / drawerWidth) * DRAWER_SCRIM_MAX_ALPHA)
+                                        .coerceIn(0f, 1f)
+                                } else {
+                                    0f
                                 }
                             }
-                            CompositionLocalProvider(LocalContentScrimAlpha provides contentScrimAlpha) {
-                                ChannelNavigator(
-                                    dest = viewModel.currentDestination,
-                                    topNav = topNav,
-                                    messageJump = viewModel.pendingMessageJump,
-                                    onMessageJumpConsumed = viewModel::consumeMessageJump,
-                                    useDrawer = true,
-                                    disableBackHandler = disableBackHandler,
-                                    toggleDrawer = {
-                                        toggleDrawerLambda()
-                                    },
-                                    drawerState = drawerState,
-                                    drawerGestureEnabled = useSidebarGesture,
-                                    setDrawerGestureEnabled = {
-                                        useSidebarGesture = it
-                                    },
-                                    onEnterVoiceUI = onEnterVoiceUI,
-                                )
-                            }
-
-                            // This is the overlay on the main content when the drawer is open
-                            val interactionSource = remember { MutableInteractionSource() }
-                            Box(
-                                Modifier
-                                    .then(
-                                        if (drawerState.isOpen) {
-                                            Modifier.clickable(
-                                                interactionSource = interactionSource,
-                                                indication = null,
-                                                enabled = drawerState.isOpen,
-                                                onClick = {
-                                                    scope.launch {
-                                                        drawerState.close()
-                                                    }
-                                                }
-                                            )
-                                        } else Modifier
-                                    )
-                                    .fillMaxSize()
-                                    .background(
-                                        MaterialTheme
-                                            .colorScheme
-                                            .surfaceContainerLowest
-                                            .copy(alpha = contentScrimAlpha())
-                                    )
+                        }
+                        CompositionLocalProvider(LocalContentScrimAlpha provides contentScrimAlpha) {
+                            ChannelNavigator(
+                                dest = viewModel.currentDestination,
+                                topNav = topNav,
+                                messageJump = viewModel.pendingMessageJump,
+                                onMessageJumpConsumed = viewModel::consumeMessageJump,
+                                useDrawer = true,
+                                disableBackHandler = disableBackHandler,
+                                toggleDrawer = {
+                                    toggleDrawerLambda()
+                                },
+                                drawerState = drawerState,
+                                drawerGestureEnabled = useSidebarGesture,
+                                setDrawerGestureEnabled = {
+                                    useSidebarGesture = it
+                                },
+                                onEnterVoiceUI = onEnterVoiceUI,
                             )
                         }
+
+                        // This is the overlay on the main content when the drawer is open
+                        val interactionSource = remember { MutableInteractionSource() }
+                        Box(
+                            Modifier
+                                .then(
+                                    if (drawerState.isOpen) {
+                                        Modifier.clickable(
+                                            interactionSource = interactionSource,
+                                            indication = null,
+                                            enabled = drawerState.isOpen,
+                                            onClick = {
+                                                scope.launch {
+                                                    drawerState.close()
+                                                }
+                                            }
+                                        )
+                                    } else Modifier
+                                )
+                                .fillMaxSize()
+                                .background(
+                                    MaterialTheme
+                                        .colorScheme
+                                        .surfaceContainerLowest
+                                        .copy(alpha = contentScrimAlpha())
+                                )
+                        )
                     }
-                )
-            }
+                }
+            )
         }
     }
 }

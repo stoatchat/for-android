@@ -176,7 +176,10 @@ fun ChannelSideDrawer(
     onOpenSettings: () -> Unit,
     topNav: Navigator,
     onShowAddServerSheet: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showDirectMessages: Boolean = true,
+    bottomPadding: Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+    channelListState: LazyListState = rememberLazyListState(),
 ) {
     val server = StoatAPI.serverCache[currentServer]
     LaunchedEffect(Unit) { CollapsedCategoriesProvider.load() }
@@ -184,8 +187,6 @@ fun ChannelSideDrawer(
     val categorisedChannels = server?.let {
         serverDrawerEntries(ChannelUtils.categoriseServerFlat(it), it.id!!, currentChannelId)
     }
-    val channelListState = rememberLazyListState()
-
     val hasBanner = server?.banner != null
     val themeIsDark = LocalThemeIsDark.current
     val bannerCollapseRange = with(LocalDensity.current) {
@@ -418,9 +419,7 @@ fun ChannelSideDrawer(
                         }
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                contentPadding = PaddingValues(
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                )
+                contentPadding = PaddingValues(bottom = bottomPadding)
             ) {
                 stickyHeader(key = "self") {
                     Column(
@@ -437,86 +436,27 @@ fun ChannelSideDrawer(
                                     )
                             )
                         }
-                        UserAvatar(
-                            username = StoatAPI.userCache[StoatAPI.selfId]?.let {
-                                User.resolveDefaultName(
-                                    it
-                                )
-                            }
-                                ?: "",
-                            presence = presenceFromStatus(
-                                StoatAPI.userCache[StoatAPI.selfId]?.status?.presence,
-                                StoatAPI.userCache[StoatAPI.selfId]?.online ?: false
-                            ),
-                            userId = StoatAPI.selfId ?: "",
-                            avatar = StoatAPI.userCache[StoatAPI.selfId]?.avatar,
-                            size = 48.dp,
-                            presenceSize = 16.dp,
-                            onClick = {
-                                onDestinationChanged(ChatRouterDestination.defaultForDMList)
-                            },
-                            onLongClick = onLongPressAvatar,
-                            modifier = Modifier
-                                .padding(8.dp)
-                                .size(48.dp)
-                        )
-                    }
-                }
-
-                items(
-                    DirectMessages.unreadDMs().size,
-                    key = { DirectMessages.unreadDMs()[it].id ?: it }
-                ) {
-                    val dm = DirectMessages.unreadDMs()[it]
-                    when (dm.channelType) {
-                        ChannelType.Group -> GroupIcon(
-                            name = dm.name ?: "?",
-                            size = 48.dp,
-                            onClick = {
-                                dm.id?.let { id ->
-                                    onDestinationChanged(ChatRouterDestination.Channel(id))
-                                }
-                            },
-                            icon = dm.icon,
-                            modifier = Modifier
-                                .padding(bottom = RailItemGap)
-                                .padding(8.dp)
-                                .size(48.dp)
-                        )
-
-                        else -> {
-                            val partner =
-                                if (dm.channelType == ChannelType.DirectMessage) {
-                                    StoatAPI.userCache[
-                                        ChannelUtils.resolveDMPartner(
-                                            dm
-                                        )
-                                    ]
-                                } else {
-                                    null
-                                }
-
+                        if (showDirectMessages) {
                             UserAvatar(
-                                username = partner?.let { p ->
+                                username = StoatAPI.userCache[StoatAPI.selfId]?.let {
                                     User.resolveDefaultName(
-                                        p
+                                        it
                                     )
-                                } ?: dm.name ?: "?",
+                                }
+                                    ?: "",
                                 presence = presenceFromStatus(
-                                    partner?.status?.presence,
-                                    partner?.online ?: false
+                                    StoatAPI.userCache[StoatAPI.selfId]?.status?.presence,
+                                    StoatAPI.userCache[StoatAPI.selfId]?.online ?: false
                                 ),
-                                userId = partner?.id ?: dm.id ?: "",
-                                avatar = partner?.avatar ?: dm.icon,
+                                userId = StoatAPI.selfId ?: "",
+                                avatar = StoatAPI.userCache[StoatAPI.selfId]?.avatar,
                                 size = 48.dp,
                                 presenceSize = 16.dp,
                                 onClick = {
-                                    dm.id?.let { id ->
-                                        onDestinationChanged(ChatRouterDestination.Channel(id))
-                                    }
+                                    onDestinationChanged(ChatRouterDestination.defaultForDMList)
                                 },
+                                onLongClick = onLongPressAvatar,
                                 modifier = Modifier
-                                    .padding(bottom = RailItemGap)
                                     .padding(8.dp)
                                     .size(48.dp)
                             )
@@ -524,13 +464,76 @@ fun ChannelSideDrawer(
                     }
                 }
 
-                item(key = "divider") {
-                    HorizontalDivider(
-                        Modifier
-                            .padding(bottom = RailItemGap)
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
-                    )
+                if (showDirectMessages) {
+                    items(
+                        DirectMessages.unreadDMs().size,
+                        key = { DirectMessages.unreadDMs()[it].id ?: it }
+                    ) {
+                        val dm = DirectMessages.unreadDMs()[it]
+                        when (dm.channelType) {
+                            ChannelType.Group -> GroupIcon(
+                                name = dm.name ?: "?",
+                                size = 48.dp,
+                                onClick = {
+                                    dm.id?.let { id ->
+                                        onDestinationChanged(ChatRouterDestination.Channel(id))
+                                    }
+                                },
+                                icon = dm.icon,
+                                modifier = Modifier
+                                    .padding(bottom = RailItemGap)
+                                    .padding(8.dp)
+                                    .size(48.dp)
+                            )
+
+                            else -> {
+                                val partner =
+                                    if (dm.channelType == ChannelType.DirectMessage) {
+                                        StoatAPI.userCache[
+                                            ChannelUtils.resolveDMPartner(
+                                                dm
+                                            )
+                                        ]
+                                    } else {
+                                        null
+                                    }
+
+                                UserAvatar(
+                                    username = partner?.let { p ->
+                                        User.resolveDefaultName(
+                                            p
+                                        )
+                                    } ?: dm.name ?: "?",
+                                    presence = presenceFromStatus(
+                                        partner?.status?.presence,
+                                        partner?.online ?: false
+                                    ),
+                                    userId = partner?.id ?: dm.id ?: "",
+                                    avatar = partner?.avatar ?: dm.icon,
+                                    size = 48.dp,
+                                    presenceSize = 16.dp,
+                                    onClick = {
+                                        dm.id?.let { id ->
+                                            onDestinationChanged(ChatRouterDestination.Channel(id))
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .padding(bottom = RailItemGap)
+                                        .padding(8.dp)
+                                        .size(48.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    item(key = "divider") {
+                        HorizontalDivider(
+                            Modifier
+                                .padding(bottom = RailItemGap)
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp)
+                        )
+                    }
                 }
 
                 items(railRows, key = { it.key }) { row ->
@@ -779,7 +782,8 @@ fun ChannelSideDrawer(
                     onDestinationChanged,
                     drawerState,
                     channelListState,
-                    onOpenChannelContextSheet = { channelContextSheetTarget = it }
+                    onOpenChannelContextSheet = { channelContextSheetTarget = it },
+                    bottomPadding = bottomPadding,
                 )
             } else {
                 ServerChannelListRenderer(
@@ -789,7 +793,8 @@ fun ChannelSideDrawer(
                     drawerState,
                     channelListState,
                     onOpenChannelContextSheet = { channelContextSheetTarget = it },
-                    serverId = currentServer
+                    serverId = currentServer,
+                    bottomPadding = bottomPadding,
                 )
             }
         }
@@ -803,6 +808,7 @@ fun ColumnScope.DirectMessagesChannelListRenderer(
     drawerState: DrawerState?,
     channelListState: LazyListState,
     onOpenChannelContextSheet: (String) -> Unit,
+    bottomPadding: Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
 ) {
     val scope = rememberCoroutineScope()
     val dmAbleChannels =
@@ -971,12 +977,7 @@ fun ColumnScope.DirectMessagesChannelListRenderer(
         }
 
         item(key = "last") {
-            Spacer(
-                Modifier.height(
-                    WindowInsets.navigationBars.asPaddingValues()
-                        .calculateBottomPadding()
-                )
-            )
+            Spacer(Modifier.height(bottomPadding))
         }
     }
 }
@@ -989,7 +990,8 @@ fun ColumnScope.ServerChannelListRenderer(
     drawerState: DrawerState?,
     channelListState: LazyListState,
     onOpenChannelContextSheet: (String) -> Unit,
-    serverId: String
+    serverId: String,
+    bottomPadding: Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
 ) {
     val scope = rememberCoroutineScope()
 
@@ -1094,12 +1096,7 @@ fun ColumnScope.ServerChannelListRenderer(
             }
         }
         item(key = "last") {
-            Spacer(
-                Modifier.height(
-                    WindowInsets.navigationBars.asPaddingValues()
-                        .calculateBottomPadding()
-                )
-            )
+            Spacer(Modifier.height(bottomPadding))
         }
     }
 }

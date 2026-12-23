@@ -79,6 +79,7 @@ import chat.stoat.screens.chat.ChannelMessageJump
 import chat.stoat.screens.chat.ChannelPinsScreen
 import chat.stoat.screens.chat.ChannelSearchScreen
 import chat.stoat.screens.chat.ChatRouterScreen
+import chat.stoat.screens.chat.ConnectionAware
 import chat.stoat.screens.chat.standalone.CatchUpScreen
 import chat.stoat.screens.chat.views.channel.ChannelScreen
 import chat.stoat.screens.create.CreateGroupScreen
@@ -356,18 +357,19 @@ fun AppEntrypoint(
                                     if (it.channelId == key.channelId) requestedMessageId =
                                         it.messageId
                                 }
-                                ChannelScreen(
-                                    channelId = key.channelId,
-                                    onToggleDrawer = {},
-                                    useDrawer = false,
-                                    useBackButton = !LocalDetailBesideList.current,
-                                    backButtonAction = {
-                                        nav.popBackStack()
-                                    },
-                                    useChatUI = true,
-                                    requestedMessageId = requestedMessageId,
-                                    onRequestedMessageConsumed = { requestedMessageId = null },
-                                )
+                                ConnectionAware {
+                                    ChannelScreen(
+                                        channelId = key.channelId,
+                                        onToggleDrawer = {},
+                                        useDrawer = false,
+                                        useBackButton = !LocalDetailBesideList.current,
+                                        backButtonAction = {
+                                            nav.popBackStack()
+                                        },
+                                        requestedMessageId = requestedMessageId,
+                                        onRequestedMessageConsumed = { requestedMessageId = null },
+                                    )
+                                }
                             }
                         }
 

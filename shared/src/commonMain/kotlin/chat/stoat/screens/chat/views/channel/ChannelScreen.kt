@@ -262,7 +262,6 @@ fun ChannelScreen(
     setDrawerGestureEnabled: (Boolean) -> Unit = {},
     drawerIsOpen: Boolean = false,
     backButtonAction: (() -> Unit)? = null,
-    useChatUI: Boolean = false,
     requestedMessageId: String? = null,
     onRequestedMessageConsumed: () -> Unit = {},
     viewModel: ChannelScreenViewModel = koinViewModel()
@@ -982,7 +981,7 @@ fun ChannelScreen(
                             }
                         }
                     },
-                    windowInsets = if (useChatUI) WindowInsets.statusBars else WindowInsets.zero,
+                    windowInsets = WindowInsets.zero,
                     navigationIcon = {
                         if (useDrawer) {
                             IconButton(onClick = onToggleDrawer) {

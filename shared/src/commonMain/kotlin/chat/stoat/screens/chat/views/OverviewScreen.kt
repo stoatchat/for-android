@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -95,6 +97,7 @@ fun OverviewScreen(
     onDrawerClicked: () -> Unit,
     includePadding: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(),
+    gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
 ) {
     val errorReporter = koinInject<ErrorReporter>()
     val openInvite = koinInject<InviteLinks>().rememberOpener()
@@ -241,6 +244,7 @@ fun OverviewScreen(
                 enter = fadeIn(),
             ) {
                 LazyVerticalStaggeredGrid(
+                    state = gridState,
                     columns = StaggeredGridCells.Adaptive(300.dp),
                     verticalItemSpacing = 16.dp,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),

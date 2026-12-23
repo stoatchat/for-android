@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -44,15 +46,27 @@ import androidx.compose.ui.unit.dp
 import chat.stoat.core.designsystem.icons.StoatIcon
 import chat.stoat.core.designsystem.icons.painter
 
+/** @param badgeCount shown as a badge on the item when above zero */
 @Immutable
 data class PlatformTabBarItem(
     val label: String,
     val icon: StoatIcon,
     val selectedIcon: StoatIcon = icon,
+    val badgeCount: Int = 0,
 )
+
+internal val PlatformTabBarItem.badgeText: String?
+    get() = when {
+        badgeCount <= 0 -> null
+        badgeCount > 99 -> "99+"
+        else -> badgeCount.toString()
+    }
 
 /**
  * Top-level navigation bar that floats over the bottom of the screen
+ *
+ * [onSelect] is also called when the selected item is tapped again, which screens conventionally treat as
+ * "scroll to top".
  *
  * The bar handles the navigation bar insets itself. Place it in a `Scaffold`'s `bottomBar` and use the resulting
  * bottom padding as *content* padding, so scrolling content passes underneath the bar
@@ -143,10 +157,16 @@ private fun FloatingToolbarTabItem(
                 .padding(horizontal = 12.dp)
                 .clearAndSetSemantics { contentDescription = item.label },
         ) {
-            Icon(
-                painter = (if (selected) item.selectedIcon else item.icon).painter(),
-                contentDescription = null,
-            )
+            BadgedBox(
+                badge = {
+                    item.badgeText?.let { Badge { Text(it) } }
+                },
+            ) {
+                Icon(
+                    painter = (if (selected) item.selectedIcon else item.icon).painter(),
+                    contentDescription = null,
+                )
+            }
             AnimatedVisibility(
                 visible = selected,
                 enter = fadeIn(motion.fastEffectsSpec()) + expandHorizontally(motion.fastSpatialSpec()),

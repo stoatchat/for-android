@@ -225,6 +225,12 @@
     <string name="main_tab_conversations">Conversations</string>
     <!-- In an experimental iteration of the app's UI, there are three tabs. This is the tab which contains the user's personal home page. -->
     <string name="main_tab_overview">You</string>
+    <string name="communities_empty_title">No communities yet</string>
+    <string name="communities_empty_description">Join a community or create your own to start chatting.</string>
+    <string name="conversations_empty_title">No conversations yet</string>
+    <string name="conversations_empty_description">Your direct messages and groups will show up here.</string>
+    <string name="conversation_preview_self">You: %1$s</string>
+    <string name="conversation_preview_author">%1$s: %2$s</string>
 
     <string name="create_group">Create a new group</string>
     <string name="create_group_description">Round up your crew in a group chat. You can add up to %1$d people.</string>

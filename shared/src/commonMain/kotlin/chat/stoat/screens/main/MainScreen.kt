@@ -1,28 +1,33 @@
 package chat.stoat.screens.main
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import chat.stoat.api.internals.DirectMessages
 import chat.stoat.core.designsystem.components.PlatformTabBar
 import chat.stoat.core.designsystem.components.PlatformTabBarItem
 import chat.stoat.core.designsystem.icons.StoatIcon
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.navigation.Navigator
+import chat.stoat.screens.chat.ConnectionAware
 import chat.stoat.screens.chat.views.OverviewScreen
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.main_tab_communities
 import chat.stoat.shared.resources.main_tab_conversations
 import chat.stoat.shared.resources.main_tab_overview
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -43,8 +48,28 @@ enum class MainScreenTab(
 @Composable
 fun MainScreen(navigator: Navigator) {
     var currentTab by rememberSaveable { mutableStateOf(MainScreenTab.Communities) }
+    val unreadConversations = DirectMessages.unreadDMs().size
     val tabBarItems = MainScreenTab.entries.map {
-        PlatformTabBarItem(stringResource(it.label), it.icon, it.selectedIcon)
+        PlatformTabBarItem(
+            label = stringResource(it.label),
+            icon = it.icon,
+            selectedIcon = it.selectedIcon,
+            badgeCount = if (it == MainScreenTab.Conversations) unreadConversations else 0,
+        )
+    }
+
+    val scope = rememberCoroutineScope()
+    val communitiesListState = rememberLazyListState()
+    val conversationsListState = rememberLazyListState()
+    val overviewGridState = rememberLazyStaggeredGridState()
+    val scrollToTop: (MainScreenTab) -> Unit = { tab ->
+        scope.launch {
+            when (tab) {
+                MainScreenTab.Communities -> communitiesListState.animateScrollToItem(0)
+                MainScreenTab.Conversations -> conversationsListState.animateScrollToItem(0)
+                MainScreenTab.Overview -> overviewGridState.animateScrollToItem(0)
+            }
+        }
     }
 
     Scaffold(
@@ -52,24 +77,37 @@ fun MainScreen(navigator: Navigator) {
             PlatformTabBar(
                 items = tabBarItems,
                 selectedIndex = currentTab.ordinal,
-                onSelect = { currentTab = MainScreenTab.entries[it] },
+                onSelect = {
+                    val tab = MainScreenTab.entries[it]
+                    if (tab == currentTab) scrollToTop(tab) else currentTab = tab
+                },
             )
         },
     ) { pv ->
         val layoutDirection = LocalLayoutDirection.current
         val tabBarPadding = PaddingValues(bottom = pv.calculateBottomPadding())
 
-        Box(
+        ConnectionAware(
             Modifier.padding(
                 start = pv.calculateStartPadding(layoutDirection),
-                top = pv.calculateTopPadding(),
                 end = pv.calculateEndPadding(layoutDirection),
             )
         ) {
             when (currentTab) {
-                MainScreenTab.Communities -> {}
+                MainScreenTab.Communities -> {
+                    CommunitiesScreen(
+                        navigator,
+                        bottomPadding = pv.calculateBottomPadding(),
+                        channelListState = communitiesListState,
+                    )
+                }
+
                 MainScreenTab.Conversations -> {
-                    ConversationsScreen(navigator, contentPadding = tabBarPadding)
+                    ConversationsScreen(
+                        navigator,
+                        contentPadding = tabBarPadding,
+                        listState = conversationsListState,
+                    )
                 }
 
                 MainScreenTab.Overview -> {
@@ -79,6 +117,7 @@ fun MainScreen(navigator: Navigator) {
                         onDrawerClicked = {},
                         includePadding = false,
                         contentPadding = tabBarPadding,
+                        gridState = overviewGridState,
                     )
                 }
             }
