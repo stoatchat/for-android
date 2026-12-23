@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
 import chat.stoat.core.designsystem.components.RemoteImage
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -112,6 +113,11 @@ actual fun LoopingVideo(
             factory = { PlayerLayerView(player.layer) },
             update = { it.playerLayer.videoGravity = gravity },
             modifier = Modifier.matchParentSize(),
+            // Otherwise the video swallows taps meant for whatever it's inside
+            properties = UIKitInteropProperties(
+                isInteractive = false,
+                isNativeAccessibilityEnabled = false,
+            ),
         )
         if (!ready && posterUrl != null) {
             RemoteImage(
