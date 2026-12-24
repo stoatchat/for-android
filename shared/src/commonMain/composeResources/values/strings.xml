@@ -55,6 +55,7 @@
     <string name="register_email_verification_hint">We'll send you a verification email to confirm your account.</string>
     <string name="register_password">Password</string>
     <string name="register_password_rules">Eight or more, common ones are bad. Symbols and numbers recommended.</string>
+    <string name="captcha_title">Confirm You're Human</string>
 
     <string name="check_mail">Check your mail!</string>
     <string name="instructions_at_mail">We've sent further instructions to %1$s.</string>
