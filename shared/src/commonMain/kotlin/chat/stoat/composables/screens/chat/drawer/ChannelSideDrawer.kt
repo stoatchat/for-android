@@ -1368,6 +1368,7 @@ fun CategoryItem(
     )
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp)
@@ -1381,11 +1382,12 @@ fun CategoryItem(
             fontSize = 16.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f, fill = false)
         )
         Icon(
             painter = StoatIcons.Expand.painter(),
             contentDescription = null,
+            tint = LocalContentColor.current.copy(alpha = 0.6f),
             modifier = Modifier
                 .size(20.dp)
                 .graphicsLayer { rotationZ = chevronRotation }
