@@ -132,7 +132,7 @@ fun MediaViewerDialog(
     onClose: () -> Unit,
     content: @Composable (close: () -> Unit) -> Unit,
 ) {
-    val visibility = remember { MutableTransitionState(false) }
+    val visibility = remember { MutableTransitionState(false).apply { targetState = true } }
     var closing by remember { mutableStateOf(false) }
     val currentOnClose by rememberUpdatedState(onClose)
     val close = remember(visibility) {
@@ -142,7 +142,6 @@ fun MediaViewerDialog(
         }
     }
 
-    LaunchedEffect(visibility) { visibility.targetState = true }
     LaunchedEffect(closing) {
         if (!closing) return@LaunchedEffect
         snapshotFlow { visibility.isIdle }.first { it }
@@ -168,20 +167,22 @@ fun MediaViewerDialog(
             }
         }
 
-        AnimatedVisibility(
-            visibleState = visibility,
-            enter = fadeIn(effects) + scaleIn(spatial, initialScale = 0.92f),
-            exit = fadeOut(effects) + scaleOut(spatial, targetScale = 0.92f),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = backScale.value
-                        scaleY = backScale.value
-                    }
+        Box(Modifier.fillMaxSize()) {
+            AnimatedVisibility(
+                visibleState = visibility,
+                enter = fadeIn(effects) + scaleIn(spatial, initialScale = 0.92f),
+                exit = fadeOut(effects) + scaleOut(spatial, targetScale = 0.92f),
             ) {
-                content(close)
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = backScale.value
+                            scaleY = backScale.value
+                        }
+                ) {
+                    content(close)
+                }
             }
         }
     }
