@@ -261,50 +261,50 @@ fun ShareTargetScreen(
     onFinished: () -> Unit = {},
     viewModel: ShareTargetScreenViewModel = koinViewModel()
 ) {
-    val context = LocalContext.current
-    val toaster = LocalToaster.current
+    StoatAppTheme {
+        val context = LocalContext.current
+        val toaster = LocalToaster.current
 
-    LaunchedEffect(Unit) {
-        if (!viewModel.isLoggedIn()) {
-            toaster.show(getString(Res.string.share_target_login_first))
+        LaunchedEffect(Unit) {
+            if (!viewModel.isLoggedIn()) {
+                toaster.show(getString(Res.string.share_target_login_first))
 
-            onFinished()
-            return@LaunchedEffect
+                onFinished()
+                return@LaunchedEffect
+            }
+
+            viewModel.initialiseAPI()
         }
 
-        viewModel.initialiseAPI()
-    }
+        LaunchedEffect(Unit) {
+            media?.forEach { uri ->
+                DocumentFile.fromSingleUri(context, uri)?.let { file ->
+                    val mFile = File(context.cacheDir, file.name ?: "attachment")
 
-    LaunchedEffect(Unit) {
-        media?.forEach { uri ->
-            DocumentFile.fromSingleUri(context, uri)?.let { file ->
-                val mFile = File(context.cacheDir, file.name ?: "attachment")
+                    mFile.outputStream().use { output ->
+                        @Suppress("Recycle")
+                        context.contentResolver.openInputStream(uri)?.copyTo(output)
+                    }
 
-                mFile.outputStream().use { output ->
-                    @Suppress("Recycle")
-                    context.contentResolver.openInputStream(uri)?.copyTo(output)
-                }
-
-                viewModel.attachments.add(
-                    FileArgs(
-                        file = PlatformFile(mFile),
-                        contentType = file.type ?: "application/octet-stream",
-                        filename = file.name ?: "attachment",
-                        pickerIdentifier = null
+                    viewModel.attachments.add(
+                        FileArgs(
+                            file = PlatformFile(mFile),
+                            contentType = file.type ?: "application/octet-stream",
+                            filename = file.name ?: "attachment",
+                            pickerIdentifier = null
+                        )
                     )
-                )
+                }
+            }
+
+            text?.let {
+                viewModel.messageContent = it
             }
         }
 
-        text?.let {
-            viewModel.messageContent = it
-        }
-    }
+        var channelSearchContent by remember { mutableStateOf("") }
+        var selectedChannel by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var channelSearchContent by remember { mutableStateOf("") }
-    var selectedChannel by rememberSaveable { mutableStateOf<String?>(null) }
-
-    StoatAppTheme {
         Scaffold(
             topBar = {
                 TopAppBar(title = {
