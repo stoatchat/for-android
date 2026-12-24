@@ -51,7 +51,6 @@ import chat.stoat.internals.Platform
 import chat.stoat.platform.LocalToaster
 import chat.stoat.platform.show
 import chat.stoat.shared.resources.Res
-import chat.stoat.shared.resources.comingsoon_toast
 import chat.stoat.shared.resources.copied
 import chat.stoat.shared.resources.message_context_sheet_actions_copy
 import chat.stoat.shared.resources.message_context_sheet_actions_copy_failed_empty
@@ -74,6 +73,7 @@ import chat.stoat.shared.resources.message_context_sheet_actions_react
 import chat.stoat.shared.resources.message_context_sheet_actions_reply
 import chat.stoat.shared.resources.message_context_sheet_actions_report
 import chat.stoat.shared.resources.share
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -90,7 +90,6 @@ fun MessageContextSheet(
     val messageContextSheetActionsCopyFailedEmptyText = stringResource(Res.string.message_context_sheet_actions_copy_failed_empty)
     val messageContextSheetActionsCopyLinkCopiedText = stringResource(Res.string.message_context_sheet_actions_copy_link_copied)
     val messageContextSheetActionsCopyIdCopiedText = stringResource(Res.string.message_context_sheet_actions_copy_id_copied)
-    val comingsoonToastText = stringResource(Res.string.comingsoon_toast)
     val message = StoatAPI.messageCache[messageId]
     if (message == null) {
         Box(
@@ -443,26 +442,40 @@ fun MessageContextSheet(
             )
         }
 
-        SheetButton(
-            leadingContent = {
-                Icon(
-                    painter = StoatIcons.MarkUnread.painter(),
-                    contentDescription = null
-                )
-            },
-            headlineContent = {
-                Text(
-                    text = stringResource(Res.string.message_context_sheet_actions_mark_unread),
-                )
-            },
-            onClick = {
-                toaster.show(comingsoonToastText)
-
-                coroutineScope.launch {
-                    onHideSheet()
+        val canMarkUnread = message.channel != null &&
+            message.id != null &&
+            StoatAPI.channelCache[message.channel]?.channelType != ChannelType.SavedMessages
+        if (canMarkUnread) {
+            SheetButton(
+                leadingContent = {
+                    Icon(
+                        painter = StoatIcons.MarkUnread.painter(),
+                        contentDescription = null
+                    )
+                },
+                headlineContent = {
+                    Text(
+                        text = stringResource(Res.string.message_context_sheet_actions_mark_unread),
+                    )
+                },
+                onClick = {
+                    val channelId = message.channel ?: return@SheetButton
+                    val targetMessageId = message.id ?: return@SheetButton
+                    coroutineScope.launch {
+                        try {
+                            StoatAPI.unreads.markAsUnread(channelId, targetMessageId, sync = true)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Logger.withTag("MessageContextSheet").e(e) {
+                                "Failed to mark message $targetMessageId as unread"
+                            }
+                        }
+                        onHideSheet()
+                    }
                 }
-            }
-        )
+            )
+        }
 
         SheetButton(
             leadingContent = {

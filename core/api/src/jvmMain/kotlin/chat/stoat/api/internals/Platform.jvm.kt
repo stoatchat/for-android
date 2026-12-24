@@ -20,3 +20,9 @@ internal actual fun defaultHttpEngine(): HttpClientEngine = OkHttp.create()
 internal actual fun reportMessage(message: String) {
     Sentry.captureMessage(message)
 }
+
+internal actual class StateLock actual constructor() {
+    private val monitor = Any()
+
+    actual fun <T> withLock(action: () -> T): T = synchronized(monitor, action)
+}

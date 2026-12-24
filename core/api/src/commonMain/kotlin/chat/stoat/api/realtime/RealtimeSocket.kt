@@ -102,7 +102,7 @@ object RealtimeSocket {
         _disconnectionState.value = state
     }
 
-    suspend fun connect(token: String, onReady: () -> Unit) {
+    suspend fun connect(token: String, onReady: () -> Unit, onHydrated: () -> Unit) {
         if (disconnectionState == DisconnectionState.Connected) {
             Logger.d { "Already connected to websocket. Refusing to connect again." }
             return
@@ -154,7 +154,7 @@ object RealtimeSocket {
                                 Logger.d { "WebSocket authenticated." }
                             }
 
-                            handleFrame(frameType, frameString)
+                            handleFrame(frameType, frameString, onHydrated)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -197,7 +197,7 @@ object RealtimeSocket {
         Logger.d { "Sent ping frame with ${pingPacket.data}" }
     }
 
-    private suspend fun handleFrame(type: String, rawFrame: String) {
+    private suspend fun handleFrame(type: String, rawFrame: String, onHydrated: () -> Unit) {
         when (type) {
             "Pong" -> {
                 val pongFrame = StoatJson.decodeFromString(PongFrame.serializer(), rawFrame)
@@ -210,7 +210,7 @@ object RealtimeSocket {
                 bulkFrame.v.forEach { subFrame ->
                     val subFrameType =
                         StoatJson.decodeFromString(AnyFrame.serializer(), subFrame.toString()).type
-                    handleFrame(subFrameType, subFrame.toString())
+                    handleFrame(subFrameType, subFrame.toString(), onHydrated)
                 }
             }
 
@@ -305,6 +305,14 @@ object RealtimeSocket {
                     StoatAPI.channelCache.remove(it)
                 }
 
+                Logger.d { "Adding members to cache." }
+                readyFrame.members.forEach { member ->
+                    val serverId = member.id?.server ?: return@forEach
+                    if (member.id?.user != null) {
+                        StoatAPI.members.setMember(serverId, member)
+                    }
+                }
+
                 Logger.d { "Adding emojis to cache." }
                 val emojiMap = readyFrame.emojis.associateBy { it.id!! }
                 StoatAPI.emojiCache.putAll(emojiMap)
@@ -319,6 +327,7 @@ object RealtimeSocket {
                 StoatAPIHost.platform.onRealtimeHydrated()
 
                 StoatAPI.closeHydration()
+                onHydrated()
             }
 
             "Message" -> {
@@ -340,8 +349,21 @@ object RealtimeSocket {
                         return
                     }
 
-                    StoatAPI.channelCache[it] =
-                        StoatAPI.channelCache[it]!!.copy(lastMessageID = messageFrame.id)
+                    val existingChannel = StoatAPI.channelCache[it]!!
+                    val previousLastMessageId = existingChannel.lastMessageID
+                    StoatAPI.channelCache[it] = existingChannel.copy(
+                        lastMessageID = messageFrame.id,
+                        active = if (existingChannel.channelType == ChannelType.DirectMessage) {
+                            true
+                        } else {
+                            existingChannel.active
+                        },
+                    )
+
+                    StoatAPI.unreads.processIncomingMessage(
+                        message = messageFrame,
+                        previousLastMessageId = previousLastMessageId,
+                    )
 
                     StoatAPI.wsFrameChannel.emit(messageFrame)
                 }
@@ -422,6 +444,8 @@ object RealtimeSocket {
                 Logger.d {
                     "Received message react frame for ${messageDeleteFrame.id}."
                 }
+
+                StoatAPI.unreads.removeMention(messageDeleteFrame.channel, messageDeleteFrame.id)
 
                 val message = StoatAPI.messageCache[messageDeleteFrame.id]
                 if (message == null) {
@@ -620,6 +644,7 @@ object RealtimeSocket {
 
                 StoatAPI.channelCache.remove(channelDeleteFrame.id)
                 StoatAPI.userSlowmodeCache.remove(channelDeleteFrame.id)
+                StoatAPI.unreads.removeChannels(listOf(channelDeleteFrame.id))
                 database.channelQueries.delete(channelDeleteFrame.id)
 
                 if (currentChannel.server != null) {
@@ -662,6 +687,7 @@ object RealtimeSocket {
                 if (leaveFrame.user == StoatAPI.selfId) {
                     StoatAPI.channelCache.remove(leaveFrame.id)
                     StoatAPI.userSlowmodeCache.remove(leaveFrame.id)
+                    StoatAPI.unreads.removeChannels(listOf(leaveFrame.id))
                     database.channelQueries.delete(leaveFrame.id)
                     StoatAPI.wsFrameChannel.emit(ChannelDeleteFrame(id = leaveFrame.id))
                     return
@@ -679,7 +705,9 @@ object RealtimeSocket {
                     "Received channel ack frame for ${channelAckFrame.id} with new newest ${channelAckFrame.messageId}."
                 }
 
-                StoatAPI.unreads.processExternalAck(channelAckFrame.id, channelAckFrame.messageId)
+                if (StoatAPI.selfId == null || channelAckFrame.user == StoatAPI.selfId) {
+                    StoatAPI.unreads.processExternalAck(channelAckFrame.id, channelAckFrame.messageId)
+                }
             }
 
             "UserSlowmodes" -> {

@@ -59,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,6 +109,8 @@ import chat.stoat.composables.generic.GroupIcon
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.generic.presenceFromStatus
 import chat.stoat.composables.screens.chat.ChannelIcon
+import chat.stoat.composables.screens.chat.ChannelUnreadOrPingIndicator
+import chat.stoat.core.designsystem.components.AnimatedPingBadge
 import chat.stoat.core.designsystem.theme.LocalThemeIsDark
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.core.designsystem.icons.StoatIcons
@@ -258,11 +261,64 @@ fun ChannelSideDrawer(
         folders = SyncedSettings.serverFolders.folders,
     )
 
+    val unreadDms = if (showDirectMessages) DirectMessages.unreadDMs() else emptyList()
     val railRows = remember(sidebarEntries) { sidebarEntries.toRailRows() }
     val railListState = rememberLazyListState()
     val railDragState =
         remember(railListState) { RailDragState(railListState, stickyHeaderKey = "self") }
     SideEffect { railDragState.rows = railRows }
+
+    val railStickyHeaderHeightPx by remember(railListState) {
+        derivedStateOf {
+            railListState.layoutInfo.visibleItemsInfo
+                .firstOrNull { it.key == "self" }
+                ?.let { it.offset + it.size }
+                ?: 0
+        }
+    }
+    val offscreenRailPings by remember(unreadDms, railRows, showDirectMessages, railListState) {
+        derivedStateOf {
+            val pingedIndices = buildList {
+                if (showDirectMessages) {
+                    unreadDms.forEachIndexed { index, dm ->
+                        val mentions = dm.id?.let { id ->
+                            StoatAPI.unreads.mentionCount(id, serverId = null)
+                        } ?: 0
+                        if (mentions > 0) add(1 + index)
+                    }
+                }
+                val railRowsStartIndex = if (showDirectMessages) 2 + unreadDms.size else 1
+                railRows.forEachIndexed { index, row ->
+                    val mentions = when (row) {
+                        is RailRow.ServerRow -> StoatAPI.unreads.serverMentionCount(row.key)
+                        is RailRow.FolderRow -> if (row.entry.folder.collapsed == true) {
+                            StoatAPI.unreads.folderMentionCount(row.entry.servers.mapNotNull { it.id })
+                        } else {
+                            0
+                        }
+                    }
+                    if (mentions > 0) add(railRowsStartIndex + index)
+                }
+            }
+
+            val layoutInfo = railListState.layoutInfo
+            val headerBottom = layoutInfo.visibleItemsInfo
+                .firstOrNull { it.key == "self" }
+                ?.let { it.offset + it.size }
+                ?: 0
+            val visibleBottom = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
+            val scrollableVisibleItems = layoutInfo.visibleItemsInfo
+                .filter { it.key != "self" }
+                .map { RailVisibleItem(index = it.index, offset = it.offset, size = it.size) }
+
+            findOffscreenRailPings(
+                pingedIndices = pingedIndices,
+                visibleItems = scrollableVisibleItems,
+                visibleTopPx = headerBottom,
+                visibleBottomPx = visibleBottom,
+            )
+        }
+    }
     val haptics = LocalHapticFeedback.current
     val folderGroupLayout = remember { FolderGroupLayout() }
     val railOverscroll = rememberOverscrollEffect()
@@ -466,63 +522,82 @@ fun ChannelSideDrawer(
 
                 if (showDirectMessages) {
                     items(
-                        DirectMessages.unreadDMs().size,
-                        key = { DirectMessages.unreadDMs()[it].id ?: it }
+                        unreadDms.size,
+                        key = { unreadDms[it].id ?: it }
                     ) {
-                        val dm = DirectMessages.unreadDMs()[it]
-                        when (dm.channelType) {
-                            ChannelType.Group -> GroupIcon(
-                                name = dm.name ?: "?",
-                                size = 48.dp,
-                                onClick = {
-                                    dm.id?.let { id ->
-                                        onDestinationChanged(ChatRouterDestination.Channel(id))
-                                    }
-                                },
-                                icon = dm.icon,
-                                modifier = Modifier
-                                    .padding(bottom = RailItemGap)
-                                    .padding(8.dp)
-                                    .size(48.dp)
-                            )
-
-                            else -> {
-                                val partner =
-                                    if (dm.channelType == ChannelType.DirectMessage) {
-                                        StoatAPI.userCache[
-                                            ChannelUtils.resolveDMPartner(
-                                                dm
-                                            )
-                                        ]
-                                    } else {
-                                        null
-                                    }
-
-                                UserAvatar(
-                                    username = partner?.let { p ->
-                                        User.resolveDefaultName(
-                                            p
-                                        )
-                                    } ?: dm.name ?: "?",
-                                    presence = presenceFromStatus(
-                                        partner?.status?.presence,
-                                        partner?.online ?: false
-                                    ),
-                                    userId = partner?.id ?: dm.id ?: "",
-                                    avatar = partner?.avatar ?: dm.icon,
+                        val dm = unreadDms[it]
+                        val dmId = dm.id
+                        val dmMentionCount by remember(dmId) {
+                            derivedStateOf {
+                                dmId?.let { id -> StoatAPI.unreads.mentionCount(id, serverId = null) } ?: 0
+                            }
+                        }
+                        Box(
+                            Modifier
+                                .padding(bottom = RailItemGap)
+                                .fillMaxWidth()
+                        ) {
+                            when (dm.channelType) {
+                                ChannelType.Group -> GroupIcon(
+                                    name = dm.name ?: "?",
                                     size = 48.dp,
-                                    presenceSize = 16.dp,
                                     onClick = {
                                         dm.id?.let { id ->
                                             onDestinationChanged(ChatRouterDestination.Channel(id))
                                         }
                                     },
+                                    icon = dm.icon,
                                     modifier = Modifier
-                                        .padding(bottom = RailItemGap)
+                                        .align(Alignment.Center)
                                         .padding(8.dp)
                                         .size(48.dp)
                                 )
+
+                                else -> {
+                                    val partner =
+                                        if (dm.channelType == ChannelType.DirectMessage) {
+                                            StoatAPI.userCache[
+                                                ChannelUtils.resolveDMPartner(
+                                                    dm
+                                                )
+                                            ]
+                                        } else {
+                                            null
+                                        }
+
+                                    UserAvatar(
+                                        username = partner?.let { p ->
+                                            User.resolveDefaultName(
+                                                p
+                                            )
+                                        } ?: dm.name ?: "?",
+                                        presence = presenceFromStatus(
+                                            partner?.status?.presence,
+                                            partner?.online ?: false
+                                        ),
+                                        userId = partner?.id ?: dm.id ?: "",
+                                        avatar = partner?.avatar ?: dm.icon,
+                                        size = 48.dp,
+                                        presenceSize = 16.dp,
+                                        onClick = {
+                                            dm.id?.let { id ->
+                                                onDestinationChanged(ChatRouterDestination.Channel(id))
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .padding(8.dp)
+                                            .size(48.dp)
+                                    )
+                                }
                             }
+
+                            AnimatedPingBadge(
+                                count = dmMentionCount,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 4.dp, end = 4.dp)
+                            )
                         }
                     }
 
@@ -638,6 +713,35 @@ fun ChannelSideDrawer(
                     }
                 }
             }
+
+            val topPillOffsetDp = with(LocalDensity.current) { railStickyHeaderHeightPx.toDp() }
+            ServerRailNewPingPill(
+                visible = railDragState.held == null && offscreenRailPings.topTargetIndex != null,
+                fromTop = true,
+                onClick = {
+                    val target = offscreenRailPings.topTargetIndex ?: return@ServerRailNewPingPill
+                    scope.launch {
+                        railListState.animateScrollRailItemIntoView(target)
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = topPillOffsetDp + 4.dp),
+            )
+
+            ServerRailNewPingPill(
+                visible = railDragState.held == null && offscreenRailPings.bottomTargetIndex != null,
+                fromTop = false,
+                onClick = {
+                    val target = offscreenRailPings.bottomTargetIndex ?: return@ServerRailNewPingPill
+                    scope.launch {
+                        railListState.animateScrollRailItemIntoView(target)
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = bottomPadding + 8.dp),
+            )
 
             RailDragAutoScroll(railDragState, railListState)
             RailDragOverlay(railDragState, railListState) { row ->
@@ -965,6 +1069,9 @@ fun ColumnScope.DirectMessagesChannelListRenderer(
                         serverId = null
                     )
                 } ?: false,
+                mentionCount = channel.id?.let { chId ->
+                    StoatAPI.unreads.mentionCount(chId, serverId = null)
+                } ?: 0,
                 isMuted = NotificationSettingsProvider.isChannelMuted(channel.id!!, null),
                 onDestinationChanged = { dest ->
                     onDestinationChanged(dest)
@@ -1068,6 +1175,9 @@ fun ColumnScope.ServerChannelListRenderer(
                                     serverId
                                 )
                             } ?: false,
+                            mentionCount = channelOrCat.channel.id?.let { chId ->
+                                StoatAPI.unreads.mentionCount(chId, serverId)
+                            } ?: 0,
                             isMuted = NotificationSettingsProvider.isChannelMuted(
                                 channelOrCat.channel.id!!,
                                 serverId
@@ -1116,6 +1226,7 @@ fun ChannelItem(
         channel.channelType ?: ChannelType.TextChannel
     ),
     hasUnread: Boolean = false,
+    mentionCount: Int = 0,
     isMuted: Boolean = false,
     appendServerName: Boolean = false,
     showVoiceParticipants: Boolean = false,
@@ -1128,7 +1239,7 @@ fun ChannelItem(
         LocalContentColor provides if (isCurrent) {
             MaterialTheme.colorScheme.onSecondaryContainer
         } else {
-            if (hasUnread) {
+            if (hasUnread || mentionCount > 0) {
                 MaterialTheme.colorScheme.onSurface
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -1211,14 +1322,13 @@ fun ChannelItem(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                if (hasUnread && !isCurrent) {
-                    Box(
-                        Modifier
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                            .requiredSize(8.dp)
-                    )
-                }
+                val hideIndicator = isCurrent &&
+                    channel.id?.let { !StoatAPI.unreads.isManuallyMarkedUnread(it) } != false
+                ChannelUnreadOrPingIndicator(
+                    hasUnread = hasUnread,
+                    mentionCount = mentionCount,
+                    isCurrent = hideIndicator,
+                )
                 channel.voice?.maxUsers?.let { maxUsers ->
                     val participantCount = channel.id
                         ?.let { StoatAPI.voiceStateCache[it]?.participants?.size }
@@ -1423,9 +1533,11 @@ private fun serverDrawerEntries(
                 pendingHeader?.let { add(ServerDrawerEntry(it, visible = true)) }
                 pendingHeader = null
                 val visible = !collapsed || id == currentChannelId || (
-                        entry.channel.lastMessageID?.let {
-                            StoatAPI.unreads.hasUnread(id, it, serverId)
-                        } == true && !NotificationSettingsProvider.isChannelMuted(id, serverId)
+                        (
+                                entry.channel.lastMessageID?.let {
+                                    StoatAPI.unreads.hasUnread(id, it, serverId)
+                                } == true || StoatAPI.unreads.mentionCount(id, serverId) > 0
+                                ) && !NotificationSettingsProvider.isChannelMuted(id, serverId)
                         )
                 add(ServerDrawerEntry(entry, visible))
             }
@@ -1440,6 +1552,7 @@ fun DMOrGroupItem(
     partner: User?,
     isCurrent: Boolean,
     hasUnread: Boolean,
+    mentionCount: Int = 0,
     isMuted: Boolean = false,
     onDestinationChanged: (ChatRouterDestination) -> Unit,
     onOpenChannelContextSheet: (String) -> Unit
@@ -1539,14 +1652,13 @@ fun DMOrGroupItem(
                 )
             }
 
-            if (hasUnread && !isCurrent) {
-                Box(
-                    Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
-                        .requiredSize(8.dp)
-                )
-            }
+            val hideIndicator = isCurrent &&
+                channel.id?.let { !StoatAPI.unreads.isManuallyMarkedUnread(it) } != false
+            ChannelUnreadOrPingIndicator(
+                hasUnread = hasUnread,
+                mentionCount = mentionCount,
+                isCurrent = hideIndicator,
+            )
         }
     }
 }

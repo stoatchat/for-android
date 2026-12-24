@@ -46,14 +46,10 @@ fun ChannelHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (useDrawer) {
-            IconButton(onClick = {
-                onToggleDrawer()
-            }) {
-                Icon(
-                    painter = StoatIcons.OpenDrawer.painter(),
-                    contentDescription = stringResource(Res.string.menu)
-                )
-            }
+            DrawerMenuButton(
+                onClick = onToggleDrawer,
+                excludingChannelId = channel.id,
+            )
 
             Spacer(modifier = Modifier.width(4.dp))
         } else {

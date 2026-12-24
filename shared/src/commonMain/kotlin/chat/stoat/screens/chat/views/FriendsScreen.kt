@@ -86,6 +86,7 @@ import chat.stoat.composables.vectorassets.HL_TAG
 import chat.stoat.composables.vectorassets.HL_USERNAME
 import chat.stoat.composables.vectorassets.Nametag
 import chat.stoat.core.designsystem.components.CountableListHeader
+import chat.stoat.composables.screens.chat.DrawerMenuButton
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.schemas.AutumnResource
@@ -552,14 +553,7 @@ fun FriendsScreen(topNav: Navigator, useDrawer: Boolean, onDrawerClicked: () -> 
                     },
                     navigationIcon = {
                         if (useDrawer) {
-                            IconButton(onClick = {
-                                onDrawerClicked()
-                            }) {
-                                Icon(
-                                    painter = StoatIcons.OpenDrawer.painter(),
-                                    contentDescription = stringResource(Res.string.menu)
-                                )
-                            }
+                            DrawerMenuButton(onClick = onDrawerClicked)
                         }
                     },
                     actions = {

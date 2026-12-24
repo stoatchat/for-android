@@ -30,7 +30,6 @@ import chat.stoat.api.realtime.frames.receivable.MessageUnreactFrame
 import chat.stoat.api.realtime.frames.receivable.MessageUpdateFrame
 import chat.stoat.api.realtime.frames.receivable.clearFields
 import chat.stoat.api.routes.channel.SendMessageReply
-import chat.stoat.api.routes.channel.ackChannel
 import chat.stoat.api.routes.channel.editMessage
 import chat.stoat.api.routes.channel.fetchMessagesFromChannel
 import chat.stoat.api.routes.channel.sendMessage
@@ -742,7 +741,12 @@ class ChannelScreenViewModel(
         isInitialLoading = false
 
         if (markLastAsRead) {
-            messages.firstOrNull()?.id?.let { runCatching { ackMessage(it) } }
+            val latestMessageId = messages.firstOrNull()?.id
+            if (latestMessageId != null) {
+                runCatching { ackMessage(latestMessageId) }
+            } else {
+                StoatAPI.unreads.clearMentions(expectedChannelId)
+            }
         }
         if (requestScrollToBottom) {
             scrollRequest = ChannelScrollRequest.Bottom(++requestSequence)
@@ -912,7 +916,7 @@ class ChannelScreenViewModel(
     }
 
     suspend fun ackMessage(messageId: String) {
-        ackChannel(channel?.id ?: return, messageId)
+        StoatAPI.unreads.markAsRead(channel?.id ?: return, messageId, sync = true)
     }
 
     private fun resolveMentionedUsers(messages: Iterable<Message>) {
@@ -975,10 +979,13 @@ class ChannelScreenViewModel(
         }
 
         val messageId = message.id
-        if (messageId != null) {
+        if (
+            messageId != null &&
+            (message.author == StoatAPI.selfId || !StoatAPI.unreads.isManuallyMarkedUnread(expectedChannelId))
+        ) {
             viewModelScope.launch {
                 try {
-                    ackChannel(expectedChannelId, messageId)
+                    StoatAPI.unreads.markAsRead(expectedChannelId, messageId, sync = true)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

@@ -17,3 +17,7 @@ expect fun friendlySessionName(): String
 internal expect fun defaultHttpEngine(): HttpClientEngine
 
 internal expect fun reportMessage(message: String)
+
+internal expect class StateLock() {
+    fun <T> withLock(action: () -> T): T
+}

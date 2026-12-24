@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.routes.user.fetchSelf
+import chat.stoat.composables.screens.chat.DrawerMenuButton
 import chat.stoat.composables.screens.settings.UserOverview
 import chat.stoat.composables.skeletons.UserOverviewSkeleton
 import chat.stoat.core.designsystem.components.NonIdealState
@@ -169,14 +170,7 @@ fun OverviewScreen(
                     title = { Text(stringResource(Res.string.overview_screen_title)) },
                     navigationIcon = {
                         if (useDrawer) {
-                            IconButton(onClick = {
-                                onDrawerClicked()
-                            }) {
-                                Icon(
-                                    painter = StoatIcons.OpenDrawer.painter(),
-                                    contentDescription = stringResource(Res.string.menu)
-                                )
-                            }
+                            DrawerMenuButton(onClick = onDrawerClicked)
                         }
                     },
                     windowInsets = WindowInsets.zero

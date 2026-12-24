@@ -1,12 +1,20 @@
 package chat.stoat.composables.screens.chat.drawer
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -18,14 +26,22 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.BadgeDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -42,11 +58,14 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import chat.stoat.api.StoatAPI
 import chat.stoat.api.settings.ServerSidebarEntry
+import chat.stoat.core.designsystem.components.AnimatedPingBadge
 import chat.stoat.core.designsystem.components.RemoteImage
 import chat.stoat.composables.generic.bottomEndCircleCutout
 import chat.stoat.core.designsystem.components.IconPlaceholder
@@ -55,6 +74,7 @@ import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.Server
 import chat.stoat.shared.resources.Res
+import chat.stoat.shared.resources._new
 import chat.stoat.shared.resources.server_context_sheet_open
 import chat.stoat.shared.resources.server_folder_sheet_open
 import chat.stoat.shared.resources.server_folder_unnamed
@@ -74,6 +94,7 @@ private val Server.iconUrl: String?
 private fun RailIndicatorBox(
     selected: Boolean,
     unread: Boolean,
+    mentionCount: Int = 0,
     modifier: Modifier = Modifier,
     ring: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
@@ -81,7 +102,7 @@ private fun RailIndicatorBox(
     val indicatorHeight by animateDpAsState(
         targetValue = when {
             selected -> 32.dp
-            unread -> 8.dp
+            unread || mentionCount > 0 -> 8.dp
             else -> 0.dp
         },
         animationSpec = spring(
@@ -93,7 +114,7 @@ private fun RailIndicatorBox(
     val indicatorColour by animateColorAsState(
         targetValue = when {
             selected -> MaterialTheme.colorScheme.primary
-            unread -> MaterialTheme.colorScheme.onSurfaceVariant
+            unread || mentionCount > 0 -> MaterialTheme.colorScheme.onSurfaceVariant
             else -> Color.Transparent
         },
         animationSpec = spring(
@@ -128,6 +149,13 @@ private fun RailIndicatorBox(
                 .clip(CircleShape)
                 .background(indicatorColour)
                 .align(Alignment.CenterStart)
+        )
+
+        AnimatedPingBadge(
+            count = mentionCount,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 4.dp, end = 4.dp)
         )
     }
 }
@@ -218,7 +246,13 @@ fun ServerRailIcon(
     modifier: Modifier = Modifier,
     foldTarget: Boolean = false,
 ) {
-    val hasUnread = server.id?.let { StoatAPI.unreads.serverHasUnread(it) } ?: false
+    val serverId = server.id
+    val hasUnread by remember(serverId) {
+        derivedStateOf { serverId?.let { StoatAPI.unreads.serverHasUnread(it) } ?: false }
+    }
+    val mentionCount by remember(serverId) {
+        derivedStateOf { serverId?.let { StoatAPI.unreads.serverMentionCount(it) } ?: 0 }
+    }
     val voiceParticipants = server.channels.orEmpty().flatMap { channelId ->
         StoatAPI.voiceStateCache[channelId]?.participants.orEmpty()
     }
@@ -233,6 +267,7 @@ fun ServerRailIcon(
     RailIndicatorBox(
         selected = selected,
         unread = hasUnread,
+        mentionCount = mentionCount,
         ring = foldTarget,
         modifier = modifier
     ) {
@@ -291,13 +326,22 @@ fun FolderRailHeader(
     val name = entry.folder.name.ifEmpty { stringResource(Res.string.server_folder_unnamed) }
     val longClickLabel = stringResource(Res.string.server_folder_sheet_open)
     val holdsSelected = entry.servers.any { it.id == currentServer }
-    val hasUnread = entry.servers.any { server ->
-        server.id?.let { StoatAPI.unreads.serverHasUnread(it) } == true
+    val serverIds = remember(entry.servers) { entry.servers.mapNotNull { it.id } }
+    val hasUnread by remember(serverIds) {
+        derivedStateOf {
+            serverIds.any { StoatAPI.unreads.serverHasUnread(it) }
+        }
+    }
+    val mentionCount by remember(collapsed, serverIds) {
+        derivedStateOf {
+            if (collapsed) StoatAPI.unreads.folderMentionCount(serverIds) else 0
+        }
     }
 
     RailIndicatorBox(
         selected = collapsed && holdsSelected,
         unread = collapsed && hasUnread,
+        mentionCount = mentionCount,
         ring = foldTarget,
         modifier = modifier
     ) {
@@ -378,6 +422,133 @@ private fun FolderPreview(servers: List<Server>) {
                     }
                 }
             }
+        }
+    }
+}
+
+internal data class RailVisibleItem(
+    val index: Int,
+    val offset: Int,
+    val size: Int,
+)
+
+internal data class OffscreenRailPings(
+    val topTargetIndex: Int? = null,
+    val bottomTargetIndex: Int? = null,
+)
+
+internal fun findOffscreenRailPings(
+    pingedIndices: List<Int>,
+    visibleItems: List<RailVisibleItem>,
+    visibleTopPx: Int,
+    visibleBottomPx: Int,
+): OffscreenRailPings {
+    if (pingedIndices.isEmpty() || visibleItems.isEmpty() || visibleBottomPx <= visibleTopPx) {
+        return OffscreenRailPings()
+    }
+
+    val visibleByIndex = visibleItems.associateBy { it.index }
+    val firstVisibleIndex = visibleItems.minOf { it.index }
+    val lastVisibleIndex = visibleItems.maxOf { it.index }
+
+    var topTarget: Int? = null
+    var bottomTarget: Int? = null
+
+    for (index in pingedIndices) {
+        val visible = visibleByIndex[index]
+        when {
+            visible == null -> {
+                if (index < firstVisibleIndex) {
+                    topTarget = index
+                } else if (index > lastVisibleIndex && bottomTarget == null) {
+                    bottomTarget = index
+                }
+            }
+
+            visible.offset + visible.size / 2 < visibleTopPx -> {
+                topTarget = index
+            }
+
+            visible.offset + visible.size / 2 > visibleBottomPx -> {
+                if (bottomTarget == null) bottomTarget = index
+            }
+        }
+    }
+
+    return OffscreenRailPings(
+        topTargetIndex = topTarget,
+        bottomTargetIndex = bottomTarget,
+    )
+}
+
+internal suspend fun LazyListState.animateScrollRailItemIntoView(targetIndex: Int) {
+    animateScrollToItem((targetIndex - 1).coerceAtLeast(0))
+
+    val visibleItems = layoutInfo.visibleItemsInfo
+    val headerBottom = visibleItems.firstOrNull { it.key == "self" }?.let { it.offset + it.size } ?: 0
+    val visibleBottom = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
+    val target = visibleItems.firstOrNull { it.index == targetIndex } ?: return
+
+    val delta = when {
+        target.offset < headerBottom -> (target.offset - headerBottom).toFloat()
+        target.offset + target.size > visibleBottom ->
+            (target.offset + target.size - visibleBottom).toFloat()
+        else -> 0f
+    }
+    if (delta != 0f) {
+        animateScrollBy(delta)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ServerRailNewPingPill(
+    visible: Boolean,
+    fromTop: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val motion = MaterialTheme.motionScheme
+    val containerColor = BadgeDefaults.containerColor
+    val contentColor = contentColorFor(containerColor)
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(
+            animationSpec = motion.fastSpatialSpec(),
+            initialOffsetY = { if (fromTop) -it else it },
+        ) + scaleIn(
+            animationSpec = motion.fastSpatialSpec(),
+            initialScale = 0.7f,
+        ) + fadeIn(animationSpec = motion.fastEffectsSpec()),
+        exit = slideOutVertically(
+            animationSpec = motion.fastEffectsSpec(),
+            targetOffsetY = { if (fromTop) -it else it },
+        ) + scaleOut(
+            animationSpec = motion.fastEffectsSpec(),
+            targetScale = 0.7f,
+        ) + fadeOut(animationSpec = motion.fastEffectsSpec()),
+        modifier = modifier,
+    ) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = containerColor,
+            contentColor = contentColor,
+            shadowElevation = 3.dp,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string._new).uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp,
+                ),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            )
         }
     }
 }

@@ -146,4 +146,27 @@ object ULID {
 
         return timestamp
     }
+
+    /**
+     * Returns the immediate Crockford Base32 predecessor of [ulid], clamping at all zeros.
+     */
+    fun decrement(ulid: String): String {
+        if (ulid.length != len) {
+            throw IllegalArgumentException("ULID must be exactly $len characters")
+        }
+
+        val chars = ulid.uppercase().toCharArray()
+        for (i in (len - 1) downTo 0) {
+            val value = b32chars.indexOf(chars[i])
+            if (value == -1) {
+                throw IllegalArgumentException("Invalid character '${chars[i]}' at position $i")
+            }
+            if (value > 0) {
+                chars[i] = b32chars[value - 1]
+                return chars.concatToString()
+            }
+            chars[i] = b32chars[b32chars.lastIndex]
+        }
+        return "0".repeat(len)
+    }
 }

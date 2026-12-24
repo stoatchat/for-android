@@ -140,6 +140,7 @@ import chat.stoat.composables.media.attachmentPaneDragHandle
 import chat.stoat.composables.media.embeddedMediaPickerSupported
 import chat.stoat.composables.screens.chat.AttachmentManager
 import chat.stoat.composables.screens.chat.ChannelIcon
+import chat.stoat.composables.screens.chat.DrawerMenuButton
 import chat.stoat.composables.screens.chat.ReplyManager
 import chat.stoat.composables.screens.chat.TypingIndicator
 import chat.stoat.composables.screens.chat.atoms.RegularMessage
@@ -335,6 +336,18 @@ fun ChannelScreen(
 
     LaunchedEffect(channelId) {
         viewModel.switchChannel(channelId)
+    }
+    val trackAsActiveChannel =
+        !viewModel.canLoadNewer && !StoatAPI.unreads.isManuallyMarkedUnread(channelId)
+    DisposableEffect(channelId, trackAsActiveChannel) {
+        if (trackAsActiveChannel) {
+            StoatAPI.unreads.setActiveChannel(channelId)
+        }
+        onDispose {
+            if (trackAsActiveChannel) {
+                StoatAPI.unreads.clearActiveChannel(channelId)
+            }
+        }
     }
     LaunchedEffect(channelId, requestedMessageId) {
         val messageId = requestedMessageId ?: return@LaunchedEffect
@@ -984,12 +997,10 @@ fun ChannelScreen(
                     windowInsets = WindowInsets.zero,
                     navigationIcon = {
                         if (useDrawer) {
-                            IconButton(onClick = onToggleDrawer) {
-                                Icon(
-                                    painter = StoatIcons.OpenDrawer.painter(),
-                                    contentDescription = stringResource(Res.string.menu)
-                                )
-                            }
+                            DrawerMenuButton(
+                                onClick = onToggleDrawer,
+                                excludingChannelId = channelId,
+                            )
                         }
                         if (useBackButton) {
                             IconButton(onClick = backButtonAction ?: {}) {

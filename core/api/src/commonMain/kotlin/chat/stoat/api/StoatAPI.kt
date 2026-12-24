@@ -61,6 +61,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.json.Json
+import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
@@ -146,6 +147,7 @@ object StoatAPI {
 
     var selfId: String? = null
 
+    @Volatile
     var sessionToken: String = ""
         private set
     var sessionId: String = ""
@@ -178,7 +180,7 @@ object StoatAPI {
         setSessionHeader(token)
         fetchSelf()
         startSocketOps()
-        unreads.sync()
+        unreads.sync { sessionToken == token }
     }
 
     suspend fun connectWS() {
@@ -226,9 +228,18 @@ object StoatAPI {
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun connectOnce(token: String) = coroutineScope {
         val connectionReady = CompletableDeferred<Unit>()
+        val connectionHydrated = CompletableDeferred<Unit>()
         val connection = async(realtimeContext) {
-            RealtimeSocket.connect(token) {
-                connectionReady.complete(Unit)
+            RealtimeSocket.connect(
+                token,
+                onReady = { connectionReady.complete(Unit) },
+                onHydrated = { connectionHydrated.complete(Unit) },
+            )
+        }
+        val unreadSync = launch {
+            connectionHydrated.await()
+            if (sessionToken == token && unreads.shouldSyncOnReconnect()) {
+                unreads.sync { sessionToken == token }
             }
         }
 
@@ -244,6 +255,7 @@ object StoatAPI {
             }
             connection.await()
         } finally {
+            unreadSync.cancel()
             connection.cancelAndJoin()
         }
     }
@@ -326,6 +338,10 @@ object StoatAPI {
         sessionToken = ""
         sessionId = ""
 
+        socketCoroutine?.cancel()
+        pingCoroutine?.cancel()
+        reconnectRequestJob.load()?.cancel()
+
         userCache.clear()
         serverCache.clear()
         channelCache.clear()
@@ -335,10 +351,6 @@ object StoatAPI {
 
         members.clear()
         unreads.clear()
-
-        socketCoroutine?.cancel()
-        pingCoroutine?.cancel()
-        reconnectRequestJob.load()?.cancel()
 
         clearPersistentCache()
     }

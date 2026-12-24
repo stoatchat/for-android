@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import chat.stoat.composables.screens.chat.DrawerMenuButton
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
 import chat.stoat.internals.extensions.zero
@@ -52,14 +53,7 @@ fun NoCurrentChannelScreen(useDrawer: Boolean, onDrawerClicked: () -> Unit) {
                     title = {},
                     navigationIcon = {
                         if (useDrawer) {
-                            IconButton(onClick = {
-                                onDrawerClicked()
-                            }) {
-                                Icon(
-                                    painter = StoatIcons.OpenDrawer.painter(),
-                                    contentDescription = stringResource(Res.string.menu)
-                                )
-                            }
+                            DrawerMenuButton(onClick = onDrawerClicked)
                         }
                     },
                     windowInsets = WindowInsets.zero

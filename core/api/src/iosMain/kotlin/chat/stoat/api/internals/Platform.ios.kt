@@ -5,6 +5,7 @@ import co.touchlab.kermit.Logger
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSLock
 import platform.UIKit.UIDevice
 import platform.posix.CLOCK_MONOTONIC
 import platform.posix.clock_gettime_nsec_np
@@ -25,4 +26,17 @@ internal actual fun defaultHttpEngine(): HttpClientEngine = Darwin.create()
 
 internal actual fun reportMessage(message: String) {
     Logger.withTag("ErrorReporter").w { message }
+}
+
+internal actual class StateLock actual constructor() {
+    private val lock = NSLock()
+
+    actual fun <T> withLock(action: () -> T): T {
+        lock.lock()
+        try {
+            return action()
+        } finally {
+            lock.unlock()
+        }
+    }
 }

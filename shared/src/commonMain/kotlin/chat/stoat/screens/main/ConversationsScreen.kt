@@ -60,6 +60,7 @@ import chat.stoat.api.settings.NotificationSettingsProvider
 import chat.stoat.composables.generic.GroupIcon
 import chat.stoat.composables.generic.UserAvatar
 import chat.stoat.composables.generic.presenceFromStatus
+import chat.stoat.composables.screens.chat.ChannelUnreadOrPingIndicator
 import chat.stoat.core.designsystem.components.NonIdealState
 import chat.stoat.core.designsystem.icons.StoatIcons
 import chat.stoat.core.designsystem.icons.painter
@@ -319,6 +320,7 @@ private fun ConversationRow(
     val lastMessage = lastMessageId?.let { StoatAPI.messageCache[it] }
     val hasUnread = channelId != null && lastMessageId != null &&
             StoatAPI.unreads.hasUnread(channelId, lastMessageId, serverId = null)
+    val mentionCount = channelId?.let { StoatAPI.unreads.mentionCount(it, serverId = null) } ?: 0
     val isMuted = channelId != null && NotificationSettingsProvider.isChannelMuted(channelId, null)
 
     LaunchedEffect(channelId, lastMessageId) {
@@ -332,7 +334,7 @@ private fun ConversationRow(
         }
     }
 
-    val emphasis = if (hasUnread) FontWeight.SemiBold else FontWeight.Normal
+    val emphasis = if (hasUnread || mentionCount > 0) FontWeight.SemiBold else FontWeight.Normal
     ListItem(
         leadingContent = leading,
         supportingContent = lastMessage?.let { message ->
@@ -351,16 +353,15 @@ private fun ConversationRow(
                     Text(
                         text = remember(id) { lastActivityLabel(id) },
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (hasUnread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (hasUnread || mentionCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (hasUnread) {
-                        Box(
-                            Modifier
-                                .padding(top = 6.dp)
-                                .size(10.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                        )
-                    }
+                    ChannelUnreadOrPingIndicator(
+                        hasUnread = hasUnread,
+                        mentionCount = mentionCount,
+                        unreadDotSize = 10.dp,
+                        expandHorizontally = false,
+                        contentPadding = PaddingValues(top = 6.dp),
+                    )
                 }
             }
         },

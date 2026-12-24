@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -56,11 +55,7 @@ data class PlatformTabBarItem(
 )
 
 internal val PlatformTabBarItem.badgeText: String?
-    get() = when {
-        badgeCount <= 0 -> null
-        badgeCount > 99 -> "99+"
-        else -> badgeCount.toString()
-    }
+    get() = badgeCount.takeIf { it > 0 }?.let(::formatBadgeCount)
 
 /**
  * Top-level navigation bar that floats over the bottom of the screen
@@ -159,7 +154,7 @@ private fun FloatingToolbarTabItem(
         ) {
             BadgedBox(
                 badge = {
-                    item.badgeText?.let { Badge { Text(it) } }
+                    AnimatedPingBadge(count = item.badgeCount)
                 },
             ) {
                 Icon(

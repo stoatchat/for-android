@@ -46,6 +46,7 @@ data class ReadyFrame(
     val users: List<User>,
     val servers: List<Server>,
     val channels: List<Channel>,
+    val members: List<Member> = emptyList(),
     val emojis: List<Emoji>,
     @SerialName("voice_states") val voiceStates: List<ChannelVoiceState> = listOf(),
 )
