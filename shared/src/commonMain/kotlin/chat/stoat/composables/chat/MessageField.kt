@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -59,10 +60,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -440,7 +441,6 @@ fun MessageField(
     val focusRequester = remember { FocusRequester() }
 
     var selection by remember { mutableStateOf(0 to 0) }
-    val autocompleteSuggestions = remember { mutableStateListOf<AutocompleteSuggestion>() }
     val autocompleteSuggestionState = rememberLazyListState()
 
 
@@ -468,53 +468,29 @@ fun MessageField(
 
     LaunchedEffect(textFieldState.text) {
         onValueChange(tokenState.toRaw(textFieldState.text))
+        autocompleteSuggestionState.animateScrollToItem(0)
+    }
 
-        scope.launch {
-            autocompleteSuggestionState.animateScrollToItem(0)
-        }
-        autocompleteSuggestions.clear()
+    val autocompleteSuggestions = remember(textFieldState, channelId, serverId) {
+        derivedStateOf {
+            if (textFieldState.text.isBlank() || !textFieldState.selection.collapsed) {
+                return@derivedStateOf emptyList()
+            }
+            val lastWord = textFieldState.lastWord() ?: return@derivedStateOf emptyList()
+            when {
+                lastWord.startsWith(':') && !lastWord.endsWith(':') ->
+                    Autocomplete.emoji(lastWord.substring(1), emoteServerRestriction(channelId))
 
-        if (textFieldState.text.isNotBlank() &&
-            (textFieldState.selection.min == textFieldState.selection.max)
-        ) {
-            val lastWord = textFieldState.lastWord()
-            if (lastWord != null) {
-                when {
-                    lastWord.startsWith(':') && !lastWord.endsWith(':') -> {
-                        autocompleteSuggestions.addAll(
-                            Autocomplete.emoji(
-                                lastWord.substring(1),
-                                emoteServerRestriction(channelId)
-                            )
-                        )
-                    }
+                lastWord.startsWith('@') && channelId != null ->
+                    Autocomplete.userOrRole(channelId, serverId, lastWord.substring(1))
 
-                    lastWord.startsWith('@') -> {
-                        if (channelId != null && serverId != null) {
-                            autocompleteSuggestions.addAll(
-                                Autocomplete.userOrRole(
-                                    channelId,
-                                    serverId,
-                                    lastWord.substring(1)
-                                )
-                            )
-                        }
-                    }
+                lastWord.startsWith('#') && serverId != null ->
+                    Autocomplete.channel(serverId, lastWord.substring(1))
 
-                    lastWord.startsWith('#') -> {
-                        if (serverId != null) {
-                            autocompleteSuggestions.addAll(
-                                Autocomplete.channel(
-                                    serverId,
-                                    lastWord.substring(1)
-                                )
-                            )
-                        }
-                    }
-                }
+                else -> emptyList()
             }
         }
-    }
+    }.value
 
     LaunchedEffect(editMode) {
         if (editMode) {
@@ -603,16 +579,16 @@ fun MessageField(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 state = autocompleteSuggestionState
             ) {
-                items(autocompleteSuggestions.size, key = {
-                    when (val item = autocompleteSuggestions[it]) {
+                items(autocompleteSuggestions, key = { item ->
+                    when (item) {
                         is AutocompleteSuggestion.User -> item.user.id!!
                         is AutocompleteSuggestion.Channel -> item.channel.id!!
                         is AutocompleteSuggestion.Emoji -> item.shortcode
                         is AutocompleteSuggestion.Role -> item.id
                         is AutocompleteSuggestion.MassMention -> item.content
                     }
-                }) {
-                    when (val item = autocompleteSuggestions[it]) {
+                }) { item ->
+                    when (item) {
                         is AutocompleteSuggestion.User -> {
                             SuggestionChip(
                                 onClick = {

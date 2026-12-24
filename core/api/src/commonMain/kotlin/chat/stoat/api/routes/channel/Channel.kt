@@ -165,12 +165,19 @@ suspend fun fetchSingleChannel(channelId: String): Channel {
 
 suspend fun fetchGroupParticipants(channelId: String): List<User> {
     val response = StoatHttp.get("/channels/$channelId/members".api())
-        .bodyAsText()
+    val responseContent = response.bodyAsText()
+    if (!response.status.isSuccess()) {
+        throw Exception(apiError(responseContent, response.status.value))
+    }
 
-    return StoatJson.decodeFromString(
+    val users = StoatJson.decodeFromString(
         ListSerializer(User.serializer()),
-        response
+        responseContent
     )
+    users.forEach { user ->
+        user.id?.let { StoatAPI.userCache.getOrPut(it) { user } }
+    }
+    return users
 }
 
 suspend fun createInvite(channelId: String): ServerInvite {

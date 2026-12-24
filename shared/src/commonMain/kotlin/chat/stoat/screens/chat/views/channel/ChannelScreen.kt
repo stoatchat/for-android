@@ -118,6 +118,7 @@ import chat.stoat.api.internals.ChannelUtils
 import chat.stoat.api.internals.PermissionBit
 import chat.stoat.api.internals.elapsedRealtimeMillis
 import chat.stoat.api.internals.has
+import chat.stoat.api.routes.channel.fetchGroupParticipants
 import chat.stoat.api.routes.channel.react
 import chat.stoat.api.routes.microservices.gifbox.GifboxGif
 import chat.stoat.api.settings.Experiments
@@ -220,6 +221,7 @@ import io.github.vinceglb.filekit.mimeType
 import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.parent
 import io.github.vinceglb.filekit.write
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -336,6 +338,23 @@ fun ChannelScreen(
 
     LaunchedEffect(channelId) {
         viewModel.switchChannel(channelId)
+    }
+    val groupRecipients = StoatAPI.channelCache[channelId]
+        ?.takeIf { it.channelType == ChannelType.Group }
+        ?.recipients.orEmpty()
+    val hasMissingGroupParticipants by remember(groupRecipients) {
+        derivedStateOf { groupRecipients.any { it !in StoatAPI.userCache } }
+    }
+    LaunchedEffect(channelId, groupRecipients, hasMissingGroupParticipants) {
+        if (hasMissingGroupParticipants) {
+            try {
+                fetchGroupParticipants(channelId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.withTag("ChannelScreen").w(e) { "Failed to fetch group participants" }
+            }
+        }
     }
     val trackAsActiveChannel =
         !viewModel.canLoadNewer && !StoatAPI.unreads.isManuallyMarkedUnread(channelId)
