@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.dialogs.compose.rememberCameraPickerLauncher
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import platform.Foundation.NSNotificationCenter
@@ -22,6 +23,8 @@ import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSValue
 import platform.UIKit.CGRectValue
 import platform.UIKit.UIApplication
+import platform.UIKit.UIImagePickerController
+import platform.UIKit.UIImagePickerControllerSourceType
 import platform.UIKit.UIKeyboardFrameEndUserInfoKey
 import platform.UIKit.UIKeyboardWillChangeFrameNotification
 import platform.UIKit.UIWindow
@@ -32,7 +35,22 @@ actual fun rememberCameraCapture(
     onCaptured: (PlatformFile) -> Unit,
     onCouldNotCreateFile: () -> Unit,
     onNoCameraApp: () -> Unit,
-): () -> Unit = remember(onNoCameraApp) { onNoCameraApp }
+): () -> Unit {
+    // Kept in the cache, saving it to Photos would need another permission prompt
+    val launcher = rememberCameraPickerLauncher { file -> file?.let(onCaptured) }
+    return remember(launcher, onNoCameraApp) {
+        {
+            if (UIImagePickerController.isSourceTypeAvailable(
+                    UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
+                )
+            ) {
+                launcher.launch()
+            } else {
+                onNoCameraApp()
+            }
+        }
+    }
+}
 
 @Composable
 actual fun hasHardwareKeyboard(): Boolean = false
