@@ -218,7 +218,7 @@
     <string name="friends">Arkadaşlar</string>
     <string name="friends_incoming_requests">Gelen İstekler</string>
     <string name="friends_outgoing_requests">Giden İstekler</string>
-    <string name="status_offline">Aktif Değil</string>
+    <string name="status_offline">Çevrimdışı</string>
     <string name="oss_attribution_tap_to_view_license">Lisansı görüntülemek için dokunun</string>
     <string name="emoji_category_smileys">Yüzler &amp; Duygular</string>
     <string name="badge_team_member_alt">Stoat ekibi üyesi</string>
@@ -254,20 +254,20 @@
     <string name="create_group_action">Oluştur</string>
     <string name="channel_age_gate_dob_month">Ay</string>
     <string name="channel_age_gate_dob_year">Yıl</string>
-    <string name="channel_age_gate_dob_proceed">İlerleme</string>
+    <string name="channel_age_gate_dob_proceed">İlerle</string>
     <string name="channel_age_gate_dob_cancel">İptal</string>
     <string name="channel_age_gate_dob_too_young">Bu kanalı görüntülemek için 18 yaşında veya üzerinde olmalısın.</string>
     <string name="channel_age_gate_dob_invalid_future">Gelecek bir zamanda doğmuş olamazsın.</string>
     <string name="channel_age_gate_dob_invalid_unlikely">%1$d 'den önce doğmuş olamazsın.</string>
     <string name="system_message_channel_description_changed_alt">Kanal açıklaması değişti</string>
     <string name="system_message_channel_renamed_alt">Kanal yeniden adlandırıldı</string>
-    <string name="system_message_user_removed_alt">Kullanıcı kaldırıldı</string>
+    <string name="system_message_user_removed_alt">Kullanıcı çıkarıldı</string>
     <string name="system_message_user_added_alt">Kullanıcı eklendi</string>
     <string name="system_message_user_banned_alt">Kullanıcı yasaklandı</string>
     <string name="system_message_user_kicked_alt">Kullanıcı atıldı</string>
     <string name="system_message_user_left_alt">Kullanıcı ayrıldı</string>
     <string name="system_message_text_alt">Sistem mesajı</string>
-    <string name="system_message_ownership_changed">%1$s sahipliği %2$s'ye devretti</string>
+    <string name="system_message_ownership_changed">%1$s, sahipliği %2$s kullanıcısına devretti</string>
     <string name="system_message_channel_icon_changed">%1$s kanal ikonunu değiştirdi</string>
     <string name="system_message_user_banned">%1$s yasaklandı</string>
     <string name="system_message_user_kicked">%1$s atıldı</string>
@@ -292,8 +292,8 @@
     <string name="attachment_preview_remove">Kaldır</string>
     <string name="attachment_preview_close">Kapat</string>
     <string name="message_field_denied_platform_moderation">Bu, moderasyon ekibimizden gelen bildirimler için güvenilir bir kanaldır. Buraya mesaj gönderemezsiniz.</string>
-    <string name="emote_info_from_server">%1$s'den</string>
-    <string name="emote_info_from_server_unknown">Özel bir sunucudan</string>
+    <string name="emote_info_from_server">%1$s sunucusundan</string>
+    <string name="emote_info_from_server_unknown">Gizli bir sunucudan</string>
     <string name="system_message_channel_renamed">%1$s kanalının adı %2$s olarak değiştirildi</string>
     <string name="status_invisible_explainer">Stoat'ı her zamanki gibi kullanabileceksiniz, ancak diğer insanlara çevrimiçi olarak görünmeyeceksiniz.</string>
     <string name="programming_language_default">Düz Metin</string>
@@ -305,8 +305,8 @@
     <string name="message_blocked">Engellenmiş mesaj</string>
     <string name="message_failed_to_send">Gönderim başarısız oldu, seçenekler için uzun basın</string>
     <string name="message_embed_special_youtube_switch_alt">Videoyu YouTube'dan oynatmak için dokunun</string>
-    <string name="system_message_user_removed">%1$s, %2$s'yi kaldırdı</string>
-    <string name="system_message_user_added">%1$s , %2$s'yi ekledi</string>
+    <string name="system_message_user_removed">%1$s, %2$s kullanıcısını çıkardı</string>
+    <string name="system_message_user_added">%1$s , %2$s kullanıcısını ekledi</string>
     <string name="server_context_sheet_actions_leave_confirm_eyebrow">Davet edilene kadar tekrar katılamayacaksınız.</string>
     <string name="server_context_sheet_actions_leave_confirm_no">Kal</string>
     <string name="user_info_sheet_user_not_found">Bu kullanıcı çözümlenemiyor</string>
@@ -640,7 +640,7 @@
     <string name="voice_message_silent">Herhangi bir ses algılanmadı. Mikrofonunuzu kontrol edin ve tekrar deneyin.</string>
     <string name="message_jump_failed">Bu mesaj yüklenemedi</string>
     <string name="voice_message_start_recording">Sesli mesaj kaydet</string>
-    <string name="system_message_message_pinned_alt">Sabitlenmiş mesaj</string>
+    <string name="system_message_message_pinned_alt">Mesaj sabitlendi</string>
     <string name="system_message_message_unpinned">%1$s bu kanaldaki bir mesajın sabitlemesini kaldırdı</string>
     <string name="voice_message_slide_to_cancel">İptal etmek için kaydır</string>
     <string name="voice_message_recording_failed">Sesli mesaj kaydedilemedi.</string>
@@ -718,7 +718,7 @@
     <string name="channel_search_sort_oldest">En eski</string>
     <string name="invite_open_server">Aç</string>
     <plurals name="system_message_call_duration_hours">
-        <item quantity="one">.%1$d saat</item>
+        <item quantity="one">%1$d saat</item>
         <item quantity="other">%1$d saat</item>
     </plurals>
     <plurals name="system_message_call_duration_minutes">
@@ -735,7 +735,7 @@
     </plurals>
     <plurals name="system_message_call_duration_years">
         <item quantity="one">%1$d yıl</item>
-        <item quantity="other">%1$dyıll yıl</item>
+        <item quantity="other">%1$d yıl</item>
     </plurals>
     <string name="settings_appearance_theme_default">Varsayılan tema</string>
     <string name="voice_message_temp_review_title">Tamam mı?</string>
@@ -1315,5 +1315,30 @@
     <string name="about_full_name_android">Android için Stoat</string>
     <string name="about_full_name_ios">iOS için Stoat</string>
     <string name="about_full_name_generic">Mobil için Stoat (Çoklu Platform)</string>
-    <string name="message_embed_special_twitch_switch_alt">Twitch'ten video izlemek için tıkla</string>
+    <string name="message_embed_special_twitch_switch_alt">Twitch videosunu izlemek için dokunun</string>
+    <string name="message_embed_special_streamable_switch_alt">Streamable'dan videoyu oynatmak için dokunun</string>
+    <string name="message_embed_special_xdotcom_replies_alt">Yanıtlar</string>
+    <string name="message_embed_special_xdotcom_reposts_alt">Yeniden Paylaşımlar</string>
+    <string name="message_embed_special_xdotcom_likes_alt">Beğeniler</string>
+    <string name="message_embed_special_xdotcom_views_alt">Görüntülemeler</string>
+    <string name="message_context_sheet_actions_pin">Mesajı sabitle</string>
+    <string name="message_context_sheet_actions_unpin">Mesaj sabitlemesini kaldır</string>
+    <string name="message_context_sheet_actions_pin_failed">Mesaj sabitlenemedi. Lütfen tekrar deneyin.</string>
+    <string name="message_context_sheet_actions_unpin_failed">Mesaj sabitlemesi kaldırılamadı. Lütfen tekrar deneyin.</string>
+    <string name="channel_category_collapse">Kategoriyi daralt</string>
+    <string name="channel_category_expand">Kategoriyi genişlet</string>
+    <string name="media_viewer_speed_boost">2x</string>
+    <string name="media_viewer_speed_lock_hint">Aşağı kaydırarak 2x hızına sabitleyin</string>
+    <string name="media_viewer_speed_lock_release">2x hızında sabitlemek için bırakın</string>
+    <string name="media_viewer_speed_unlock_release">2x hızını açmak için bırakın</string>
+    <plurals name="media_viewer_seek_seconds">
+        <item quantity="one">%1$d saniye</item>
+        <item quantity="other">%1$d saniye</item>
+    </plurals>
+    <string name="settings_chat_interactive_embeds_spotify">Spotify</string>
+    <string name="settings_chat_interactive_embeds_soundcloud">SoundCloud</string>
+    <string name="settings_chat_interactive_embeds_bandcamp">Bandcamp</string>
+    <string name="settings_chat_interactive_embeds_twitch">Twitch</string>
+    <string name="settings_chat_interactive_embeds_streamable">Streamable</string>
+    <string name="gif_open_link">Bağlantıyı aç</string>
 </resources>
