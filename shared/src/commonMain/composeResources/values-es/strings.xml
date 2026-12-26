@@ -288,7 +288,7 @@
     <string name="user_info_sheet_category_bio">Biografía</string>
     <string name="user_info_sheet_bio_empty">Este usuario aún no ha establecido una bio.</string>
     <string name="user_info_sheet_category_roles">Roles</string>
-    <string name="user_info_sheet_category_joined">Se unió en</string>
+    <string name="user_info_sheet_category_joined">Se unió a</string>
     <string name="user_info_sheet_add_friend">Añadir Amigo</string>
     <string name="user_info_sheet_decline_request">Declinar</string>
     <string name="user_info_sheet_cancel_request">Cancelar Solicitud</string>
@@ -1347,4 +1347,18 @@
     <string name="settings_chat_interactive_embeds_twitch">Twitch</string>
     <string name="settings_chat_interactive_embeds_streamable">Streamable</string>
     <string name="gif_open_link">Abrir enlace</string>
+    <string name="about_full_name_android">Stoat para Android</string>
+    <string name="about_full_name_ios">Stoat para iOS</string>
+    <string name="about_full_name_generic">Stoat para móvil (multiplataforma)</string>
+    <string name="channel_category_collapse">Ocultar categoría</string>
+    <string name="channel_category_expand">Expandir categoría</string>
+    <string name="media_viewer_speed_boost">2x</string>
+    <string name="media_viewer_speed_lock_hint">Desliza hacia abajo para fijar la velocidad 2x</string>
+    <string name="media_viewer_speed_lock_release">Suelta para fijar la velocidad 2x</string>
+    <string name="media_viewer_speed_unlock_release">Suelta para desbloquear la velocidad 2x</string>
+    <plurals name="media_viewer_seek_seconds">
+        <item quantity="one">%1$d segundo</item>
+        <item quantity="many">%1$d segundos</item>
+        <item quantity="other">%1$d segundos</item>
+    </plurals>
 </resources>

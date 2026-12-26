@@ -8,4 +8,24 @@
     <string name="_new">New</string>
     <string name="retry">Retry</string>
     <string name="lets_go">Let's go</string>
+    <string name="loading">Fetching some info, hang in there…</string>
+    <string name="rate_limit_toast">Hold your horses! You're doing that too often in a short amount of time.</string>
+    <string name="terms_of_service">Terms of Service</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="community_guidelines">Community Guidelines</string>
+    <string name="login_onboarding_heading">Find your community, connect with the world.</string>
+    <string name="login_onboarding_body">Stoat is one of the best ways to stay connected with your friends and community, anywhere, anytime.</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="show_password">Show password</string>
+    <string name="signup">Sign Up</string>
+    <string name="resend">Resend</string>
+    <string name="send_email">Send email</string>
+    <string name="login">Log In</string>
+    <string name="service_health_alert">Currently ongoing</string>
+    <string name="service_health_alert_body_default">We are currently experiencing issues with our services. Please check our status page for updates.</string>
+    <string name="service_health_alert_actions_default">Learn more</string>
+    <string name="service_health_alert_actions_dismiss">Dismiss</string>
+    <string name="could_not_log_in_heading">There was a problem logging you in</string>
 </resources>

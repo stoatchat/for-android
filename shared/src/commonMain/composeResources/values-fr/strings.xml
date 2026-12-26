@@ -22,7 +22,7 @@
     <string name="report_user_preview">Utilisateur sélectionné :</string>
     <string name="report_reason_content_promotes_harm">Incite à nuire à d'autres ou à soi-même</string>
     <string name="report_reason_content_other">Autre</string>
-    <string name="report_reason_user_spam_abuse">Utilisation abusive de la plateforme par du spam ou des comportements similaires</string>
+    <string name="report_reason_user_spam_abuse">Utilisation abusive de la plateforme par du spam ou d'autres comportements similaires</string>
     <string name="report_reason_user_impersonation">Usurpation d’identité</string>
     <string name="report_reason_user_ban_evasion">Évasion de bannissement</string>
     <string name="report_reason_additional_hint">Toutes informations supplémentaires susceptibles de nous aider dans notre enquête. Optionnel.</string>
@@ -119,7 +119,7 @@
     <string name="mfa_type_otp">Utiliser un mot de passe à usage unique</string>
     <string name="reply_mention_off">@ désactivé</string>
     <string name="check_mail">Vérifiez vos e-mails !</string>
-    <string name="onboarding_welcome">Bienvenue !</string>
+    <string name="onboarding_welcome">Bienvenue !</string>
     <string name="onboarding_others">Les autres vous trouveront, vous reconnaîtront et vous mentionneront sous ce nom.</string>
     <string name="mfa_password_header">Entrez votre mot de passe</string>
     <string name="unknown">Inconnu</string>
@@ -152,7 +152,7 @@
     <string name="add_attachment_alt">Ajouter une pièce jointe</string>
     <string name="remove_attachment_alt">Supprimer la pièce jointe</string>
     <string name="login_onboarding_heading">Trouvez votre communauté, connectez-vous au monde.</string>
-    <string name="onboarding_lead">Il est temps de choisir votre nom d'utilisateur !</string>
+    <string name="onboarding_lead">Il est temps de choisir votre nom d'utilisateur !</string>
     <string name="mfa_type_recovery">Utiliser un code de récupération</string>
     <string name="about">À propos</string>
     <string name="reply_mention_on">@ activé</string>
@@ -446,7 +446,7 @@
     <string name="report_reason_content_illegal_hacking">Piratage ou craquage illégal</string>
     <string name="message_context_sheet_actions_delete_confirmation_body">Il sera perdu pour toujours (très longtemps !)</string>
     <string name="user_info_sheet_open">Ouvrir les informations de l’utilisateur</string>
-    <string name="member_context_sheet_open">Ouvrir les options du membre</string>
+    <string name="member_context_sheet_open">Ouvrir les options de membre</string>
     <string name="member_context_sheet_remove_from_channel">Retirer de %1$s</string>
     <string name="rate_limit_toast">Du calme ! Tu fais ça trop souvent en peu de temps.</string>
     <string name="service_health_alert">En cours</string>
@@ -619,7 +619,7 @@
     <string name="friends_scan_qr_result_sheet_invalid_title">Le QR code est invalide</string>
     <string name="friends_scan_qr_result_sheet_missing_permission_title">Permission d'appareil photo manquante</string>
     <string name="friends_add_by_tag_sheet_invalid_clipboard">Le presse-papiers ne contient pas un nom d'utilisateur et un tag valide.</string>
-    <string name="friends_scan_qr_result_sheet_missing_permission_description">Vous devez autoriser la caméra à scanner les QR codes.</string>
+    <string name="friends_scan_qr_result_sheet_missing_permission_description">Vous devez autoriser l'accès à la caméra pour scanner les QR codes.</string>
     <string name="friends_add_by_tag_sheet_description">Vous pouvez ajouter des amis avec leur %1$snom d'utilisateur%3$s et leur %2$stag%3$s. Par exemple, si son nom d'utilisateur est %1$sToast%3$s et son tag est %2$s1234%3$s, vous pouvez l'ajouter avec %1$sToast%3$s#%2$s1234%3$s.</string>
     <string name="friends_add_by_tag_sheet_paste_from_clipboard">Coller depuis le presse-papiers</string>
     <string name="settings_account_password">Mot de passe</string>
@@ -825,8 +825,8 @@
     <string name="status_rate_limited_description_unknown">Vous avez changé votre statut à quelques reprises dans une courte période de temps. Attendez un instant, et essayez à nouveau.</string>
     <plurals name="status_rate_limited_seconds">
         <item quantity="one">%1$d seconde</item>
-        <item quantity="many">%1$d secondes</item>
-        <item quantity="other">secondes</item>
+        <item quantity="many">%1$d de secondes</item>
+        <item quantity="other">%1$d secondes</item>
     </plurals>
     <string name="user_info_sheet_role_update_failed">Les rôles de ce membre ne pouvait pas être changés.</string>
     <string name="media_viewer_fullscreen">Entrez en plein écran</string>
@@ -1270,7 +1270,7 @@
     <string name="message_embed_special_xdotcom_views_alt">Vues</string>
     <string name="channel_info_sheet_leave_group_confirm_eyebrow">Tu ne pourras pas réintégrer ce groupe à moins d'y être invité(e) à nouveau.</string>
     <string name="channel_info_sheet_leave_group_silently">Partir en silence</string>
-    <string name="close_dm">Fermer le message privé</string>
+    <string name="close_dm">Fermer la conversation</string>
     <string name="close_dm_confirm_body">Cela supprime la conversation de la liste des messages privés, tant pour vous que pour %1$s. Rien n'est supprimé du serveur, l'historique complet réapparaîtra donc si l'un de vous deux ouvre à nouveau la conversation privée.</string>
     <string name="user_info_sheet_manage_roles">Gérer</string>
     <string name="user_info_sheet_manage_roles_done">Terminé</string>
@@ -1291,7 +1291,7 @@
     <string name="emoji_unfavourite">Retirer l'émoji des favoris</string>
     <string name="emoji_info">Informations sur l'émoji</string>
     <string name="voice_audio_settings_mute_user">Désactiver le son de l'utilisateur</string>
-    <string name="voice_audio_settings_mute_stream">Couper le son du stream</string>
+    <string name="voice_audio_settings_mute_stream">Désactiver le son du stream</string>
     <string name="voice_audio_settings_volume">Volume</string>
     <string name="voice_audio_settings_reset">Réinitialiser à 100 %</string>
     <string name="voice_custom_volume">Volume : %1$d%</string>
@@ -1302,7 +1302,7 @@
     <string name="settings_account_username_edit_discriminator_hint">Le numéro à 4 chiffres qui suit le signe # ne peut pas être modifié.</string>
     <string name="settings_account_username_edit_password">Mot de passe actuel</string>
     <string name="settings_account_username_edit_confirm">Modifier</string>
-    <string name="settings_account_username_edit_cancel">Restez à jour</string>
+    <string name="settings_account_username_edit_cancel">Rester à jour</string>
     <string name="settings_account_username_change_success">Votre nom d'utilisateur a été modifié.</string>
     <string name="settings_account_removal">Suppression du compte</string>
     <string name="settings_account_delete">Supprimer le compte</string>
@@ -1341,4 +1341,24 @@
     <string name="markdown_preview_unrenderable">Ce fichier est trop imbriqué pour être affiché en toute sécurité, il s'affiche donc sous forme de texte brut.</string>
     <string name="markdown_link_confirm_description">Ce lien provient d'un fichier partagé par quelqu'un. Il mène vers :</string>
     <string name="markdown_link_blocked">Ce type de lien ne peut pas être ouvert à partir d'un fichier</string>
+    <string name="close_dm_confirm">Fermer votre conversation avec %1$s ?</string>
+    <string name="close_dm_confirm_yes">Fermer la conversation</string>
+    <string name="close_dm_failed">Echec lors de la fermeture de la conversation. Veuillez réessayer.</string>
+    <string name="voice_audio_settings_stream_title">Diffusion en direct de %1$s</string>
+    <string name="voice_audio_settings_mute_user_description">Ne désactive le son de cet utilisateur uniquement pour vous</string>
+    <string name="voice_audio_settings_mute_stream_description">Ne désactive le son de cette diffusion uniquement pour vous</string>
+    <string name="message_embed_special_xdotcom_likes_alt">J'aime</string>
+    <string name="channel_category_collapse">Réduire la catégorie</string>
+    <string name="channel_category_expand">Développer la catégorie</string>
+    <string name="user_info_sheet_mutuals">Amis en commun</string>
+    <string name="media_viewer_speed_boost">x2</string>
+    <string name="media_viewer_speed_lock_hint">Glissez vers le bas pour maintenir la vitesse ×2</string>
+    <string name="media_viewer_speed_lock_release">Relâchez pour maintenir la vitesse ×2</string>
+    <string name="media_viewer_speed_unlock_release">Relâchez pour désactiver la vitesse ×2</string>
+    <string name="voice_locally_muted">Rendu muet de votre côté</string>
+    <plurals name="media_viewer_seek_seconds">
+        <item quantity="one">%1$d seconde</item>
+        <item quantity="many">%1$d secondes</item>
+        <item quantity="other">%1$d secondes</item>
+    </plurals>
 </resources>

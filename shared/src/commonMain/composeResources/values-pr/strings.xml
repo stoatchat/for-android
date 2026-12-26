@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="back">← Abaft</string>
+    <string name="next">Next, matey</string>
+    <string name="ok">Aye</string>
+    <string name="cancel">Belay</string>
+    <string name="share">Share, matey</string>
+    <string name="_new">New, matey</string>
+    <string name="retry">Try again, matey</string>
 </resources>
