@@ -94,6 +94,11 @@ object RealtimeSocket {
     @Volatile
     private var lastFrameAtElapsedRealtime: Long? = null
 
+    /** Goes up on every connection, so you can tell whether messages could have been missed since. */
+    @Volatile
+    var connectionId = 0
+        private set
+
     private var _disconnectionState = mutableStateOf(DisconnectionState.Reconnecting)
     val disconnectionState: DisconnectionState
         get() = _disconnectionState.value
@@ -148,6 +153,7 @@ object RealtimeSocket {
                                 )
                             ) {
                                 connectionReady = true
+                                connectionId++
                                 updateDisconnectionState(DisconnectionState.Connected)
                                 pushReconnectEvent()
                                 onReady()
