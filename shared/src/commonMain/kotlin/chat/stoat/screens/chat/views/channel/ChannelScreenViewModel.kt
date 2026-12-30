@@ -114,6 +114,10 @@ class ChannelScreenViewModel(
     /** The connection the list is up to date on, or null if we might've missed something. */
     private var syncedConnectionId: Int? = null
 
+    /** New messages have to wait when this is true, or they'd hide the ones we missed. */
+    private val mightHaveGap: Boolean
+        get() = isShowingCached && syncedConnectionId == null
+
     /** Anything the socket sends while the latest page is loading. */
     private var changesDuringLoad: MutableList<Any>? = null
 
@@ -249,11 +253,12 @@ class ChannelScreenViewModel(
 
     private fun showCachedTimeline(id: String) {
         if (!canReadHistory()) return
-        val cached = timelineCache.restore(id, RealtimeSocket.connectionId, StoatAPI.messageCache)
-            ?: return
+        val connectionId = RealtimeSocket.connectionId
+        val cached = timelineCache.restore(id, connectionId, StoatAPI.messageCache) ?: return
 
         updateItems(id) { cached.map { (message, mdAst) -> message.toItem(mdAst) } }
         isShowingCached = true
+        syncedConnectionId = connectionId.takeIf { timelineCache.isUpToDate(id, it) }
         didInitialChannelFetch = true
         // The list keeps its position between channels, so start this one at the bottom
         scrollRequest = ChannelScrollRequest.Bottom(++requestSequence)
@@ -893,19 +898,27 @@ class ChannelScreenViewModel(
         requestScrollToBottom: Boolean = false,
     ) {
         loadMessagesJob = viewModelScope.launch {
-            try {
-                replaceWithLatest(amount, markLastAsRead, requestScrollToBottom)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                isInitialLoading = false
-                Logger.withTag("ChannelScreenViewModel").e { "Failed to fetch latest messages: " + e.stackTraceToString() }
+            var retryDelay = 5.seconds
+            while (true) {
+                try {
+                    replaceWithLatest(amount, markLastAsRead, requestScrollToBottom)
+                    return@launch
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    isInitialLoading = false
+                    Logger.withTag("ChannelScreenViewModel").e { "Failed to fetch latest messages: " + e.stackTraceToString() }
+                }
+                // Don't leave old messages on screen forever, keep trying until we get the real ones
+                if (!isShowingCached) return@launch
+                delay(retryDelay)
+                retryDelay = (retryDelay * 2).coerceAtMost(30.seconds)
             }
         }
     }
 
     fun loadOlder(amount: Int = 50) {
-        if (!canLoadOlder || isLoadingOlder || isLoadingNewer || isJumpLoading) return
+        if (isShowingCached || !canLoadOlder || isLoadingOlder || isLoadingNewer || isJumpLoading) return
         val expectedChannelId = channelId ?: return
         val oldestId = loadedMessageIds().minOrNull() ?: return
 
@@ -1173,7 +1186,7 @@ class ChannelScreenViewModel(
                         }
                         it.id?.let { messageId -> StoatAPI.messageCache[messageId] = it }
 
-                        if (canLoadNewer) {
+                        if (canLoadNewer || mightHaveGap) {
                             hasUnseenNewMessages = true
                             return@onEach
                         }
@@ -1355,6 +1368,8 @@ class ChannelScreenViewModel(
                         if (canLoadNewer) {
                             hasUnseenNewMessages = true
                         } else {
+                            isShowingCached = true
+                            canLoadOlder = false
                             loadLatest(markLastAsRead = true)
                         }
                         clearAllTypingUsers()

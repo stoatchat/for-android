@@ -40,7 +40,7 @@ class ChannelTimelineCache(
             RestoredMessage(message, cached.mdAst.takeIf { message.content == cached.content })
         }
         // After a reconnect we may have missed some, and showing the rest would hide the gap
-        val arrivedSince = if (timeline.connectionId == connectionId) {
+        val arrivedSince = if (isUpToDate(channelId, connectionId)) {
             val newestId = timeline.messages.firstOrNull()?.id.orEmpty()
             loadedMessages.values
                 .filter { it.channel == channelId && it.id.orEmpty() > newestId }
@@ -53,6 +53,10 @@ class ChannelTimelineCache(
             .take(maxMessages)
             .ifEmpty { null }
     }
+
+    /** False if we've reconnected since, as we could've missed messages in between. */
+    fun isUpToDate(channelId: String, connectionId: Int): Boolean =
+        timelines[channelId]?.connectionId == connectionId
 
     fun forget(channelId: String) {
         timelines.remove(channelId)

@@ -3,8 +3,10 @@ package chat.stoat.screens.chat.views.channel
 import chat.stoat.core.model.schemas.Message
 import com.mikepenz.markdown.model.State
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChannelTimelineCacheTest {
@@ -54,6 +56,16 @@ class ChannelTimelineCacheTest {
         cache.save(CHANNEL, cached(1, 2), connectionId = 1)
 
         assertEquals(ids(2, 1), restoredIds(2, message(1), message(2), message(9)))
+    }
+
+    @Test
+    fun isOnlyUpToDateOnTheConnectionItWasSavedOn() {
+        assertFalse(cache.isUpToDate(CHANNEL, connectionId = 1))
+
+        cache.save(CHANNEL, cached(1), connectionId = 1)
+
+        assertTrue(cache.isUpToDate(CHANNEL, connectionId = 1))
+        assertFalse(cache.isUpToDate(CHANNEL, connectionId = 2))
     }
 
     @Test
