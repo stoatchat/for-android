@@ -124,6 +124,10 @@ fun MainViewController(): UIViewController {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             StoatApp(WindowSizeClass.calculateFromSize(DpSize(maxWidth, maxHeight)))
 
+            IosInvites.currentCode?.let { code ->
+                IosInviteScreen(inviteCode = code, onFinish = IosInvites::dismiss)
+            }
+
             IosToasts.current?.let { (message, duration) ->
                 LaunchedEffect(message) {
                     delay(if (duration == ToastDuration.Long) 4.seconds else 2.seconds)

@@ -57,10 +57,7 @@ internal class IosAttachmentViewer : AttachmentViewer {
 
 internal class IosInviteLinks : InviteLinks {
     @Composable
-    override fun rememberOpener(): (String) -> Unit {
-        val uriHandler = LocalUriHandler.current
-        return remember(uriHandler) { { uriHandler.openUri(it) } }
-    }
+    override fun rememberOpener(): (String) -> Unit = remember { { IosInvites.open(it) } }
 }
 
 internal class IosVoiceCalls : VoiceCalls {
