@@ -50,6 +50,8 @@ import chat.stoat.core.model.data.STOAT_FILES
 import chat.stoat.core.model.schemas.Invite
 import chat.stoat.core.model.schemas.InviteJoined
 import chat.stoat.core.model.util.RsResult
+import chat.stoat.navigation.Navigator
+import chat.stoat.navigation.Route
 import chat.stoat.platform.StoatAppTheme
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.invite_already_member
@@ -62,6 +64,8 @@ import chat.stoat.shared.resources.invite_join
 import chat.stoat.shared.resources.invite_message
 import chat.stoat.shared.resources.invite_open_server
 import chat.stoat.shared.resources.unknown
+import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -81,13 +85,13 @@ object IosInvites {
 
 /** Mirrors Android's InviteScreen, with the banner drawn by RemoteImage instead of Glide. */
 @Composable
-internal fun IosInviteScreen(inviteCode: String, onFinish: () -> Unit) {
+internal fun IosInviteScreen(inviteCode: String, navigator: Navigator, onFinish: () -> Unit) {
     val scope = rememberCoroutineScope()
     var inviteResult by remember(inviteCode) { mutableStateOf<RsResult<Invite, StoatAPIError>?>(null) }
     var joinResult by remember(inviteCode) { mutableStateOf<RsResult<InviteJoined, StoatAPIError>?>(null) }
 
     LaunchedEffect(inviteCode) {
-        inviteResult = fetchInviteByCode(inviteCode)
+        inviteResult = inviteRequest { fetchInviteByCode(inviteCode) }
     }
 
     LaunchedEffect(joinResult) {
@@ -189,12 +193,10 @@ internal fun IosInviteScreen(inviteCode: String, onFinish: () -> Unit) {
                         Row {
                             Button(onClick = {
                                 if (alreadyMember) {
-                                    invite?.channelId?.let {
-                                        scope.launch { ActionChannel.send(Action.SwitchChannel(it)) }
-                                    }
                                     onFinish()
+                                    invite?.channelId?.let { navigator.openChannel(it) }
                                 } else {
-                                    scope.launch { joinResult = joinInviteByCode(inviteCode) }
+                                    scope.launch { joinResult = inviteRequest { joinInviteByCode(inviteCode) } }
                                 }
                             }) {
                                 Text(
@@ -214,6 +216,27 @@ internal fun IosInviteScreen(inviteCode: String, onFinish: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** Being offline throws instead of returning an error, so turn that into one the screen can show. */
+private suspend fun <V> inviteRequest(
+    request: suspend () -> RsResult<V, StoatAPIError>,
+): RsResult<V, StoatAPIError> = try {
+    request()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Logger.withTag("IosInviteScreen").w(e) { "Invite request failed" }
+    RsResult.err(StoatAPIError("RequestFailed"))
+}
+
+/** Leaves whatever is on top, such as Discover, so the channel is actually visible. */
+private fun Navigator.openChannel(channelId: String) {
+    when (popToRoot()) {
+        Route.Main.Home -> navigate(Route.Main.Conversation(channelId))
+        // The chat screen picks this up once it's back on screen
+        else -> ActionChannel.trySend(Action.SwitchChannel(channelId))
     }
 }
 

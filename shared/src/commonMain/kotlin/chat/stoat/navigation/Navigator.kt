@@ -34,6 +34,12 @@ class Navigator(
         backStack.subList(0, backStack.lastIndex).clear()
     }
 
+    /** Goes back to the first screen, and returns which one that is. */
+    fun popToRoot(): NavKey {
+        clearAbove(0)
+        return backStack.first()
+    }
+
     fun scopedTo(key: NavKey): Navigator = Navigator(backStack, key)
 
     private fun anchorIndex(): Int? =

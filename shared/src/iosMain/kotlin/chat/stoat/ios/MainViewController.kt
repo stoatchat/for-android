@@ -122,11 +122,14 @@ fun MainViewController(): UIViewController {
     initialise()
     return ComposeUIViewController {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            StoatApp(WindowSizeClass.calculateFromSize(DpSize(maxWidth, maxHeight)))
-
-            IosInvites.currentCode?.let { code ->
-                IosInviteScreen(inviteCode = code, onFinish = IosInvites::dismiss)
-            }
+            StoatApp(
+                WindowSizeClass.calculateFromSize(DpSize(maxWidth, maxHeight)),
+                overlay = { navigator ->
+                    IosInvites.currentCode?.let { code ->
+                        IosInviteScreen(code, navigator, onFinish = IosInvites::dismiss)
+                    }
+                },
+            )
 
             IosToasts.current?.let { (message, duration) ->
                 LaunchedEffect(message) {

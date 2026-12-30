@@ -2,12 +2,15 @@ package chat.stoat.composables.screens.services
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,14 +28,20 @@ import chat.stoat.api.buildUserAgent
 import chat.stoat.core.model.data.STOAT_INVITES
 import chat.stoat.core.model.data.STOAT_WEB_APP
 import chat.stoat.platform.InviteLinks
+import chat.stoat.shared.resources.Res
+import chat.stoat.shared.resources.mfa_prompt_load_error_title
+import chat.stoat.shared.resources.retry
 import chat.stoat.ui.theme.ThemeCompat
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import platform.CoreGraphics.CGRectMake
+import platform.Foundation.NSError
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLRequest
 import platform.UIKit.UIApplication
@@ -49,6 +58,7 @@ import platform.darwin.NSObject
 @Composable
 actual fun ColumnScope.DiscoverView() {
     var showPlaceholder by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
     val animatedAlpha by animateFloatAsState(
         targetValue = if (showPlaceholder) 1f else 0f,
         label = "discoverViewPlaceholderAlpha"
@@ -62,13 +72,27 @@ actual fun ColumnScope.DiscoverView() {
         DiscoverNavigationDelegate(
             onInvite = { openInvite(it) },
             onFinished = { webView ->
+                failed = false
                 webView.evaluateJavaScript(discoverScript(themeMap), completionHandler = null)
                 scope.launch {
                     delay(1000) // to prevent flickering, same as Android
                     showPlaceholder = false
                 }
             },
+            // Once the page is up, a link that doesn't load shouldn't hide it
+            onFailed = { if (showPlaceholder) failed = true },
         )
+    }
+
+    val webView = remember {
+        WKWebView(CGRectMake(0.0, 0.0, 0.0, 0.0), WKWebViewConfiguration()).apply {
+            customUserAgent = buildUserAgent("DiscoverView")
+            navigationDelegate = delegate
+            opaque = false
+            backgroundColor = UIColor.clearColor
+            scrollView.backgroundColor = UIColor.clearColor
+            loadDiscover()
+        }
     }
 
     Box(
@@ -78,33 +102,41 @@ actual fun ColumnScope.DiscoverView() {
             .fillMaxWidth()
     ) {
         UIKitView(
-            factory = {
-                WKWebView(CGRectMake(0.0, 0.0, 0.0, 0.0), WKWebViewConfiguration()).apply {
-                    customUserAgent = buildUserAgent("DiscoverView")
-                    navigationDelegate = delegate
-                    opaque = false
-                    backgroundColor = UIColor.clearColor
-                    scrollView.backgroundColor = UIColor.clearColor
-                    NSURL.URLWithString("$STOAT_INVITES/discover/servers?embedded=true")?.let {
-                        loadRequest(NSURLRequest.requestWithURL(it))
-                    }
-                }
-            },
+            factory = { webView },
             update = { it.alpha = (1f - animatedAlpha).toDouble() },
             modifier = Modifier.fillMaxSize()
         )
 
-        CircularProgressIndicator(
-            modifier = Modifier
-                .size(48.dp)
-                .alpha(animatedAlpha)
-        )
+        if (failed) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(Res.string.mfa_prompt_load_error_title))
+                TextButton(onClick = {
+                    failed = false
+                    webView.loadDiscover()
+                }) {
+                    Text(stringResource(Res.string.retry))
+                }
+            }
+        } else {
+            CircularProgressIndicator(
+                modifier = Modifier
+                    .size(48.dp)
+                    .alpha(animatedAlpha)
+            )
+        }
+    }
+}
+
+private fun WKWebView.loadDiscover() {
+    NSURL.URLWithString("$STOAT_INVITES/discover/servers?embedded=true")?.let {
+        loadRequest(NSURLRequest.requestWithURL(it))
     }
 }
 
 private class DiscoverNavigationDelegate(
     private val onInvite: (String) -> Unit,
     private val onFinished: (WKWebView) -> Unit,
+    private val onFailed: () -> Unit,
 ) : NSObject(), WKNavigationDelegateProtocol {
     private val webAppHost = NSURL.URLWithString(STOAT_WEB_APP)?.host
     private val discoverHost = NSURL.URLWithString(STOAT_INVITES)?.host
@@ -112,6 +144,20 @@ private class DiscoverNavigationDelegate(
     override fun webView(webView: WKWebView, didFinishNavigation: WKNavigation?) {
         onFinished(webView)
     }
+
+    @ObjCSignatureOverride
+    override fun webView(
+        webView: WKWebView,
+        didFailProvisionalNavigation: WKNavigation?,
+        withError: NSError,
+    ) = onFailed()
+
+    @ObjCSignatureOverride
+    override fun webView(
+        webView: WKWebView,
+        didFailNavigation: WKNavigation?,
+        withError: NSError,
+    ) = onFailed()
 
     override fun webView(
         webView: WKWebView,
