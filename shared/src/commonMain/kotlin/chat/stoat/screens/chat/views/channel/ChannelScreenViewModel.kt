@@ -106,6 +106,17 @@ class ChannelScreenViewModel(
     /** Users already looked up for mentions, so a missing or deleted user isn't asked for again. */
     private val mentionLookups = mutableSetOf<String>()
 
+    private val timelineCache = ChannelTimelineCache.shared
+
+    /** True while we're showing old messages and waiting for the real ones. */
+    private var isShowingCached = false
+
+    /** The connection the list is up to date on, or null if we might've missed something. */
+    private var syncedConnectionId: Int? = null
+
+    /** Anything the socket sends while the latest page is loading. */
+    private var changesDuringLoad: MutableList<Any>? = null
+
     var activePane by mutableStateOf<ChannelScreenActivePane>(ChannelScreenActivePane.None)
     var keyboardHeight by mutableIntStateOf(0)
 
@@ -172,6 +183,7 @@ class ChannelScreenViewModel(
     private var requestSequence = 0L
 
     fun switchChannel(id: String) {
+        saveTimeline()
         // Reset state
         this.loadMessagesJob?.cancel()
         this.stopTypingJob?.cancel()
@@ -199,6 +211,9 @@ class ChannelScreenViewModel(
         this.denyMessageFieldReasonResource = Res.string.typing_blank
         this.editingMessage = null
         this.isSending = false
+        this.isShowingCached = false
+        this.syncedConnectionId = null
+        this.changesDuringLoad = null
         this.ageGateUnlocked = channel?.nsfw != true
         this.showGeoGate = when {
             channel?.nsfw == true && GeoStateProvider.geoState?.isAgeRestrictedGeo == true -> true
@@ -222,7 +237,48 @@ class ChannelScreenViewModel(
             denyMessageFieldIfNeeded()
         }
 
+        showCachedTimeline(id)
         this.loadLatest(markLastAsRead = true)
+    }
+
+    private fun canReadHistory(): Boolean {
+        val channel = channel ?: return false
+        val permissions = Roles.permissionFor(channel, StoatAPI.userCache[StoatAPI.selfId])
+        return permissions has PermissionBit.ViewChannel && permissions has PermissionBit.ReadMessageHistory
+    }
+
+    private fun showCachedTimeline(id: String) {
+        if (!canReadHistory()) return
+        val cached = timelineCache.restore(id, RealtimeSocket.connectionId, StoatAPI.messageCache)
+            ?: return
+
+        updateItems(id) { cached.map { (message, mdAst) -> message.toItem(mdAst) } }
+        isShowingCached = true
+        didInitialChannelFetch = true
+        // The list keeps its position between channels, so start this one at the bottom
+        scrollRequest = ChannelScrollRequest.Bottom(++requestSequence)
+    }
+
+    private fun saveTimeline() {
+        val id = channelId ?: return
+        val connectionId = syncedConnectionId ?: return
+        // Without a selfId we've just logged out, so there's nothing to keep
+        if (canLoadNewer || StoatAPI.selfId == null) return
+
+        val messages = items.mapNotNull { item ->
+            when (item) {
+                is ChannelScreenItem.RegularMessage ->
+                    item.message.id?.let { CachedMessage(it, item.message.content, item.mdAst) }
+                is ChannelScreenItem.SystemMessage ->
+                    item.message.id?.let { CachedMessage(it, item.message.content, null) }
+                else -> null
+            }
+        }
+        timelineCache.save(id, messages, connectionId)
+    }
+
+    override fun onCleared() {
+        saveTimeline()
     }
 
     suspend fun unlockAgeGate() {
@@ -681,7 +737,17 @@ class ChannelScreenViewModel(
         after: String? = null,
         nearby: String? = null,
         sort: String? = null,
-    ): List<Message> {
+    ): List<Message> = fetchMessagePageOrNull(channelId, amount, before, after, nearby, sort).orEmpty()
+
+    /** Null means the server sent an error, such as a rate limit, instead of messages. */
+    private suspend fun fetchMessagePageOrNull(
+        channelId: String,
+        amount: Int,
+        before: String? = null,
+        after: String? = null,
+        nearby: String? = null,
+        sort: String? = null,
+    ): List<Message>? {
         val response = fetchMessagesFromChannel(
             channelId = channelId,
             limit = amount,
@@ -703,7 +769,7 @@ class ChannelScreenViewModel(
             }
         }
 
-        val messages = normalizeByUlid(response.messages.orEmpty()) { it.id }
+        val messages = normalizeByUlid(response.messages ?: return null) { it.id }
         messages.forEach { message ->
             message.author?.let { addUserIfUnknown(it) }
             message.id?.let { StoatAPI.messageCache[it] = message }
@@ -712,14 +778,36 @@ class ChannelScreenViewModel(
         return messages
     }
 
-    private suspend fun messagesToItems(messages: Iterable<Message>): List<ChannelScreenItem> =
-        messages.map { message ->
-            if (message.system != null) {
-                ChannelScreenItem.SystemMessage(message)
-            } else {
-                ChannelScreenItem.RegularMessage(message, parseAst(message.content))
-            }
+    /** Tries again if the server gives an error, so messages on screen don't just disappear. */
+    private suspend fun fetchLatestPage(channelId: String, amount: Int): List<Message>? {
+        repeat(2) { attempt ->
+            fetchMessagePageOrNull(channelId, amount)?.let { return it }
+            if (loadedMessageIds().isEmpty() || !canReadHistory()) return null
+            delay((2 * (attempt + 1)).seconds)
         }
+        return fetchMessagePageOrNull(channelId, amount)
+    }
+
+    private fun Message.toItem(mdAst: State?): ChannelScreenItem =
+        if (system != null) {
+            ChannelScreenItem.SystemMessage(this)
+        } else {
+            ChannelScreenItem.RegularMessage(this, mdAst)
+        }
+
+    private suspend fun messagesToItems(messages: Iterable<Message>): List<ChannelScreenItem> =
+        messages.map { it.toItem(if (it.system != null) null else parseAst(it.content)) }
+
+    /** Parses [messages], reusing what's on screen for any whose text hasn't changed. */
+    private suspend fun parseReusingItems(messages: List<Message>): Map<String?, State?> {
+        val parsed = items.filterIsInstance<ChannelScreenItem.RegularMessage>()
+            .filter { it.mdAst != null }
+            .associate { it.message.id to (it.message.content to it.mdAst) }
+        return messages.filter { it.system == null }.associate { message ->
+            val existing = parsed[message.id]?.takeIf { (content) -> content == message.content }
+            message.id to (existing?.second ?: parseAst(message.content))
+        }
+    }
 
     private fun loadedMessageIds(): List<String> = items.mapNotNull { it.messageIdOrNull() }
 
@@ -729,16 +817,47 @@ class ChannelScreenViewModel(
         requestScrollToBottom: Boolean,
     ) {
         val expectedChannelId = channelId ?: return
-        val messages = fetchMessagePage(expectedChannelId, amount)
-        val latest = messagesToItems(messages)
-        if (channelId != expectedChannelId) return
+        val connectionId = RealtimeSocket.connectionId
+        val changes = mutableListOf<Any>()
+        changesDuringLoad = changes
 
-        updateItems(expectedChannelId) { latest }
+        val page: List<Message>?
+        val messages: List<Message>
+        try {
+            page = fetchLatestPage(expectedChannelId, amount)
+            val mdAsts = parseReusingItems(page.orEmpty())
+            if (channelId != expectedChannelId) return
+
+            messages = applyChanges(page.orEmpty(), changes)
+            // The page we just fetched might be older than these, so put the newer ones back
+            changes.filterIsInstance<MessageDeleteFrame>().forEach { StoatAPI.messageCache.remove(it.id) }
+            messages.forEach { message -> message.id?.let { StoatAPI.messageCache[it] = message } }
+
+            val contentWhenParsed = page.orEmpty().associate { it.id to it.content }
+            updateItems(expectedChannelId) { current ->
+                unconfirmedItems(current, messages) + messages.map { message ->
+                    message.toItem(
+                        mdAsts[message.id].takeIf { contentWhenParsed[message.id] == message.content }
+                    )
+                }
+            }
+        } finally {
+            if (changesDuringLoad === changes) changesDuringLoad = null
+        }
+
         canLoadNewer = false
-        canLoadOlder = messages.size >= amount
+        canLoadOlder = page.orEmpty().size >= amount
         hasUnseenNewMessages = false
         didInitialChannelFetch = true
         isInitialLoading = false
+        isShowingCached = false
+        if (page != null) {
+            syncedConnectionId = connectionId
+            saveTimeline()
+        } else {
+            syncedConnectionId = null
+            timelineCache.forget(expectedChannelId)
+        }
 
         if (markLastAsRead) {
             val latestMessageId = messages.firstOrNull()?.id
@@ -765,6 +884,14 @@ class ChannelScreenViewModel(
         isLoadingNewer = false
         jumpFailure = null
         isInitialLoading = !didInitialChannelFetch
+        launchLatestLoad(amount, markLastAsRead, requestScrollToBottom)
+    }
+
+    private fun launchLatestLoad(
+        amount: Int = 50,
+        markLastAsRead: Boolean = true,
+        requestScrollToBottom: Boolean = false,
+    ) {
         loadMessagesJob = viewModelScope.launch {
             try {
                 replaceWithLatest(amount, markLastAsRead, requestScrollToBottom)
@@ -839,7 +966,8 @@ class ChannelScreenViewModel(
     }
 
     fun requestJump(messageId: String, amount: Int = 50) {
-        if (loadedMessageIds().contains(messageId)) {
+        // Cached messages are about to be replaced, so load the message properly instead
+        if (!isShowingCached && loadedMessageIds().contains(messageId)) {
             loadMessagesJob?.cancel()
             isJumpLoading = false
             isLoadingOlder = false
@@ -872,6 +1000,7 @@ class ChannelScreenViewModel(
                 if (channelId != expectedChannelId || requestId != requestSequence) return@launch
                 if (messages.none { it.id == messageId }) {
                     jumpFailure = MessageJumpFailure(messageId, requestId)
+                    if (isShowingCached) launchLatestLoad()
                     return@launch
                 }
 
@@ -883,6 +1012,8 @@ class ChannelScreenViewModel(
                 val nearby = messagesToItems(messages)
                 if (channelId != expectedChannelId || requestId != requestSequence) return@launch
                 updateItems(expectedChannelId) { nearby }
+                isShowingCached = false
+                syncedConnectionId = null
                 canLoadNewer = boundaries.canLoadNewer
                 canLoadOlder = boundaries.canLoadOlder
                 hasUnseenNewMessages = false
@@ -897,6 +1028,7 @@ class ChannelScreenViewModel(
             } catch (e: Exception) {
                 if (channelId == expectedChannelId && requestId == requestSequence) {
                     jumpFailure = MessageJumpFailure(messageId, requestId)
+                    if (isShowingCached) launchLatestLoad()
                 }
                 Logger.withTag("ChannelScreenViewModel").e { "Failed to jump to message: " + e.stackTraceToString() }
             } finally {
@@ -1023,13 +1155,22 @@ class ChannelScreenViewModel(
     private suspend fun listenToWsEvents() {
         StoatAPI.wsFrameChannel.onEach {
             try {
+                if (channelId != null && changedChannelId(it) == channelId) changesDuringLoad?.add(it)
+
                 when (it) {
                     is MessageFrame -> {
                         if (it.channel != channel?.id) return@onEach
                         it.author?.let(::clearTypingUser)
 
                         // If we already have the message we are just catching up on the WebSocket connection. Skip
-                        if (items.any { m -> (m is ChannelScreenItem.RegularMessage && m.message.id == it.id) || (m is ChannelScreenItem.SystemMessage && m.message.id == it.id) }) return@onEach
+                        if (items.any { m -> (m is ChannelScreenItem.RegularMessage && m.message.id == it.id) || (m is ChannelScreenItem.SystemMessage && m.message.id == it.id) }) {
+                            updateItems(it.channel) { current ->
+                                current.filterNot { m ->
+                                    m is ChannelScreenItem.ProspectiveMessage && m.message.id == it.nonce
+                                }
+                            }
+                            return@onEach
+                        }
                         it.id?.let { messageId -> StoatAPI.messageCache[messageId] = it }
 
                         if (canLoadNewer) {
@@ -1210,6 +1351,7 @@ class ChannelScreenViewModel(
 
                     is RealtimeSocketFrames.Reconnected -> {
                         Logger.withTag("ChannelScreen").d("Reconnected to WS.")
+                        syncedConnectionId = null
                         if (canLoadNewer) {
                             hasUnseenNewMessages = true
                         } else {

@@ -36,6 +36,7 @@ import chat.stoat.navigation.Navigator
 import chat.stoat.navigation.Route
 import chat.stoat.persistence.KVStorage
 import chat.stoat.platform.InviteLinks
+import chat.stoat.screens.chat.views.channel.ChannelTimelineCache
 import chat.stoat.shared.resources.Res
 import chat.stoat.shared.resources.about
 import chat.stoat.shared.resources.back
@@ -67,6 +68,7 @@ internal suspend fun clearCurrentSession(kvStorage: KVStorage) {
     kvStorage.remove("selfAvatarUrl")
     LoadedSettings.reset()
     StoatAPI.logout()
+    ChannelTimelineCache.shared.clear()
 }
 
 class SettingsScreenViewModel(

@@ -122,6 +122,10 @@ kotlin {
             implementation(libs.media3.ui.compose)
             implementation(libs.photopicker.compose)
         }
+
+        getByName("androidHostTest").dependencies {
+            implementation(libs.junit4)
+        }
     }
 }
 
