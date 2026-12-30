@@ -134,6 +134,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun StoatApp(
     windowSizeClass: WindowSizeClass,
     viewModel: AppEntrypointViewModel = koinViewModel(),
+    overlay: @Composable (Navigator) -> Unit = {},
 ) {
     CompositionLocalProvider(LocalMediaViewer provides rememberMediaViewerState()) {
         AppEntrypoint(
@@ -149,6 +150,7 @@ fun StoatApp(
             onRetryConnection = viewModel::checkLoggedInState,
             onOnboardingComplete = viewModel::finishOnboarding,
             toasts = viewModel.toasts,
+            overlay = overlay,
         )
     }
 }
@@ -167,6 +169,8 @@ fun AppEntrypoint(
     onRetryConnection: () -> Unit,
     onOnboardingComplete: () -> Unit = {},
     toasts: Flow<String> = emptyFlow(),
+    /** Drawn over everything else, for platforms that don't have a separate window for it. */
+    overlay: @Composable (Navigator) -> Unit = {},
 ) {
     val voiceCalls = koinInject<VoiceCalls>()
     val showVoiceUI = voiceCalls.isSheetVisible
@@ -545,6 +549,8 @@ fun AppEntrypoint(
                     }
                 }
             }
+
+            overlay(navigator)
         }
 
         MediaViewerHost(LocalMediaViewer.current)
