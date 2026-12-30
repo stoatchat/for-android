@@ -838,6 +838,11 @@ class ChannelScreenViewModel(
             changes.filterIsInstance<MessageDeleteFrame>().forEach { StoatAPI.messageCache.remove(it.id) }
             messages.forEach { message -> message.id?.let { StoatAPI.messageCache[it] = message } }
 
+            // The page came with its authors, but anything that arrived after it didn't
+            val pageIds = page.orEmpty().map { it.id }.toSet()
+            messages.filter { it.id !in pageIds }.forEach { loadAuthor(it) }
+            resolveMentionedUsers(messages)
+
             val contentWhenParsed = page.orEmpty().associate { it.id to it.content }
             updateItems(expectedChannelId) { current ->
                 unconfirmedItems(current, messages) + messages.map { message ->
@@ -1101,27 +1106,29 @@ class ChannelScreenViewModel(
         }
     }
 
-    private fun hydrateIncomingMessage(message: MessageFrame, expectedChannelId: String) {
-        resolveMentionedUsers(listOf(message))
-        val userId = message.author
+    private fun loadAuthor(message: Message) {
+        val userId = message.author ?: return
         val serverId = channel?.server
 
-        if (userId != null) {
-            viewModelScope.launch {
-                try {
-                    addUserIfUnknown(userId)
-                    if (serverId != null && !StoatAPI.members.hasMember(serverId, userId)) {
-                        fetchMember(serverId, userId)
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Logger.withTag("ChannelScreenViewModel").e {
-                        "Failed to hydrate message author:\n${e.stackTraceToString()}"
-                    }
+        viewModelScope.launch {
+            try {
+                addUserIfUnknown(userId)
+                if (serverId != null && !StoatAPI.members.hasMember(serverId, userId)) {
+                    fetchMember(serverId, userId)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.withTag("ChannelScreenViewModel").e {
+                    "Failed to hydrate message author:\n${e.stackTraceToString()}"
                 }
             }
         }
+    }
+
+    private fun hydrateIncomingMessage(message: MessageFrame, expectedChannelId: String) {
+        resolveMentionedUsers(listOf(message))
+        loadAuthor(message)
 
         val messageId = message.id
         if (
