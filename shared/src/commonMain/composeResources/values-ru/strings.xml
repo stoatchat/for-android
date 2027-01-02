@@ -553,7 +553,7 @@
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_unknown">%1$s (неизвестно)</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_reset">Сброс настроек %1$s</string>
     <string name="spark_early_access">У вас установлена ранняя версия</string>
-    <string name="spark_early_access_description_1">Наше мобильное приложение всё ещё находится в разработке, поэтому вы можете столкнуться с ошибками, отсутствующими функциями или недоработками.</string>
+    <string name="spark_early_access_description_1">Наше мобильное приложение всё ещё в разработке, поэтому вы можете столкнуться с ошибками, отсутствующими функциями или недоработками.</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys_key_ordering">Порядок серверов</string>
     <string name="spark_early_access_description_2">Если что-то сломалось или работает не так, как должно, сообщите нам об этом через раздел Обратная связь в настройках.</string>
     <string name="settings_chat_hint_poorly_formed_settings_keys">Подсказка</string>

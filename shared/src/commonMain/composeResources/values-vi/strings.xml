@@ -865,4 +865,21 @@
     <string name="close_dm_confirm_no">Hủy thao tác</string>
     <string name="close_dm_failed">Không thể đóng trò chuyện riêng. Hãy thử lại sau.</string>
     <string name="channel_notes_open_failed">Không thể mở ghi chú của bạn. Hãy thử lại sau.</string>
+    <string name="share_profile_sheet_title">Chia sẻ hồ sơ của bạn</string>
+    <string name="share_profile_sheet_description">Bạn bè của bạn có thể quét mã này để thêm bạn.</string>
+    <string name="add_group_members">Thêm thành viên</string>
+    <string name="add_group_members_full">Nhóm này đã đầy.</string>
+    <string name="add_group_members_none">Tất cả bạn của bạn đã ở trong nhóm này.</string>
+    <string name="add_group_members_action">Thêm</string>
+    <string name="add_group_members_failed">Không thể thêm mọi người. Hãy thử lại.</string>
+    <string name="message_embed_special_twitch_switch_alt">Nhấn để xem video từ Twitch</string>
+    <string name="message_embed_special_streamable_switch_alt">Nhấn để xem video từ Streamable</string>
+    <string name="message_embed_special_xdotcom_replies_alt">Phản hồi</string>
+    <string name="message_embed_special_xdotcom_reposts_alt">Đăng lại</string>
+    <string name="message_embed_special_xdotcom_likes_alt">Thích</string>
+    <string name="message_embed_special_xdotcom_views_alt">Lượt xem</string>
+    <string name="channel_info_sheet_options_leave_group">Thoát nhóm</string>
+    <string name="channel_info_sheet_leave_group_confirm_eyebrow">Bạn sẽ không thể vào lại ngóm trừ khi ai đó thêm bạn vào.</string>
+    <string name="channel_info_sheet_leave_group_silently">Thoát một cách lặng lẽ</string>
+    <string name="channel_info_sheet_leave_group_confirm_yes">Thoát</string>
 </resources>

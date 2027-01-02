@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="back">خلف</string>
+    <string name="back">← الرجوع</string>
     <string name="send_email">إرسال بريد إلكتروني</string>
     <string name="next">التالي →</string>
-    <string name="ok">نعم</string>
-    <string name="cancel">ألغِ</string>
-    <string name="share">شارك</string>
+    <string name="ok">حسناً</string>
+    <string name="cancel">إلغاء</string>
+    <string name="share">مشاركة</string>
     <string name="lets_go">هيا نذهب</string>
     <string name="terms_of_service">شروط الخدمة</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
@@ -21,7 +21,7 @@
     <string name="password_forgot">نسيت كلمة المرور؟</string>
     <string name="password_forgot_heading">نسيت كلمة المرور؟</string>
     <string name="register_heading">مرحبا بك في Stoat</string>
-    <string name="register_image_alt">استخدم Stoat للحديث عن الأشياء.</string>
+    <string name="register_image_alt">استخدم Stoat للحديث عن الامور.</string>
     <string name="loading">نجلب بعض المعلومات، انتظرنا…</string>
     <string name="resend_verification">أعد إرسال بريد التحقق</string>
     <string name="password_manager_hint">تستخدم مساعد كلمات المرور؟</string>
@@ -759,4 +759,8 @@
     <string name="friends_scan_qr_result_sheet_missing_permission_title">إذن الكاميرا مفقود</string>
     <string name="settings_account_mfa_warning">لم تقم بإعداد أي طرق للمصادقة الثنائية (2FA). يُنصح بإعداد المصادقة الثنائية لإضافة طبقة أمان إضافية إلى حسابك.</string>
     <string name="settings_account_email_confirm_email_message">لقد أرسلنا إليك للتو رسالة عبر البريد الإلكتروني لتأكيد عنوان بريدك الإلكتروني الجديد. يرجى النقر على الرابط الموجود في تلك الرسالة لإتمام عملية التغيير، وبذلك تكون قد انتهيت من الإجراءات.</string>
+    <string name="captcha_title">تأكيد انك انسان</string>
+    <string name="about_full_name_android">Stoat للأندرويد</string>
+    <string name="about_full_name_ios">Stoat لل iOS</string>
+    <string name="about_full_name_generic">Stoat للهاتف (متعدد المنصات)</string>
 </resources>
