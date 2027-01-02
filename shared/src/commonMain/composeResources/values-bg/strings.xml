@@ -147,4 +147,14 @@
     <string name="channel_age_gate_dob_invalid_future">Не можете да сте се родили в бъдещето.</string>
     <string name="start_of_conversation">Това е началото на разговора</string>
     <string name="channel_age_gate_dob_cancel">Откажете се</string>
+    <string name="attachment_preview_spoiler">Отбележи като спойлер</string>
+    <string name="emoji_favourite">Добави любимо емоджи</string>
+    <string name="emoji_unfavourite">Премахване на любимо емоджи</string>
+    <string name="emoji_picker_clear_search">Изчисти търсенето</string>
+    <string name="voice_join_permission_rationale_assurance">Не се тревожи, няма да използваме микрофона или камерата ти без твое позволение.</string>
+    <string name="mfa_prompt_lead">За ваша собствена сигурност трябва да потвърдите това действие чрез един от методите си за потвърждение.</string>
+    <string name="message_jump_failed">Съобщението не може да бъде заредено</string>
+    <string name="message_field_editing_message_cancel_alt">Откажи редакцията</string>
+    <string name="report">Докладвай</string>
+    <string name="report_message_heading">Кажи ни какво не е наред с това съобщение</string>
 </resources>
